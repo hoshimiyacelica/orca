@@ -1,0 +1,22 @@
+{
+  "extends": "../config/tsconfig.tc.web.json",
+  "include": [
+    "../src/renderer/src/env.d.ts",
+    "../src/renderer/src/**/*",
+    "../src/preload/api-types.ts",
+    "../src/preload/api/**/*",
+    "../src/shared/**/*",
+    "./renderer/src/**/*",
+    "./contracts/**/*"
+  ],
+  "compilerOptions": {
+    "composite": false,
+    "noEmit": true,
+    "paths": {
+      "@/*": ["./renderer/src/*", "../src/renderer/src/*"],
+      "@renderer/*": ["./renderer/src/*", "../src/renderer/src/*"],
+      "@upstream/*": ["../src/renderer/src/*"],
+      "@shared/*": ["../src/shared/*"]
+    }
+  }
+}

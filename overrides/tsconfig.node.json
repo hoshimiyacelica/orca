@@ -1,0 +1,8 @@
+{
+  "extends": "../config/tsconfig.node.json",
+  "include": ["./build/**/*.ts"],
+  "compilerOptions": {
+    "composite": false,
+    "noEmit": true
+  }
+}
