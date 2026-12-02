@@ -4,7 +4,7 @@
 
 本ドキュメント群は、個人利用および非配布を前提とした Orca デスクトップ環境のカスタマイズ方針と実装仕様を定義する。
 
-上流リポジトリ（`stablyai/orca`）のソースコードへの直接改変は最小限（ビルド設定へのプラグイン登録 1 箇所のみ）にとどめ、すべての機能追加・見た目調整・UI 差し替えを `overrides/` 配下に隔離する。上流のリリースタグ更新に対しては、`overrides/scripts/sync-upstream.mjs` による自動載せ替えと変更検知で追従性を維持する。
+上流リポジトリ（`stablyai/orca`）の既存ファイルは 1 つも変更しない。すべての機能追加・見た目調整・UI 差し替えを `overrides/` 配下に置き、`overrides/` の外に置く個人用ファイルは、上流のビルド設定を包むルートの `electron.vite.config.js` 1 つだけとする。個人用のコミットは新規ファイルだけで構成されるため、上流の新しいタグへ載せ替えるときに上流の変更と競合しない。上流のリリースタグ更新に対しては、`overrides/scripts/sync-upstream.mjs` による自動載せ替えと変更検知で追従する。
 
 ## 2. 設計原則
 
@@ -24,16 +24,16 @@
 ### Phase 0: 土台と追従機構
 
 - **リポジトリ構成**: 上流 `stablyai/orca` を基準タグで浅く clone し、`upstream`（上流）と `origin`（個人用フォーク `hoshimiyacelica/orca`）の 2 つのリモートを設定する。`main` は基準タグの上に個人用のコミットを積んだブランチとし、基準タグ名を `overrides/upstream-tag.txt` に記録する。
-- **Vite モジュール解決プラグイン**: `overrides/build/upstream-overrides-plugin.ts` を作成し、[electron.vite.config.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/electron.vite.config.ts#L267-L285) のレンダラープラグイン先頭へ登録する。`@/`・`@renderer/` および上流モジュールからの相対インポートに対し `overrides/renderer/src/` 側を優先解決し、差し替え先から元モジュールや共有型を参照するための `@upstream/`・`@shared/` エイリアスを提供する。`overrides/` 内での相対インポートはビルドエラーとする。
-- **TypeScript パスとエクスポート契約検査**: `overrides/tsconfig.web.json` の `paths` で `overrides/` を優先解決し、`overrides/scripts/generate-override-contracts.mjs` により上流と同名ファイルの公開型・エクスポート互換性を `overrides/contracts/` で機械検査する。
-- **自動追従スクリプト**: `overrides/scripts/sync-upstream.mjs` により、`stablyai/orca` の最新リリースタグ取得、`git rebase --onto` による載せ替え、上流変更許可範囲検査、および `overrides/manifest.json` に記録した上流 blob との照合による追従漏れ検知を実行する。
+- **Vite モジュール解決プラグイン**: `overrides/build/upstream-overrides-plugin.ts` を、ルートの `electron.vite.config.js` からレンダラーとレンダラー内ワーカーのプラグイン先頭へ登録する。electron-vite は `electron.vite.config.js` を `electron.vite.config.ts` より先に読み込むため、上流のビルドスクリプトを変更せずに登録できる。`@/`・`@renderer/` および上流モジュールからの相対インポートに対し `overrides/renderer/src/` 側を優先解決し、差し替え先から元モジュールや共有型を参照するための `@upstream/`・`@shared/` エイリアスを提供する。`overrides/` 内での相対インポートはビルドエラーとする。
+- **TypeScript パスとエクスポート契約検査**: `overrides/tsconfig.web.json` の `paths` で `overrides/` を優先解決する。`overrides/scripts/check-overrides.mjs` は、上流と同名ファイルごとのエクスポート契約を `overrides/contracts/` に生成し、相対インポートの有無と型を検査する。
+- **自動追従スクリプト**: `overrides/scripts/sync-upstream.mjs` により、`stablyai/orca` の最新リリースタグ取得、`git rebase --onto` による載せ替え、上流ファイルを変更していないことの検査、および差し替え元の上流ファイルが旧タグと新タグの間で変わったかどうかの検知を実行する。最初は手元の PC で実行し、CI への移行は後で判断する。
 
-**完了条件**:
+**完了条件**（`v1.4.287` で達成済み）:
 
-1. `main` が `overrides/upstream-tag.txt` に記録した基準タグの上にあり、基準タグから `main` までの差分が `overrides/` と `electron.vite.config.ts` だけである。
-2. 空の `overrides/renderer/src` 状態でビルドが成功し、出力構成が上流と一致する。
+1. `main` が `overrides/upstream-tag.txt` に記録した基準タグの上にあり、基準タグから `main` までの差分が `overrides/` と `electron.vite.config.js` だけである。
+2. 空の `overrides/renderer/src` 状態でビルドが成功し、出力が上流の設定でのビルドと一致する。
 3. 試験的な 1 ファイル差し替えで `@/` 経由と相対インポート経由の双方の呼び出し元が差し替え後モジュールを参照する。
-4. `sync-upstream.mjs` によるタグ載せ替えと上流 blob 変更の検知が動作する。
+4. `sync-upstream.mjs` によるタグ載せ替えと、差し替え元の上流ファイルの変更検知が動作する。
 
 ### Phase 1: 見た目・静かな外殻・使用量メーター・履歴圧縮
 

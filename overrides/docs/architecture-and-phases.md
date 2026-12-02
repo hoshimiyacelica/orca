@@ -12,12 +12,12 @@
 
 作業ディレクトリは、上流 `stablyai/orca` を浅く clone したリポジトリである。`main` は基準タグのコミットの上に個人用のコミットを積んだブランチとして扱う。
 
-| 項目                | 内容                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `upstream` リモート | `https://github.com/stablyai/orca.git`。リリースタグだけを `--depth=1` で取得する                      |
-| `origin` リモート   | `https://github.com/hoshimiyacelica/orca.git`。個人用フォークで、push 先として使う                     |
-| `main`              | 基準タグのコミットに、`overrides/` 一式と `electron.vite.config.ts` の最小パッチのコミットを積んだ状態 |
-| 基準タグの記録      | `overrides/upstream-tag.txt` に、`main` の土台になっているタグ名（例: `v1.4.287`）を 1 行で書く        |
+| 項目                | 内容                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `upstream` リモート | `https://github.com/stablyai/orca.git`。リリースタグだけを `--depth=1` で取得する                                                          |
+| `origin` リモート   | `https://github.com/hoshimiyacelica/orca.git`。個人用フォークで、push 先として使う                                                         |
+| `main`              | 基準タグのコミットに、`overrides/` 一式とルートの `electron.vite.config.js` を追加するコミットを積んだ状態。上流の既存ファイルは変更しない |
+| 基準タグの記録      | `overrides/upstream-tag.txt` に、`main` の土台になっているタグ名（例: `v1.4.287`）を 1 行で書く                                            |
 
 `upstream` の fetch refspec は clone 時のタグに固定されているため、`git fetch upstream` だけでは新しいタグを取得できない。新しいタグは、次のようにタグ名を指定して浅く取得する。
 
@@ -36,7 +36,7 @@ git -C orca switch -c main
 
 上流への追従では、`git rebase --onto <新タグ> <旧タグ> main` によって旧タグより後の個人用コミットだけを新タグの上へ載せ替える。このコマンドに必要なのは旧タグと新タグのコミットと個人用コミットだけなので、浅い取得（`--depth=1`）のままで実行できる。載せ替えが終わったら、`overrides/upstream-tag.txt` を新タグに書き換えてコミットする。
 
-### 1.2 Vite 8 `overrides/` 解決プラグインと `electron.vite.config.ts` 連携
+### 1.2 Vite 8 `overrides/` 解決プラグインと `electron.vite.config.js` による登録
 
 #### 上流ビルド環境の確定事実
 
@@ -62,159 +62,18 @@ Vite 8 の組み込み alias が `enforce: 'pre'` プラグインより先に動
 | `@shared/x`           | `overrides/` 配下            | 常に `src/shared/x`                                                                                                                                      |
 | `./x` / `../x`        | `overrides/` 配下            | **ビルドエラー**（TypeScript `paths` は相対 import に代替先を持てず解決先が乖離するため禁止）                                                            |
 
-#### プラグイン契約型（`overrides/build/upstream-overrides-plugin.ts`）
+#### プラグインの実装
 
-```ts
-import { existsSync, statSync } from 'node:fs'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { normalizePath, type AliasOptions, type Plugin } from 'vite'
+解決規則は [upstream-overrides-plugin.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/build/upstream-overrides-plugin.ts) の `createUpstreamOverridesPlugin` が実装する。`@/x` が `overrides/` にも上流にも見つからないときは `null` を返し、Vite の既定の解決に任せる。
 
-export type UpstreamOverridesOptions = {
-  upstreamRoot: string
-  overridesRoot: string
-  sourceAliases: readonly string[]
-  upstreamAlias: string
-  passthroughAliases: Readonly<Record<string, string>>
-}
+#### 上流ファイルを変更しない登録
 
-type SplitRequest = { path: string; query: string }
+ルートの [electron.vite.config.js](file:///C:/devs/github.com/hoshimiyacelica/orca/electron.vite.config.js) は、上流の `electron.vite.config.ts` の既定エクスポートを読み込み、[electron-vite-overrides-config.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/build/electron-vite-overrides-config.ts) の `withUpstreamOverrides` で包んで返す。`withUpstreamOverrides` は、上流の設定の renderer `plugins` と `worker.plugins` の先頭に解決プラグインを追加する。ワーカーにも追加するのは、プラグインが `resolve.alias` から `@` と `@renderer` を取り除くため、ワーカー側のビルドでも `@/` を解決する必要があるからである。
 
-const PROBE_EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.js', '.jsx', '.mjs', '.json'] as const
-const INDEX_FILES = ['index.ts', 'index.tsx', 'index.js'] as const
+electron-vite は設定ファイルを `electron.vite.config.js`、`.ts`、`.mjs`、`.cjs`、`.mts`、`.cts` の順に探し、最初に見つかったファイルを使う（[lib-DoUt4oMD.js#L1510-L1518](file:///C:/devs/github.com/hoshimiyacelica/orca/node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js#L1510-L1518)）。このため、上流の `build:win`・`build:electron-vite`・`dev` は、上流のスクリプトを変更しなくても `electron.vite.config.js` を使う。
 
-function splitQuery(id: string): SplitRequest {
-  const at = id.indexOf('?')
-  return at === -1 ? { path: id, query: '' } : { path: id.slice(0, at), query: id.slice(at) }
-}
-
-function isInside(root: string, file: string): boolean {
-  const rel = relative(root, file)
-  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
-}
-
-function isFile(filePath: string): boolean {
-  return existsSync(filePath) && statSync(filePath).isFile()
-}
-
-function probeModule(base: string): string | null {
-  for (const extension of PROBE_EXTENSIONS) {
-    if (isFile(base + extension)) {
-      return base + extension
-    }
-  }
-  for (const index of INDEX_FILES) {
-    if (isFile(join(base, index))) {
-      return join(base, index)
-    }
-  }
-  return null
-}
-
-function overrideTwin(options: UpstreamOverridesOptions, upstreamFile: string): string | null {
-  const twin = join(options.overridesRoot, relative(options.upstreamRoot, upstreamFile))
-  return isFile(twin) ? twin : null
-}
-
-function withoutSourceAliases(
-  alias: AliasOptions | undefined,
-  names: readonly string[]
-): AliasOptions | undefined {
-  if (!alias) {
-    return alias
-  }
-  if (Array.isArray(alias)) {
-    return alias.filter((entry) => typeof entry.find !== 'string' || !names.includes(entry.find))
-  }
-  return Object.fromEntries(Object.entries(alias).filter(([find]) => !names.includes(find)))
-}
-
-function aliasRest(request: string, alias: string): string | null {
-  return request.startsWith(`${alias}/`) ? request.slice(alias.length + 1) : null
-}
-
-export function createUpstreamOverridesPlugin(options: UpstreamOverridesOptions): Plugin {
-  const roots: UpstreamOverridesOptions = {
-    ...options,
-    upstreamRoot: resolve(options.upstreamRoot),
-    overridesRoot: resolve(options.overridesRoot)
-  }
-  return {
-    name: 'orca-upstream-overrides',
-    enforce: 'pre',
-    config(config) {
-      if (config.resolve) {
-        config.resolve.alias = withoutSourceAliases(config.resolve.alias, roots.sourceAliases)
-      }
-    },
-    resolveId(source, importer) {
-      const { path: request, query } = splitQuery(source)
-      const upstreamRest = aliasRest(request, roots.upstreamAlias)
-      if (upstreamRest !== null) {
-        const target = probeModule(join(roots.upstreamRoot, upstreamRest))
-        return target ? normalizePath(target) + query : null
-      }
-      for (const [alias, root] of Object.entries(roots.passthroughAliases)) {
-        const rest = aliasRest(request, alias)
-        if (rest !== null) {
-          const target = probeModule(join(resolve(root), rest))
-          return target ? normalizePath(target) + query : null
-        }
-      }
-      for (const alias of roots.sourceAliases) {
-        const rest = aliasRest(request, alias)
-        if (rest !== null) {
-          const target =
-            probeModule(join(roots.overridesRoot, rest)) ??
-            probeModule(join(roots.upstreamRoot, rest))
-          return target ? normalizePath(target) + query : null
-        }
-      }
-      if (!importer || !(request.startsWith('./') || request.startsWith('../'))) {
-        return null
-      }
-      const importerFile = splitQuery(importer).path
-      if (isInside(roots.overridesRoot, importerFile)) {
-        this.error(`relative import "${source}" in ${importerFile}: use @/ or @upstream/`)
-      }
-      if (!isInside(roots.upstreamRoot, importerFile)) {
-        return null
-      }
-      const upstreamTarget = probeModule(resolve(dirname(importerFile), request))
-      if (!upstreamTarget || !isInside(roots.upstreamRoot, upstreamTarget)) {
-        return null
-      }
-      const twin = overrideTwin(roots, upstreamTarget)
-      return twin ? normalizePath(twin) + query : null
-    }
-  }
-}
-```
-
-#### `electron.vite.config.ts` への最小登録
-
-[electron.vite.config.ts#L278-L285](file:///C:/devs/github.com/hoshimiyacelica/orca/electron.vite.config.ts#L278-L285) の renderer `plugins` 先頭にプラグイン呼び出しを追加し、上流の `build:win`・`dev`・並列ビルド（[electron-vite-target.config.cts#L1-L15](file:///C:/devs/github.com/hoshimiyacelica/orca/config/electron-vite-target.config.cts#L1-L15)）のすべてで同一設定を共有する。
-
-```ts
-import { createUpstreamOverridesPlugin } from './overrides/build/upstream-overrides-plugin'
-```
-
-```ts
-plugins: [
-  createUpstreamOverridesPlugin({
-    upstreamRoot: resolve('src/renderer/src'),
-    overridesRoot: resolve('overrides/renderer/src'),
-    sourceAliases: ['@', '@renderer'],
-    upstreamAlias: '@upstream',
-    passthroughAliases: { '@shared': resolve('src/shared') }
-  }),
-  react(reactPluginOptions()),
-  tailwindcss(),
-  createKatexWoff2OnlyPlugin(),
-  createMinifyLocaleJsonPlugin(),
-  createPdfjsViewerAssetsPlugin(),
-  createViteCacheRetentionPlugin()
-]
-```
+- 上流の `.gitignore` は `/electron.vite.config.js` を無視対象にしている。このファイルは追跡済みなので無視の影響を受けないが、新しく追加し直すときは `git add -f` が必要である。
+- 並列ビルド用の [electron-vite-target.config.cts#L1-L15](file:///C:/devs/github.com/hoshimiyacelica/orca/config/electron-vite-target.config.cts#L1-L15) は `--config` で指定され、上流の `electronViteConfig` を直接読み込むため、差し替えが適用されない。`build:release:javascript:parallel` と `build:release-overlap:app` はこの経路を使うので、個人用ビルドでは使わない。
 
 ### 1.3 TypeScript 検査・エクスポート契約・上流差分検知・自動追従スクリプト
 
@@ -230,102 +89,49 @@ plugins: [
 | `compilerOptions.paths`（`@shared`）         | `["../src/shared/*"]`                                                                                                                                                                 | 共有契約の直接参照専用                                                |
 | `include`                                    | `../src/renderer/src/env.d.ts`, `../src/renderer/src/**/*`, `../src/preload/api-types.ts`, `../src/preload/api/**/*`, `../src/shared/**/*`, `./renderer/src/**/*`, `./contracts/**/*` | 上流呼び出し元・override 本体・契約生成物を単一プロジェクトとして検査 |
 
-#### エクスポート契約検査（`overrides/scripts/generate-override-contracts.mjs`）
+`overrides/build/` の TypeScript は、`config/tsconfig.node.json` を `extends` する `overrides/tsconfig.node.json` で検査する。
 
-上流ファイルが相対パスで対象モジュールを import している場合、TypeScript 単体では上流の型だけを見てしまう。そのため、上流に同名ファイルが存在する `.ts` / `.tsx` override ごとに `overrides/contracts/` 配下へ契約ファイルを生成し、`node node_modules/typescript/bin/tsc --noEmit -p overrides/tsconfig.web.json` でエクスポート互換性を機械検証する。
+#### エクスポート契約検査（`overrides/scripts/check-overrides.mjs`）
 
-```ts
-import type * as Override from '@/components/ui/button'
-import type * as Upstream from '@upstream/components/ui/button'
+上流ファイルが相対パスで対象モジュールを import している場合、TypeScript 単体では上流の型だけを見てしまう。そのため、[generate-override-contracts.mjs](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/scripts/generate-override-contracts.mjs) が、上流に同名ファイルが存在する `.ts` / `.tsx` override ごとに `overrides/contracts/` 配下へ契約ファイルを生成する。契約ファイルは、override の値のエクスポートが上流の値のエクスポートをすべて含み、型が互換であることを表す。上流の文字列・数値・真偽値の定数はリテラル型なので、値の違いで失敗しないように上流側を `string`・`number`・`boolean` へ広げて比較する。型だけのエクスポート（`type`・`interface`）は契約に含まれない。
 
-type Covers<Wide extends Narrow, Narrow> = Wide
+[check-overrides.mjs](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/scripts/check-overrides.mjs) は、契約の生成、`overrides/renderer/src` 内の相対 import の検出、`overrides/tsconfig.node.json` と `overrides/tsconfig.web.json` の型検査を順に実行し、1 つでも失敗すれば終了コード `1` を返す。`overrides/contracts/` は生成物なので `overrides/.gitignore` で追跡対象から外す。
 
-export type ButtonContract = Covers<typeof Override, typeof Upstream>
+```powershell
+node overrides/scripts/check-overrides.mjs
 ```
 
-#### 上流差分検知と自動追従（`overrides/manifest.json`・`overrides/scripts/sync-upstream.mjs`）
+#### 上流への自動追従（`overrides/scripts/sync-upstream.mjs`）
 
-`overrides/manifest.json` は差し替えた各ファイルの `overridePath`・`upstreamPath`・差し替え時点の `upstreamBlob`（Git blob SHA）を記録する。上流が元ファイルを更新した場合にコンパイルエラーにならず古い実装が残り続ける問題を防ぐため、更新検知時は終了コード `2` で停止して差分確認を促す。
+[sync-upstream.mjs](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/scripts/sync-upstream.mjs) は、最初は手元の PC で実行する。CI への移行は後で判断する。
 
-`overrides/scripts/sync-upstream.mjs` はローカル開発端末と CI ランナーの双方で動作する設計とする（実行例: `node overrides/scripts/sync-upstream.mjs --mode local --build` または `--mode ci`）。
-
-```ts
-export type SyncMode = 'local' | 'ci'
-
-export type SyncOptions = {
-  repoRoot: string
-  mode: SyncMode
-  build: boolean
-  remote: string
-  targetBranch: string
-  allowDirtyInCi: boolean
-}
-
-export type SyncPlan = {
-  repoRoot: string
-  currentTag: string
-  latestTag: string
-  syncBranch: string
-}
-
-export type OverrideDrift = {
-  overridePath: string
-  upstreamPath: string
-  recordedUpstreamBlob: string
-  latestUpstreamBlob: string | null
-}
-
-export type OverrideManifestEntry = {
-  overridePath: string
-  upstreamPath: string | null
-  upstreamBlob: string | null
-}
-
-export type SyncResult =
-  | { status: 'up-to-date'; currentTag: string }
-  | { status: 'drift-detected'; latestTag: string; drifts: readonly OverrideDrift[] }
-  | { status: 'synced'; currentTag: string; latestTag: string; built: boolean }
-
-export function parseSyncCliArgs(argv: readonly string[], cwd: string): SyncOptions
-export function readLatestReleaseTag(): Promise<string>
-export function readCurrentTag(repoRoot: string): Promise<string>
-export function assertCleanWorktree(repoRoot: string): Promise<void>
-export function fetchTag(repoRoot: string, remote: string, tag: string): Promise<void>
-export function rebaseOverridesOnto(plan: SyncPlan): Promise<void>
-export function assertUpstreamTouchAllowlist(
-  repoRoot: string,
-  tag: string,
-  allowed: readonly string[]
-): Promise<void>
-export function findOverrideDrift(
-  repoRoot: string,
-  tag: string,
-  manifest: readonly OverrideManifestEntry[]
-): Promise<OverrideDrift[]>
-export function runOverrideChecks(repoRoot: string): Promise<void>
-export function buildWindowsApp(repoRoot: string): Promise<void>
-export function runSync(options: SyncOptions): Promise<SyncResult>
+```powershell
+node overrides/scripts/sync-upstream.mjs [--tag <タグ>] [--accept-drift] [--skip-install] [--build]
 ```
 
-| 順  | 処理内容                    | コマンド・判定条件（ローカル / CI 共通フロー）                                                                                                               |
-| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | 作業ツリー清浄性確認        | `git status --porcelain` が空でなければ中止（`ci` モードではチェックアウト直後の clean 状態を前提に検証）                                                    |
-| 2   | 最新安定版タグ取得          | `gh api repos/stablyai/orca/releases/latest --jq .tag_name` を取得し、`^v\d+\.\d+\.\d+$` に一致しなければ中止                                                |
-| 3   | 基準タグ比較                | `overrides/upstream-tag.txt` と一致すれば `up-to-date` として正常終了                                                                                        |
-| 4   | 新タグ浅い取得              | `git fetch --depth=1 upstream tag <latest> --no-tags`                                                                                                        |
-| 5   | リベース実行                | `git switch -c sync/<latest>`、`git rebase --onto <latest> <current>`。競合時は `git rebase --abort` して非ゼロ終了                                          |
-| 6   | 上流変更範囲 allowlist 検査 | `git diff --name-only <latest> HEAD -- . ":(exclude)overrides"` が `electron.vite.config.ts` のみであること                                                  |
-| 7   | `upstreamBlob` 乖離検査     | `overrides/manifest.json` の `upstreamBlob` と `git rev-parse <latest>:src/renderer/src/<path>` を照合し、差異があれば一覧を出力して **終了コード 2** で停止 |
-| 8   | 依存パッケージ同期          | `pnpm install --frozen-lockfile`                                                                                                                             |
-| 9   | 契約・相対 import・型検査   | `generate-override-contracts.mjs` 実行、`overrides/` 内相対 import 0 件確認、`tsc --noEmit -p overrides/tsconfig.web.json`                                   |
-| 10  | 基準タグ更新                | `overrides/upstream-tag.txt` を `<latest>` へ更新してコミットし、`local` では `main` へ fast-forward（`ci` ではレポート／PR 用ブランチとして保持可能）       |
-| 11  | Windows ビルド（任意）      | `--build` 指定時に `pnpm run build:win`（[package.json#L187](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L187)）を実行                      |
+| 順  | 処理内容                         | コマンド・判定条件                                                                                                                                                                           |
+| --- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 作業ツリーとブランチの確認       | `git status --porcelain` が空で、現在のブランチが `main` でなければ中止                                                                                                                      |
+| 2   | 最新安定版タグ取得               | `--tag` がなければ `gh api repos/stablyai/orca/releases/latest --jq .tag_name` を取得し、`^v\d+\.\d+\.\d+$` に一致しなければ中止                                                             |
+| 3   | 基準タグ比較                     | `overrides/upstream-tag.txt` と一致すれば `up to date` を表示して終了コード `0`                                                                                                              |
+| 4   | 新タグの浅い取得                 | `git fetch --depth=1 upstream tag <latest> --no-tags`                                                                                                                                        |
+| 5   | 差し替え元の変更検知             | `overrides/renderer/src` の各ファイルに対応する `src/renderer/src` のファイルを `git diff --name-status <current> <latest>` で調べ、変更があれば一覧を表示して **終了コード `2`** で停止する |
+| 6   | 載せ替え                         | `sync/<latest>` ブランチで `git rebase --onto <latest> <current>` を実行する。競合したら `git rebase --abort` し、`main` を変えずに終了コード `1`                                            |
+| 7   | 上流ファイルを変更していない確認 | `git diff --name-only <latest> HEAD` の全ファイルが `overrides/` 配下か `electron.vite.config.js` でなければ、`sync/<latest>` を破棄して終了コード `1`                                       |
+| 8   | 基準タグ更新                     | `overrides/upstream-tag.txt` を `<latest>` に書き換えてコミットする                                                                                                                          |
+| 9   | 依存パッケージ同期               | `--skip-install` がなければ `pnpm install --frozen-lockfile`                                                                                                                                 |
+| 10  | 契約・相対 import・型検査        | `check-overrides.mjs` と同じ検査。失敗したら `sync/<latest>` を破棄して終了コード `1`                                                                                                        |
+| 11  | `main` の移動                    | 旧 `main` を `backup/main-<current>` として残し、`main` を `sync/<latest>` の位置へ移す。push はしない                                                                                       |
+| 12  | Windows ビルド（任意）           | `--build` 指定時に `pnpm run build:win`（[package.json#L187](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L187)）を実行                                                      |
+
+手順 5 で停止したときは、一覧の上流ファイルの変更を確認し、必要なら override を直してコミットしてから `--accept-drift` を付けて再実行する。変更検知は旧タグと新タグの差分で判定するため、差し替え時点の blob を記録するファイルは持たない。
 
 #### `overrides/` ディレクトリ全体構成
 
 ```text
 overrides/
   build/
+    electron-vite-overrides-config.ts
     upstream-overrides-plugin.ts
   contracts/
   docs/
@@ -432,12 +238,16 @@ overrides/
         app-commands/
           workspace-shortcut-ipc-bridge.ts
   scripts/
+    check-overrides.mjs
     generate-override-contracts.mjs
     sync-upstream.mjs
-  manifest.json
+  .gitignore
+  tsconfig.node.json
   tsconfig.web.json
   upstream-tag.txt
 ```
+
+`overrides/` の外には、ルートの `electron.vite.config.js` だけを置く。
 
 ---
 
@@ -526,7 +336,7 @@ Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file://
 
 **公開 API 互換規則**
 
-- 差し替える 20 ファイルは、上流のすべての名前付き／既定エクスポートおよび Props 型を維持する（`overrides/scripts/generate-override-contracts.mjs` で機械検証）。
+- 差し替える 20 ファイルは、上流のすべての名前付き／既定エクスポートおよび Props 型を維持する（`overrides/scripts/check-overrides.mjs` で機械検証）。
 - `button.tsx` は `Button` と `buttonVariants` のエクスポート、および `cva` の **22 種の `variant`**（`default`, `destructive`, `outline`, `orchestration-tab`, `outline-strong`, `secondary`, `ghost`, `ghost-on-accent`, `outline-on-accent`, `disclosure`, `muted-field-icon`, `queued-head-steer`, `link`, `link-muted`, `menu-launch`, `menu-segment`, `pane-title`, `pane-title-close`, `ghost-destructive`, `warning-link`, `chat-tool`, `destructive-chip`）と **17 種の `size`**（`default`, `xs`, `inlineText`, `inline`, `inlineChip`, `sm`, `menu`, `menu-launch`, `lg`, `icon`, `icon-xs`, `icon-xs-round`, `icon-sm`, `icon-round`, `icon-round-compact`, `icon-lg`, `chip`）をすべて保持する。
 - 見た目の基準は平坦・無影（`shadow-none`、`backdrop-blur` 除去）・細線境界（`border-border` / `--surface-border`）とし、メニュー項目高さ `28px`、コンパクトボタン・チップ・行内操作高さ `24px`、単行入力高さ `32px` に統一する。
 
@@ -1041,8 +851,7 @@ renderer の i18n カタログは [i18n.ts#L27-L69](file:///C:/devs/github.com/h
 
 | Phase   | 未確認項目                                          | 実機検証手順・確認基準                                                                                                                                                                                                           |
 | ------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 | Vite 8 native alias の実ビルド挙動                  | 空の `overrides/renderer/src` と一時的な `separator.tsx` 差し替えで `pnpm run build:electron-vite` と `dev`（`bundledDev`）を実行し、`@/` と相対 import 双方で差し替えが効き新規ファイル追加時の挙動を確認する                   |
-| Phase 0 | TypeScript 7 `include` 上書き時の継承挙動           | `node node_modules/typescript/bin/tsc --noEmit -p overrides/tsconfig.web.json` を初回実行し、`extends` 先の `exclude` が維持され検査範囲が意図どおりか確認する                                                                   |
+| Phase 0 | dev（`bundledDev`）での差し替え                     | 本番ビルド（`build:electron-vite`）では、`@/` と相対 import の双方で差し替えが効くことを `v1.4.287` で確認済み。`pnpm dev` でも差し替えが効くか、dev 実行中に override を追加・削除したときに再読み込みされるかは未確認          |
 | Phase 0 | `build:win` 署名なし動作と `--dir` フォールバック   | 署名用環境変数なしで `pnpm run build:win` を試行し、NSIS インストーラー生成が失敗する場合は `electron-builder --config config/electron-builder.config.cjs --win --dir` で実行可能出力を確認する                                  |
 | Phase 1 | リンクのない上流コードの記述                        | 本書の `file:///` リンクは `v1.4.287` で検査済みだが、リンクを付けていない記述（`components/ui` 差し替え表の各ファイルの固定色や影の値など）は `v1.4.287` で照合していない。各ファイルを差し替える前に上流の現行コードと照合する |
 | Phase 1 | Tailwind v4 `@source` 検出範囲                      | `overrides/renderer/src` 配下のみに書かれたユーティリティクラスが生成 CSS に含まれるかを実ビルド出力で確認する                                                                                                                   |
