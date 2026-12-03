@@ -160,7 +160,7 @@ export function UsageMeterChip(): React.JSX.Element | null {
   }
 
   return (
-    <div className="px-2 pt-1">
+    <div>
       <ContextMenu>
         <Popover open={panelOpen} onOpenChange={setPanelOpen}>
           <Tooltip open={tooltipOpen && !panelOpen} onOpenChange={setTooltipOpen}>
@@ -175,7 +175,7 @@ export function UsageMeterChip(): React.JSX.Element | null {
                       .join('\n')}
                     className={cn(
                       FOCUS_RING_CLASS,
-                      'flex w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left text-sm text-muted-foreground hover:bg-accent active:bg-accent data-[state=open]:bg-accent'
+                      'flex w-full min-w-0 items-center gap-2 rounded-[10px] px-2 text-left text-sm text-muted-foreground hover:bg-accent active:bg-accent data-[state=open]:bg-accent'
                     )}
                     style={{ height: CHIP_HEIGHT }}
                   >
