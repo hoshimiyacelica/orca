@@ -9,7 +9,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { openHeaderCreateComposer } from '@/components/sidebar/worktree-list/rows/header-create-workspace-target'
+import { openProjectNewChat } from '@/components/sidebar-chats/open-project-new-chat'
 import {
   ProjectMenuLeadingItems,
   ProjectMenuTrailingItems
@@ -148,7 +148,7 @@ export const SidebarProjectRow = React.memo(function SidebarProjectRow({
                 aria-label={newChatLabel}
                 onClick={(event) => {
                   event.stopPropagation()
-                  openHeaderCreateComposer(repo, { pinHost: true })
+                  void openProjectNewChat(repo)
                 }}
                 onKeyDown={(event) => event.stopPropagation()}
                 onContextMenu={(event) => event.stopPropagation()}
