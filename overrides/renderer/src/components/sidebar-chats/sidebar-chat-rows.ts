@@ -85,7 +85,13 @@ function inboxStateOf(source: SidebarChatRowSource): ThreadInboxState {
     case 'working':
     case 'monitoring':
       return { kind: 'running' }
-    default:
+    case 'done':
+    case 'failed':
+    case 'idle':
+    case 'interrupted':
+    case 'unconfirmed':
+    case 'unverifiable':
+    case null:
       return source.unread ? { kind: 'unread' } : { kind: 'idle' }
   }
 }

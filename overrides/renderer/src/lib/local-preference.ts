@@ -1,15 +1,26 @@
 import React from 'react'
 
-const valuesByKey = new Map<string, unknown>()
+const rawByKey = new Map<string, string | null>()
 const listenersByKey = new Map<string, Set<() => void>>()
 
-export function readStored<T>(key: string, parse: (raw: unknown) => T | null, fallback: T): T {
+function readRaw(key: string): string | null {
   try {
-    const raw = window.localStorage.getItem(key)
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function parseRaw<T>(raw: string | null, parse: (raw: unknown) => T | null, fallback: T): T {
+  try {
     return raw === null ? fallback : (parse(JSON.parse(raw)) ?? fallback)
   } catch {
     return fallback
   }
+}
+
+export function readStored<T>(key: string, parse: (raw: unknown) => T | null, fallback: T): T {
+  return parseRaw(readRaw(key), parse, fallback)
 }
 
 export function writeStored(key: string, value: unknown): boolean {
@@ -33,22 +44,25 @@ function subscribeKey(key: string, listener: () => void): () => void {
   }
 }
 
+function snapshotRaw(key: string): string | null {
+  if (!rawByKey.has(key)) {
+    rawByKey.set(key, readRaw(key))
+  }
+  return rawByKey.get(key) ?? null
+}
+
 export function usePersistedState<T>(
   key: string,
   parse: (raw: unknown) => T | null,
   fallback: T
 ): readonly [T, (next: T) => void] {
   const subscribe = React.useCallback((listener: () => void) => subscribeKey(key, listener), [key])
-  const value = React.useSyncExternalStore(subscribe, () => {
-    if (!valuesByKey.has(key)) {
-      valuesByKey.set(key, readStored(key, parse, fallback))
-    }
-    return valuesByKey.get(key) as T
-  })
+  const raw = React.useSyncExternalStore(subscribe, () => snapshotRaw(key))
+  const value = React.useMemo(() => parseRaw(raw, parse, fallback), [raw, parse, fallback])
   const update = React.useCallback(
     (next: T) => {
-      valuesByKey.set(key, next)
       writeStored(key, next)
+      rawByKey.set(key, JSON.stringify(next))
       for (const listener of listenersByKey.get(key) ?? []) {
         listener()
       }
