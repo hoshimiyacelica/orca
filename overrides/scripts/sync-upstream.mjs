@@ -5,9 +5,9 @@ import { parseArgs } from 'node:util'
 import { listFiles, overrideRoots } from './generate-override-contracts.mjs'
 import { runOverrideChecks } from './check-overrides.mjs'
 
-const RELEASE_TAG = /^v\d+\.\d+\.\d+$/
-const UPSTREAM_REPOSITORY = 'stablyai/orca'
-const TAG_FILE = 'overrides/upstream-tag.txt'
+const COMMIT_SHA = /^[0-9a-f]{40}$/
+const UPSTREAM_BRANCH = 'refs/heads/main'
+const BASE_FILE = 'overrides/upstream-base.txt'
 const ROOT_FILES_OUTSIDE_OVERRIDES = ['electron.vite.config.js']
 const EXIT_FAILURE = 1
 const EXIT_DRIFT = 2
@@ -42,7 +42,7 @@ export function parseSyncArgs(argv, cwd) {
   const { values } = parseArgs({
     args: argv,
     options: {
-      tag: { type: 'string' },
+      commit: { type: 'string' },
       remote: { type: 'string', default: 'upstream' },
       'accept-drift': { type: 'boolean', default: false },
       'skip-install': { type: 'boolean', default: false },
@@ -51,7 +51,7 @@ export function parseSyncArgs(argv, cwd) {
   })
   return {
     repoRoot: cwd,
-    tag: values.tag ?? null,
+    commit: values.commit ?? null,
     remote: values.remote,
     acceptDrift: values['accept-drift'],
     skipInstall: values['skip-install'],
@@ -59,26 +59,24 @@ export function parseSyncArgs(argv, cwd) {
   }
 }
 
-function assertReleaseTag(tag) {
-  if (!RELEASE_TAG.test(tag)) {
-    throw new SyncError(`not a release tag: ${tag}`)
+function assertCommitSha(sha) {
+  if (!COMMIT_SHA.test(sha)) {
+    throw new SyncError(`not a full commit SHA: ${sha}`)
   }
-  return tag
+  return sha
 }
 
-export function readLatestReleaseTag(repoRoot) {
-  return assertReleaseTag(
-    run(repoRoot, 'gh', [
-      'api',
-      `repos/${UPSTREAM_REPOSITORY}/releases/latest`,
-      '--jq',
-      '.tag_name'
-    ]).stdout
-  )
+function shortSha(sha) {
+  return sha.slice(0, 10)
 }
 
-export function readCurrentTag(repoRoot) {
-  return assertReleaseTag(readFileSync(join(repoRoot, TAG_FILE), 'utf8').trim())
+export function readUpstreamMainCommit(repoRoot, remote) {
+  const line = git(repoRoot, ['ls-remote', remote, UPSTREAM_BRANCH]).stdout
+  return assertCommitSha(line.split('\t')[0])
+}
+
+export function readCurrentBase(repoRoot) {
+  return assertCommitSha(readFileSync(join(repoRoot, BASE_FILE), 'utf8').trim())
 }
 
 export function assertCleanWorktree(repoRoot) {
@@ -92,11 +90,11 @@ export function assertCleanWorktree(repoRoot) {
   }
 }
 
-export function fetchTag(repoRoot, remote, tag) {
-  git(repoRoot, ['fetch', '--depth=1', remote, 'tag', tag, '--no-tags'])
+export function fetchCommit(repoRoot, remote, sha) {
+  git(repoRoot, ['fetch', '--depth=1', '--no-tags', remote, sha])
 }
 
-export function findOverrideDrift(repoRoot, currentTag, latestTag) {
+export function findOverrideDrift(repoRoot, currentBase, latestBase) {
   const { overridesSource } = overrideRoots(repoRoot)
   const upstreamPaths = listFiles(overridesSource).map(
     (file) => `src/renderer/src/${relative(overridesSource, file).split('\\').join('/')}`
@@ -108,8 +106,8 @@ export function findOverrideDrift(repoRoot, currentTag, latestTag) {
     'diff',
     '--name-status',
     '--no-renames',
-    currentTag,
-    latestTag,
+    currentBase,
+    latestBase,
     '--',
     ...upstreamPaths
   ]).stdout
@@ -122,21 +120,21 @@ export function findOverrideDrift(repoRoot, currentTag, latestTag) {
     })
 }
 
-function rebaseOnto(repoRoot, syncBranch, currentTag, latestTag) {
+function rebaseOnto(repoRoot, syncBranch, currentBase, latestBase) {
   git(repoRoot, ['switch', '-c', syncBranch])
-  const rebase = git(repoRoot, ['rebase', '--onto', latestTag, currentTag, syncBranch], {
+  const rebase = git(repoRoot, ['rebase', '--onto', latestBase, currentBase, syncBranch], {
     allowFailure: true
   })
   if (!rebase.ok) {
     git(repoRoot, ['rebase', '--abort'], { allowFailure: true })
     git(repoRoot, ['switch', 'main'])
     git(repoRoot, ['branch', '-D', syncBranch])
-    throw new SyncError(`rebase onto ${latestTag} conflicted; main is unchanged`)
+    throw new SyncError(`rebase onto ${shortSha(latestBase)} conflicted; main is unchanged`)
   }
 }
 
-export function assertUpstreamTouchAllowlist(repoRoot, latestTag) {
-  const touched = git(repoRoot, ['diff', '--name-only', latestTag, 'HEAD'])
+export function assertUpstreamTouchAllowlist(repoRoot, latestBase) {
+  const touched = git(repoRoot, ['diff', '--name-only', latestBase, 'HEAD'])
     .stdout.split('\n')
     .filter(Boolean)
   const outside = touched.filter(
@@ -153,14 +151,14 @@ function abandonSyncBranch(repoRoot, syncBranch) {
   git(repoRoot, ['branch', '-D', syncBranch], { allowFailure: true })
 }
 
-function commitTag(repoRoot, latestTag) {
-  writeFileSync(join(repoRoot, TAG_FILE), `${latestTag}\n`)
-  git(repoRoot, ['add', TAG_FILE])
-  git(repoRoot, ['commit', '-m', `chore(overrides): sync to upstream ${latestTag}`])
+function commitBase(repoRoot, latestBase) {
+  writeFileSync(join(repoRoot, BASE_FILE), `${latestBase}\n`)
+  git(repoRoot, ['add', BASE_FILE])
+  git(repoRoot, ['commit', '-m', `chore(overrides): sync to upstream main ${shortSha(latestBase)}`])
 }
 
-function moveMainToSyncBranch(repoRoot, syncBranch, currentTag) {
-  const backupBranch = `backup/main-${currentTag}`
+function moveMainToSyncBranch(repoRoot, syncBranch, currentBase) {
+  const backupBranch = `backup/main-${shortSha(currentBase)}`
   git(repoRoot, ['branch', '-f', backupBranch, 'main'])
   git(repoRoot, ['branch', '-f', 'main', syncBranch])
   git(repoRoot, ['switch', 'main'])
@@ -171,21 +169,23 @@ function moveMainToSyncBranch(repoRoot, syncBranch, currentTag) {
 export function runSync(options) {
   const { repoRoot } = options
   assertCleanWorktree(repoRoot)
-  const currentTag = readCurrentTag(repoRoot)
-  const latestTag = options.tag ? assertReleaseTag(options.tag) : readLatestReleaseTag(repoRoot)
-  if (currentTag === latestTag) {
-    return { status: 'up-to-date', currentTag }
+  const currentBase = readCurrentBase(repoRoot)
+  const latestBase = options.commit
+    ? assertCommitSha(options.commit)
+    : readUpstreamMainCommit(repoRoot, options.remote)
+  if (currentBase === latestBase) {
+    return { status: 'up-to-date', currentBase }
   }
-  fetchTag(repoRoot, options.remote, latestTag)
-  const drifts = findOverrideDrift(repoRoot, currentTag, latestTag)
+  fetchCommit(repoRoot, options.remote, latestBase)
+  const drifts = findOverrideDrift(repoRoot, currentBase, latestBase)
   if (drifts.length > 0 && !options.acceptDrift) {
-    return { status: 'drift-detected', currentTag, latestTag, drifts }
+    return { status: 'drift-detected', currentBase, latestBase, drifts }
   }
-  const syncBranch = `sync/${latestTag}`
-  rebaseOnto(repoRoot, syncBranch, currentTag, latestTag)
+  const syncBranch = `sync/${shortSha(latestBase)}`
+  rebaseOnto(repoRoot, syncBranch, currentBase, latestBase)
   try {
-    assertUpstreamTouchAllowlist(repoRoot, latestTag)
-    commitTag(repoRoot, latestTag)
+    assertUpstreamTouchAllowlist(repoRoot, latestBase)
+    commitBase(repoRoot, latestBase)
     if (!options.skipInstall) {
       runInherited(repoRoot, 'pnpm', ['install', '--frozen-lockfile'])
     }
@@ -196,21 +196,21 @@ export function runSync(options) {
     abandonSyncBranch(repoRoot, syncBranch)
     throw error
   }
-  const backupBranch = moveMainToSyncBranch(repoRoot, syncBranch, currentTag)
+  const backupBranch = moveMainToSyncBranch(repoRoot, syncBranch, currentBase)
   if (options.build) {
     runInherited(repoRoot, 'pnpm', ['run', 'build:win'])
   }
-  return { status: 'synced', currentTag, latestTag, backupBranch, drifts, built: options.build }
+  return { status: 'synced', currentBase, latestBase, backupBranch, drifts, built: options.build }
 }
 
 function report(result) {
   if (result.status === 'up-to-date') {
-    console.log(`up to date with ${result.currentTag}`)
+    console.log(`up to date with upstream main ${shortSha(result.currentBase)}`)
     return 0
   }
   if (result.status === 'drift-detected') {
     console.error(
-      `upstream changed overridden files between ${result.currentTag} and ${result.latestTag}:`
+      `upstream changed overridden files between ${shortSha(result.currentBase)} and ${shortSha(result.latestBase)}:`
     )
     for (const { status, upstreamPath } of result.drifts) {
       console.error(`  ${status}\t${upstreamPath}`)
@@ -219,7 +219,7 @@ function report(result) {
     return EXIT_DRIFT
   }
   console.log(
-    `synced ${result.currentTag} -> ${result.latestTag}; previous main kept as ${result.backupBranch}`
+    `synced ${shortSha(result.currentBase)} -> ${shortSha(result.latestBase)}; previous main kept as ${result.backupBranch}`
   )
   return 0
 }

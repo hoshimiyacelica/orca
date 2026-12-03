@@ -1,6 +1,6 @@
 # Orca 個人カスタマイズ実装設計・移行計画
 
-対象リポジトリ: `C:\devs\github.com\hoshimiyacelica\orca`（基準バージョン `1.4.287`、[package.json#L3](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L3)）
+対象リポジトリ: `C:\devs\github.com\hoshimiyacelica\orca`（基準は [upstream-base.txt](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/upstream-base.txt) に記録した上流 `main` のコミット）
 
 本書は、個人用カスタマイズ層 `overrides/` の構築・リポジトリ構成・上流追従基盤（Phase 0）から、UI トークン・部品差し替え・静かな外殻・使用量メーター・セッション履歴 1 行化（Phase 1）、1 行ヘッダ・受信箱＋完了バー・下書き＋単色アイコン付きモデル選択・末尾キュー・統合右ペイン（Phase 2）、およびプロバイダ連携拡張・二層 i18n・補助プロセス軽量化トラック（Phase 3 以降）までの実装契約と上流コード対応を定義する。実機で未検証の挙動および実測待ち項目は [§5 未確認事項と実機検証項目](#5-未確認事項と実機検証項目) に分離する。
 
@@ -8,33 +8,34 @@
 
 ## 1. Phase 0: `overrides/` 差し替え基盤・リポジトリ構成・上流追従
 
-### 1.1 リポジトリ構成と基準タグ
+### 1.1 リポジトリ構成と基準コミット
 
-作業ディレクトリは、上流 `stablyai/orca` を浅く clone したリポジトリである。`main` は基準タグのコミットの上に個人用のコミットを積んだブランチとして扱う。
+作業ディレクトリは、上流 `stablyai/orca` を浅く clone したリポジトリである。`main` は、上流 `main` のコミット（基準コミット）の上に個人用のコミットを積んだブランチとして扱う。上流のリリースタグは `main` から分かれたリリース用のコミットに付くため、基準にしない。
 
-| 項目                | 内容                                                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `upstream` リモート | `https://github.com/stablyai/orca.git`。リリースタグだけを `--depth=1` で取得する                                                          |
-| `origin` リモート   | `https://github.com/hoshimiyacelica/orca.git`。個人用フォークで、push 先として使う                                                         |
-| `main`              | 基準タグのコミットに、`overrides/` 一式とルートの `electron.vite.config.js` を追加するコミットを積んだ状態。上流の既存ファイルは変更しない |
-| 基準タグの記録      | `overrides/upstream-tag.txt` に、`main` の土台になっているタグ名（例: `v1.4.287`）を 1 行で書く                                            |
+| 項目                | 内容                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `upstream` リモート | `https://github.com/stablyai/orca.git`。必要なコミットだけを SHA 指定と `--depth=1` で取得する                                       |
+| `origin` リモート   | `https://github.com/hoshimiyacelica/orca.git`。個人用フォークで、push 先として使う                                                   |
+| `main`              | 基準コミットに、`overrides/` 一式とルートの `electron.vite.config.js` を追加するコミットを積んだ状態。上流の既存ファイルは変更しない |
+| 基準コミットの記録  | `overrides/upstream-base.txt` に、`main` の土台になっている上流コミットの SHA（40 文字）を 1 行で書く                                |
 
-`upstream` の fetch refspec は clone 時のタグに固定されているため、`git fetch upstream` だけでは新しいタグを取得できない。新しいタグは、次のようにタグ名を指定して浅く取得する。
+上流 `main` の最新コミットは `git ls-remote upstream refs/heads/main` で調べ、次のように SHA を指定して浅く取得する。
 
 ```powershell
-git fetch --depth=1 upstream tag <新タグ> --no-tags
+git fetch --depth=1 --no-tags upstream <コミット SHA>
 ```
 
 同じ構成を作り直すときは、次の手順を使う。
 
 ```powershell
-git clone --depth=1 --branch <基準タグ> https://github.com/stablyai/orca.git orca
-git -C orca remote rename origin upstream
+git init orca
+git -C orca remote add upstream https://github.com/stablyai/orca.git
+git -C orca fetch --depth=1 --no-tags upstream <基準コミット SHA>
+git -C orca switch -c main FETCH_HEAD
 git -C orca remote add origin https://github.com/hoshimiyacelica/orca.git
-git -C orca switch -c main
 ```
 
-上流への追従では、`git rebase --onto <新タグ> <旧タグ> main` によって旧タグより後の個人用コミットだけを新タグの上へ載せ替える。このコマンドに必要なのは旧タグと新タグのコミットと個人用コミットだけなので、浅い取得（`--depth=1`）のままで実行できる。載せ替えが終わったら、`overrides/upstream-tag.txt` を新タグに書き換えてコミットする。
+上流への追従では、`git rebase --onto <新基準コミット> <旧基準コミット> main` によって旧基準コミットより後の個人用コミットだけを新基準コミットの上へ載せ替える。このコマンドに必要なのは旧基準コミットと新基準コミットと個人用コミットだけなので、浅い取得（`--depth=1`）のままで実行できる。載せ替えが終わったら、`overrides/upstream-base.txt` を新基準コミットの SHA に書き換えてコミットする。
 
 ### 1.2 Vite 8 `overrides/` 解決プラグインと `electron.vite.config.js` による登録
 
@@ -106,25 +107,27 @@ node overrides/scripts/check-overrides.mjs
 [sync-upstream.mjs](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/scripts/sync-upstream.mjs) は、最初は手元の PC で実行する。CI への移行は後で判断する。
 
 ```powershell
-node overrides/scripts/sync-upstream.mjs [--tag <タグ>] [--accept-drift] [--skip-install] [--build]
+node overrides/scripts/sync-upstream.mjs [--commit <SHA>] [--accept-drift] [--skip-install] [--build]
 ```
+
+`<current>` は `overrides/upstream-base.txt` の SHA、`<latest>` は新しい基準コミットの SHA を表す。ブランチ名とコミットメッセージには SHA の先頭 10 文字（`<short>`）を使う。
 
 | 順  | 処理内容                         | コマンド・判定条件                                                                                                                                                                           |
 | --- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | 作業ツリーとブランチの確認       | `git status --porcelain` が空で、現在のブランチが `main` でなければ中止                                                                                                                      |
-| 2   | 最新安定版タグ取得               | `--tag` がなければ `gh api repos/stablyai/orca/releases/latest --jq .tag_name` を取得し、`^v\d+\.\d+\.\d+$` に一致しなければ中止                                                             |
-| 3   | 基準タグ比較                     | `overrides/upstream-tag.txt` と一致すれば `up to date` を表示して終了コード `0`                                                                                                              |
-| 4   | 新タグの浅い取得                 | `git fetch --depth=1 upstream tag <latest> --no-tags`                                                                                                                                        |
+| 2   | 上流 `main` の最新コミット取得   | `--commit` がなければ `git ls-remote upstream refs/heads/main` の SHA を使う。40 文字の SHA でなければ中止                                                                                   |
+| 3   | 基準コミット比較                 | `overrides/upstream-base.txt` と一致すれば `up to date` を表示して終了コード `0`                                                                                                             |
+| 4   | 新基準コミットの浅い取得         | `git fetch --depth=1 --no-tags upstream <latest>`                                                                                                                                            |
 | 5   | 差し替え元の変更検知             | `overrides/renderer/src` の各ファイルに対応する `src/renderer/src` のファイルを `git diff --name-status <current> <latest>` で調べ、変更があれば一覧を表示して **終了コード `2`** で停止する |
-| 6   | 載せ替え                         | `sync/<latest>` ブランチで `git rebase --onto <latest> <current>` を実行する。競合したら `git rebase --abort` し、`main` を変えずに終了コード `1`                                            |
-| 7   | 上流ファイルを変更していない確認 | `git diff --name-only <latest> HEAD` の全ファイルが `overrides/` 配下か `electron.vite.config.js` でなければ、`sync/<latest>` を破棄して終了コード `1`                                       |
-| 8   | 基準タグ更新                     | `overrides/upstream-tag.txt` を `<latest>` に書き換えてコミットする                                                                                                                          |
+| 6   | 載せ替え                         | `sync/<short>` ブランチで `git rebase --onto <latest> <current>` を実行する。競合したら `git rebase --abort` し、`main` を変えずに終了コード `1`                                             |
+| 7   | 上流ファイルを変更していない確認 | `git diff --name-only <latest> HEAD` の全ファイルが `overrides/` 配下か `electron.vite.config.js` でなければ、`sync/<short>` を破棄して終了コード `1`                                        |
+| 8   | 基準コミット更新                 | `overrides/upstream-base.txt` を `<latest>` に書き換えてコミットする                                                                                                                         |
 | 9   | 依存パッケージ同期               | `--skip-install` がなければ `pnpm install --frozen-lockfile`                                                                                                                                 |
-| 10  | 契約・相対 import・型検査        | `check-overrides.mjs` と同じ検査。失敗したら `sync/<latest>` を破棄して終了コード `1`                                                                                                        |
-| 11  | `main` の移動                    | 旧 `main` を `backup/main-<current>` として残し、`main` を `sync/<latest>` の位置へ移す。push はしない                                                                                       |
-| 12  | Windows ビルド（任意）           | `--build` 指定時に `pnpm run build:win`（[package.json#L187](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L187)）を実行                                                      |
+| 10  | 契約・相対 import・型検査        | `check-overrides.mjs` と同じ検査。失敗したら `sync/<short>` を破棄して終了コード `1`                                                                                                         |
+| 11  | `main` の移動                    | 旧 `main` を `backup/main-<current の short>` として残し、`main` を `sync/<short>` の位置へ移す。push はしない                                                                               |
+| 12  | Windows ビルド（任意）           | `--build` 指定時に `pnpm run build:win`（[package.json#L189](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L189)）を実行                                                      |
 
-手順 5 で停止したときは、一覧の上流ファイルの変更を確認し、必要なら override を直してコミットしてから `--accept-drift` を付けて再実行する。変更検知は旧タグと新タグの差分で判定するため、差し替え時点の blob を記録するファイルは持たない。
+手順 5 で停止したときは、一覧の上流ファイルの変更を確認し、必要なら override を直してコミットしてから `--accept-drift` を付けて再実行する。変更検知は旧基準コミットと新基準コミットの差分で判定するため、差し替え時点の blob を記録するファイルは持たない。
 
 #### `overrides/` ディレクトリ全体構成
 
@@ -246,7 +249,7 @@ overrides/
   .gitignore
   tsconfig.node.json
   tsconfig.web.json
-  upstream-tag.txt
+  upstream-base.txt
 ```
 
 `overrides/` の外には、ルートの `electron.vite.config.js` だけを置く。
