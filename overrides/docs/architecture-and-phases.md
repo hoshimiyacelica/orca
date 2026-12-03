@@ -613,7 +613,7 @@ export function sessionRowTitle(title: string): string
 
 左受信箱は上部に `New Chat` ボタンと検索欄を配置し、統合タブ目録（[tab-types.ts#L18-L101](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-layout/tab-groups/tab-types.ts#L18-L101)）を基礎として [structured-agent-session-status-feed.ts#L1-L52](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/runtime/native-chat/status/structured-agent-session-status-feed.ts#L1-L52) と Activity 状態（[use-agent-pane-threads.ts#L54-L65](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/activity/threads/use-agent-pane-threads.ts#L54-L65)）を重ね合わせる。検索はタイトル・プロジェクト名・ワークスペース名を対象にアクティブ受信箱と完了セクションへ同時適用する。
 
-**優先順位**: `attention`（承認待ち・回答待ち・その他要対応） → `running`（起動中・停止処理中・`working`・子セッション実行中） → `unread`（未読の新着完了応答） → `idle` / `unknown`。同順位内は最新活動時刻の降順、さらに `StructuredThreadAddress` キー順で安定ソートする。
+**優先順位**: `attention`（承認待ち・回答待ち） → `unread`（未読の新着完了応答） → `running`（`working`・子セッション実行中） → `idle`。[ui-spec.md](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/docs/ui-spec.md) §3.2 の表と同じ順とする。状態を判定できない行は `idle` として扱う。同順位内は最新活動時刻の降順、さらに `StructuredThreadAddress` キー順で安定ソートする。
 
 ```ts
 export type StructuredThreadAddress = Readonly<{
@@ -624,11 +624,10 @@ export type StructuredThreadAddress = Readonly<{
 }>
 
 export type ThreadInboxState =
-  | { kind: 'attention'; reason: 'approval' | 'question' | 'other' }
-  | { kind: 'unread' }
-  | { kind: 'running' }
-  | { kind: 'idle' }
-  | { kind: 'unknown' }
+  | Readonly<{ kind: 'attention'; reason: 'approval' | 'question' }>
+  | Readonly<{ kind: 'unread' }>
+  | Readonly<{ kind: 'running' }>
+  | Readonly<{ kind: 'idle' }>
 
 export type ThreadCompletion = Readonly<{
   activity: { kind: 'host'; revision: number } | { kind: 'legacy'; observedAt: number }
@@ -826,34 +825,46 @@ export type SidebarProjectKey = Readonly<{
 }>
 
 export type SidebarChatRow = Readonly<{
+  key: string
   address: StructuredThreadAddress
   title: string
   state: ThreadInboxState
-  completed: boolean
   lastActivityAt: number
   project: SidebarProjectKey | null
 }>
 
+export type SidebarProject = Readonly<{
+  key: SidebarProjectKey
+  repo: Repo
+}>
+
 export type SidebarProjectGroup = Readonly<{
   key: SidebarProjectKey
+  id: string
   repo: Repo
   rows: readonly SidebarChatRow[]
   collapsedState: Extract<ThreadInboxState, { kind: 'attention' } | { kind: 'running' }> | null
 }>
 
-export function buildSidebarChatRows(input: SidebarChatRowSources): readonly SidebarChatRow[]
+export type SidebarProjectGroups = Readonly<{
+  projects: readonly SidebarProjectGroup[]
+  unassigned: readonly SidebarChatRow[]
+}>
+
+export function buildSidebarChatRows(
+  sources: readonly SidebarChatRowSource[]
+): readonly SidebarChatRow[]
 
 export function orderInboxRows(rows: readonly SidebarChatRow[]): readonly SidebarChatRow[]
 
 export function groupRowsByProject(input: {
   rows: readonly SidebarChatRow[]
-  repos: readonly Repo[]
-  projectOrder: readonly SidebarProjectKey[]
-}): readonly SidebarProjectGroup[]
+  projects: readonly SidebarProject[]
+}): SidebarProjectGroups
 ```
 
-1. **行の作成**: `buildSidebarChatRows` は §3.2 の入力（統合タブ目録、構造化セッションの状態フィード、Activity 状態）から行を作る。`project` は、行のワークスペースが属するリポジトリとそのホストの組とする。ワークスペースの所属を解決できない行は `project: null` とし、プロジェクト別表示では末尾の「その他」の下に置く。
-2. **純粋関数の分離**: `orderInboxRows` と `groupRowsByProject` は副作用を持たない関数とし、`overrides/renderer/src/components/sidebar-chats/sidebar-chat-rows.ts` に置く。`groupRowsByProject` はプロジェクトの順序を `projectOrder`、各プロジェクトの行を `lastActivityAt` の降順（同値は `StructuredThreadAddress` キー順）で決める。チャットのないリポジトリも空の `rows` で返す。
+1. **行の作成**: `buildSidebarChatRows` は §3.2 の入力から行を作る。チャットの一覧は統合タブ目録の構造化セッションのタブ（`getStructuredAgentSessionTabs`）とし、状態・未読・最新活動時刻は Activity のスレッド（`useAllAgentPaneThreads`）から `chatPaneKey(sessionId)` で引く。構造化セッションの状態フィードは `agentStatusByPaneKey` を通して Activity のスレッドに入る。子セッションは `classifyChildAgents` で除く。`project` は、行のワークスペースが属するリポジトリとそのホストの組とする。所属を解決できない行は `project: null` とし、`unassigned` に入れてプロジェクト別表示の末尾の「その他」の下に置く。`folder:` のワークスペースは `Repo` を持たないため、現在は「その他」に入る。
+2. **純粋関数の分離**: `orderInboxRows` と `groupRowsByProject` は副作用を持たない関数とし、`overrides/renderer/src/components/sidebar-chats/sidebar-chat-rows.ts` に置く。`groupRowsByProject` はプロジェクトの順序を `projects` の並び（上流の `repos` の順から非表示のプロジェクトを除いたもの）、各プロジェクトの行を `lastActivityAt` の降順（同値は `StructuredThreadAddress` キー順）で決める。チャットのないリポジトリも空の `rows` で返す。
 3. **表示の状態**: 選んだ表示、プロジェクトの開閉、プロジェクトごとの追加表示の件数は次の型で持つ。表示と開閉は `localStorage` の `orca.overrides.sidebarChats.view` と `orca.overrides.sidebarChats.collapsed` に保存し、追加表示の件数は保存しない。`localStorage` の読み書きは、使用量メーターの [use-usage-meter.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/renderer/src/components/usage-meter/use-usage-meter.ts#L12-L40) にある `readStored` / `writeStored` / `usePersistedState` を共通の `overrides/renderer/src/lib/local-preference.ts` へ移して両方から使う。
 
 ```ts
@@ -868,7 +879,7 @@ export const SIDEBAR_PROJECT_THREAD_PAGE_SIZE = 5
 
 4. **上流の状態との関係**: 上流の `sidebarBody`（[ui-slice-contract-preferences.ts#L36](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/ui/ui-slice-contract-preferences.ts#L36)）は保存されず、ワークスペースの表示（[worktree-activation.ts#L134](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/workspace/activation/worktree-activation.ts#L134)）でも書き換わる。そのため `SidebarChatView` は `sidebarBody` に対応させず、`overrides/` 側の保存値だけで決める。上流の `SidebarHeader.tsx` のベルのボタン（[SidebarHeader.tsx#L136](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/chrome/SidebarHeader.tsx#L136)）は、`チャット` の一覧を表示している間は `SidebarChatView` を切り替える。
 5. **部品の構成**: `overrides/renderer/src/components/sidebar-chats/` に `SidebarProjectsView.tsx`（見出し行と一覧）、`SidebarProjectRow.tsx`（プロジェクトの行）、`SidebarChatRow.tsx`（チャットの行、受信箱と共用）、`ProjectGlyph.tsx`（プロジェクトアイコン）を置く。行の高さと字下げは `28px` と `32px` の定数として `sidebar-chat-row-styles.ts` に置き、受信箱も同じ定数を使う。
-6. **差し込み位置**: 受信箱とプロジェクト別表示を上流の `WorktreeList`（[index.tsx#L280-L289](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L280-L289)）の位置に表示する。差し替える上流ファイルと方法は、§3.2 の受信箱の実装と同時に決める（未確認）。
+6. **差し込み位置**: 受信箱とプロジェクト別表示を上流の `WorktreeList`（[index.tsx#L280-L289](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L280-L289)）の位置に表示する。上流の `worktree-list/listing/WorktreeList.tsx` と `chrome/SidebarHeader.tsx` を同名で差し替え、`index.tsx` は差し替えない。
 
 ### 3.7 プロジェクトの編集（名前とアイコン）
 
