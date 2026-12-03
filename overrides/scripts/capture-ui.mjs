@@ -33,7 +33,8 @@ function parseCaptureArgs(argv) {
       width: { type: 'string', default: '1440' },
       height: { type: 'string', default: '900' },
       settle: { type: 'string', default: '3000' },
-      click: { type: 'string', multiple: true, default: [] }
+      click: { type: 'string', multiple: true, default: [] },
+      hover: { type: 'string' }
     }
   })
   return {
@@ -42,7 +43,8 @@ function parseCaptureArgs(argv) {
     theme: values.theme,
     viewport: { width: Number(values.width), height: Number(values.height) },
     settleMs: Number(values.settle),
-    clickSelectors: values.click
+    clickSelectors: values.click,
+    hoverSelector: values.hover
   }
 }
 
@@ -56,7 +58,17 @@ function createProfile(outDir, theme) {
   return userDataDir
 }
 
-const PROBED_SLOTS = ['button', 'input', 'badge', 'card', 'tabs-list', 'switch']
+const PROBED_SLOTS = [
+  'button',
+  'input',
+  'badge',
+  'card',
+  'tabs-list',
+  'switch',
+  'dropdown-menu-item',
+  'dropdown-menu-sub-trigger',
+  'tooltip-content'
+]
 
 async function readTokens(page) {
   return page.evaluate(
@@ -103,6 +115,10 @@ async function capture(options) {
     await page.waitForTimeout(options.settleMs)
     for (const selector of options.clickSelectors) {
       await page.locator(selector).first().click()
+      await page.waitForTimeout(options.settleMs)
+    }
+    if (options.hoverSelector) {
+      await page.locator(options.hoverSelector).first().hover()
       await page.waitForTimeout(options.settleMs)
     }
     const screenshotPath = join(options.outDir, `${options.name}.png`)
