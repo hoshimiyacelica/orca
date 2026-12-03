@@ -16,12 +16,15 @@ export function usageMeterWindowLabel(kind: UsageMeterWindowKind, t: Translate):
   return t(key, fallback)
 }
 
-function isSameLocalDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  )
+const HOUR_MS = 3_600_000
+const CLOCK_HORIZON_MS = 22 * HOUR_MS
+const WEEKDAY_HORIZON_MS = 7 * 24 * HOUR_MS
+
+function resetWhenFormat(leftMs: number): Intl.DateTimeFormatOptions {
+  if (leftMs < CLOCK_HORIZON_MS) {
+    return { hour: 'numeric', minute: '2-digit' }
+  }
+  return leftMs < WEEKDAY_HORIZON_MS ? { weekday: 'short' } : { month: 'short', day: 'numeric' }
 }
 
 export function formatUsageMeterResetAt(
@@ -29,25 +32,16 @@ export function formatUsageMeterResetAt(
   now: number,
   intlLocale: string,
   t: Translate
-): string | null {
+): string {
   if (resetsAt === null || !Number.isFinite(resetsAt)) {
-    return null
+    return ''
   }
-  if (resetsAt <= now) {
+  const leftMs = resetsAt - now
+  if (leftMs < 60_000) {
     return t('auto.components.status.bar.InlineUsageBars.resetsNow', 'resets now')
   }
-  const at = new Date(resetsAt)
-  const format = isSameLocalDay(at, new Date(now))
-    ? new Intl.DateTimeFormat(intlLocale, { hour: 'numeric', minute: '2-digit' })
-    : new Intl.DateTimeFormat(intlLocale, {
-        month: 'numeric',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit'
-      })
-  return t('auto.components.settings.CursorAccountsSection.resets', 'Resets {{when}}', {
-    when: format.format(at)
-  })
+  const when = new Intl.DateTimeFormat(intlLocale, resetWhenFormat(leftMs)).format(resetsAt)
+  return t('auto.components.settings.CursorAccountsSection.resets', 'Resets {{when}}', { when })
 }
 
 export function usageMeterWindowChoices(t: Translate): readonly {

@@ -42,7 +42,13 @@ export const USAGE_METER_DANGER_FRACTION = 0.95
 export const USAGE_METER_TICK_MS = 30_000
 export const USAGE_METER_REFRESH_MS = 300_000
 export const USAGE_METER_VISIBLE_ROWS = 4
-export const USAGE_METER_ROW_HEIGHT_PX = 68
+export const USAGE_METER_ROW_METRICS = {
+  padding: 8,
+  name: 20,
+  meter: 24,
+  meterGap: 6,
+  listGap: 2
+} as const
 export const USAGE_METER_IDLE_OPACITY = 0.5
 export const USAGE_METER_WINDOW_KINDS: readonly UsageMeterWindowKind[] = ['session', 'week']
 
@@ -291,6 +297,14 @@ export function moveUsageMeterKey(
   return [...visible, ...savedOrder.filter((saved) => !visibleSet.has(saved))]
 }
 
+export function usageMeterRowHeight(entry: UsageMeterEntry): number {
+  const { padding, name, meter, meterGap } = USAGE_METER_ROW_METRICS
+  const slots = Math.max(entry.windows.length, 1)
+  return padding * 2 + name + slots * (meterGap + meter)
+}
+
 export function usageMeterPanelHeight(entries: readonly UsageMeterEntry[]): number {
-  return Math.min(entries.length, USAGE_METER_VISIBLE_ROWS) * USAGE_METER_ROW_HEIGHT_PX
+  const visible = entries.slice(0, USAGE_METER_VISIBLE_ROWS)
+  const gaps = Math.max(visible.length - 1, 0) * USAGE_METER_ROW_METRICS.listGap
+  return visible.reduce((height, entry) => height + usageMeterRowHeight(entry), gaps)
 }

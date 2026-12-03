@@ -1,5 +1,5 @@
 import React from 'react'
-import { TriangleAlert } from 'lucide-react'
+import { Settings, TriangleAlert } from 'lucide-react'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -12,7 +12,8 @@ import {
 } from '@/components/ui/context-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { UsageMeterMark } from '@/components/usage-meter/UsageMeterMark'
+import { FOCUS_RING_CLASS } from '@/components/ui/flat-surface-classes'
+import { ProviderIcon } from '@/components/status-bar/usage/provider-usage-panel'
 import { getUsageProviderAccountsSectionId } from '@/components/status-bar/usage/usage-provider-settings-target'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Translate } from '@/i18n/use-translate'
@@ -44,6 +45,10 @@ import {
   UsageMeterPanel
 } from '@/components/usage-meter/UsageMeterPanel'
 
+const CHIP_GLYPH = 14
+const CHIP_HEIGHT = 30
+const PANEL_OFFSET = 8
+
 function ChipItem({
   entry,
   preferred
@@ -53,41 +58,59 @@ function ChipItem({
 }): React.JSX.Element {
   const resolution = resolveDisplayedWindow(entry.windows, preferred)
   const idle = entry.sharesProvider && !entry.active
-  const failed = entry.error !== null || resolution === null
-  const level = resolution ? usageMeterLevel(resolution.window.usedFraction) : 'danger'
+  const level = resolution ? usageMeterLevel(resolution.window.usedFraction) : 'accent'
   return (
     <span
       data-usage-meter-chip={entry.key}
-      className={cn(
-        'mr-3 inline-flex items-center gap-1 align-middle',
-        failed ? USAGE_METER_LEVEL_TEXT_CLASS.danger : USAGE_METER_LEVEL_TEXT_CLASS[level]
-      )}
+      className="flex h-full shrink-0 items-center gap-1.5"
       style={{ opacity: idle ? USAGE_METER_IDLE_OPACITY : undefined }}
     >
-      <UsageMeterMark provider={entry.provider} size={14} />
-      {failed || !resolution ? (
-        <TriangleAlert className="size-3" />
-      ) : (
-        <span className="tabular-nums">{usageMeterPercent(resolution.window.usedFraction)}%</span>
-      )}
+      <ProviderIcon provider={entry.provider} size={CHIP_GLYPH} />
+      {resolution ? (
+        <span
+          className={cn('tabular-nums', level !== 'accent' && USAGE_METER_LEVEL_TEXT_CLASS[level])}
+        >
+          {usageMeterPercent(resolution.window.usedFraction)}%
+        </span>
+      ) : null}
+      {!resolution && entry.error !== null ? (
+        <TriangleAlert className={cn('size-3.5', USAGE_METER_LEVEL_TEXT_CLASS.danger)} />
+      ) : null}
     </span>
   )
 }
 
-function tooltipLine(
+function summaryLine(
   entry: UsageMeterEntry,
   preferred: UsageMeterWindowKind,
   t: Translate
 ): string {
-  const subject = [getProviderDisplayName(entry.provider), entry.accountName]
-    .filter(Boolean)
-    .join(' · ')
   const resolution = resolveDisplayedWindow(entry.windows, preferred)
-  if (!resolution) {
-    return `${subject}: ${t('auto.components.status.bar.UsageRosterPanel.usageUnavailable', 'Usage unavailable')}`
-  }
-  const label = usageMeterWindowLabel(resolution.window.kind, t)
-  return `${subject}: ${label} ${usageMeterPercent(resolution.window.usedFraction)}%`
+  const status = resolution
+    ? `${usageMeterWindowLabel(resolution.window.kind, t)} ${usageMeterPercent(resolution.window.usedFraction)}%`
+    : (entry.error ?? '')
+  return `${getProviderDisplayName(entry.provider)} · ${entry.title}: ${status}`
+}
+
+function useOverflowing(
+  contentKey: string
+): readonly [React.Dispatch<React.SetStateAction<HTMLElement | null>>, boolean] {
+  const [node, setNode] = React.useState<HTMLElement | null>(null)
+  const [overflowing, setOverflowing] = React.useState(false)
+  React.useEffect(() => {
+    if (!node) {
+      return undefined
+    }
+    const measure = (): void => setOverflowing(node.scrollHeight > node.clientHeight + 0.5)
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    for (const child of Array.from(node.children)) {
+      observer.observe(child)
+    }
+    measure()
+    return () => observer.disconnect()
+  }, [node, contentKey])
+  return [setNode, overflowing]
 }
 
 export function UsageMeterChip(): React.JSX.Element | null {
@@ -106,6 +129,7 @@ export function UsageMeterChip(): React.JSX.Element | null {
     () => orderUsageMeterEntries(projectUsageMeterEntries(rateLimits, names), savedOrder),
     [rateLimits, names, savedOrder]
   )
+  const [listRef, overflowing] = useOverflowing(entries.map((entry) => entry.key).join('\n'))
 
   if (entries.length === 0) {
     return null
@@ -129,8 +153,6 @@ export function UsageMeterChip(): React.JSX.Element | null {
     openSettingsPage()
   }
 
-  const handleOpenUsage = (): void => setPanelOpen(true)
-
   const handleWindowChange = (value: string): void => {
     if (value === 'session' || value === 'week') {
       setChipWindow(value)
@@ -138,64 +160,78 @@ export function UsageMeterChip(): React.JSX.Element | null {
   }
 
   return (
-    <ContextMenu>
-      <Popover open={panelOpen} onOpenChange={setPanelOpen}>
-        <Tooltip open={tooltipOpen && !panelOpen} onOpenChange={setTooltipOpen}>
-          <ContextMenuTrigger asChild>
-            <TooltipTrigger asChild>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  data-usage-meter-trigger=""
-                  className="flex w-full min-w-0 items-center border-t border-worktree-sidebar-border px-3 py-1.5 text-left text-xs hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                  <span className="block min-w-0 flex-1 truncate whitespace-nowrap">
-                    {entries.map((entry) => (
-                      <ChipItem key={entry.key} entry={entry} preferred={chipWindow} />
-                    ))}
-                  </span>
-                </button>
-              </PopoverTrigger>
-            </TooltipTrigger>
-          </ContextMenuTrigger>
-          <TooltipContent side="top" align="start" sideOffset={4}>
-            {entries.map((entry) => (
-              <div key={entry.key}>{tooltipLine(entry, chipWindow, t)}</div>
+    <div className="px-2 pt-1">
+      <ContextMenu>
+        <Popover open={panelOpen} onOpenChange={setPanelOpen}>
+          <Tooltip open={tooltipOpen && !panelOpen} onOpenChange={setTooltipOpen}>
+            <ContextMenuTrigger asChild>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    data-usage-meter-trigger=""
+                    aria-description={entries
+                      .map((entry) => summaryLine(entry, chipWindow, t))
+                      .join('\n')}
+                    className={cn(
+                      FOCUS_RING_CLASS,
+                      'flex w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left text-sm text-muted-foreground hover:bg-accent active:bg-accent data-[state=open]:bg-accent'
+                    )}
+                    style={{ height: CHIP_HEIGHT }}
+                  >
+                    <span
+                      ref={listRef}
+                      aria-hidden
+                      className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 overflow-hidden"
+                      style={{ height: CHIP_HEIGHT }}
+                    >
+                      {entries.map((entry) => (
+                        <ChipItem key={entry.key} entry={entry} preferred={chipWindow} />
+                      ))}
+                    </span>
+                    {overflowing ? <span className="shrink-0">…</span> : null}
+                  </button>
+                </PopoverTrigger>
+              </TooltipTrigger>
+            </ContextMenuTrigger>
+            <TooltipContent side="top" align="start" sideOffset={4}>
+              {t('auto.components.status.bar.UsageRosterPanel.openDetails', 'Open usage details')}
+            </TooltipContent>
+          </Tooltip>
+          <PopoverContent
+            side="top"
+            align="start"
+            sideOffset={PANEL_OFFSET}
+            className="w-(--radix-popover-trigger-width) rounded-[12px] p-[6px]"
+          >
+            <UsageMeterPanel
+              entries={entries}
+              onMove={handleMove}
+              onOpenProviderSettings={handleOpenProviderSettings}
+            />
+          </PopoverContent>
+        </Popover>
+        <ContextMenuContent>
+          <ContextMenuLabel>
+            {t('overrides.usageMeter.chipWindowHeading', 'Period shown in the sidebar')}
+          </ContextMenuLabel>
+          <ContextMenuRadioGroup value={chipWindow} onValueChange={handleWindowChange}>
+            {usageMeterWindowChoices(t).map((choice) => (
+              <ContextMenuRadioItem key={choice.kind} value={choice.kind}>
+                {choice.label}
+              </ContextMenuRadioItem>
             ))}
-          </TooltipContent>
-        </Tooltip>
-        <PopoverContent
-          side="top"
-          align="start"
-          sideOffset={4}
-          className="w-(--radix-popover-trigger-width) p-0"
-        >
-          <UsageMeterPanel
-            entries={entries}
-            onMove={handleMove}
-            onOpenProviderSettings={handleOpenProviderSettings}
-          />
-        </PopoverContent>
-      </Popover>
-      <ContextMenuContent>
-        <ContextMenuLabel>
-          {t('overrides.usageMeter.chipWindowHeading', 'Period shown in the sidebar')}
-        </ContextMenuLabel>
-        <ContextMenuRadioGroup value={chipWindow} onValueChange={handleWindowChange}>
-          {usageMeterWindowChoices(t).map((choice) => (
-            <ContextMenuRadioItem key={choice.kind} value={choice.kind}>
-              {choice.label}
-            </ContextMenuRadioItem>
-          ))}
-        </ContextMenuRadioGroup>
-        <ContextMenuSeparator />
-        <ContextMenuItem onSelect={handleOpenUsage}>
-          {t('auto.components.status.bar.UsageRosterPanel.openDetails', 'Open usage details')}
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={handleOpenProviderSettings}>
-          {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+          </ContextMenuRadioGroup>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => setPanelOpen(true)}>
+            {t('auto.components.status.bar.UsageRosterPanel.openDetails', 'Open usage details')}
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={handleOpenProviderSettings}>
+            <Settings />
+            {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    </div>
   )
 }
