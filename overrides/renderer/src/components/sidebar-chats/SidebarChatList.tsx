@@ -7,6 +7,7 @@ import {
   groupRowsByProject,
   orderInboxRows,
   pageProjectRows,
+  UNASSIGNED_PROJECT_ID,
   type SidebarChatRow as SidebarChatRowModel
 } from '@/components/sidebar-chats/sidebar-chat-rows'
 import {
@@ -25,9 +26,8 @@ import {
   SIDEBAR_EXPAND_TRANSITION_CLASS,
   SIDEBAR_ROW_SURFACE_CLASS
 } from '@/components/sidebar-chats/sidebar-chat-row-styles'
+import { useSidebarChatReveal } from '@/components/sidebar-chats/use-sidebar-chat-reveal'
 import '@/i18n/ja-overrides-catalog'
-
-const UNASSIGNED_PROJECT_ID = 'unassigned'
 
 function ProjectThreadList({
   projectId,
@@ -204,8 +204,11 @@ function InboxView({
 export function SidebarChatList(): React.JSX.Element {
   const [view] = useSidebarChatView()
   const { rows, openRowKey } = useSidebarChatRows()
+  const listRef = React.useRef<HTMLDivElement>(null)
+  useSidebarChatReveal(listRef, { view, rows, openRowKey })
   return (
     <div
+      ref={listRef}
       data-sidebar-chat-list={view}
       className="worktree-sidebar-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2 pb-2"
     >

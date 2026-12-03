@@ -67,8 +67,14 @@ export type SidebarChatRowSource = Readonly<{
   project: SidebarProjectKey | null
 }>
 
+export const UNASSIGNED_PROJECT_ID = 'unassigned'
+
 export function sidebarProjectId(key: SidebarProjectKey): string {
   return JSON.stringify([key.hostId, key.repoId])
+}
+
+export function sidebarRowProjectId(row: SidebarChatRow): string {
+  return row.project ? sidebarProjectId(row.project) : UNASSIGNED_PROJECT_ID
 }
 
 export function sidebarChatRowKey(hostKey: string, address: StructuredThreadAddress): string {
