@@ -813,6 +813,99 @@ export function openThreadSubagent(input: {
 }): void
 ```
 
+### 3.6 プロジェクト別表示と表示の切り替え
+
+受信箱（§3.2）とプロジェクト別表示は、同じチャットの行の配列から作る。行の配列を作る処理は 1 つだけとし、受信箱は優先順に並べ、プロジェクト別表示はプロジェクトごとにまとめる。2 つの表示が別々に行を作ると、状態の判定や検索の対象が食い違うためである。
+
+```ts
+export type SidebarChatView = 'inbox' | 'projects'
+
+export type SidebarProjectKey = Readonly<{
+  hostId: ExecutionHostId
+  repoId: Repo['id']
+}>
+
+export type SidebarChatRow = Readonly<{
+  address: StructuredThreadAddress
+  title: string
+  state: ThreadInboxState
+  completed: boolean
+  lastActivityAt: number
+  project: SidebarProjectKey | null
+}>
+
+export type SidebarProjectGroup = Readonly<{
+  key: SidebarProjectKey
+  repo: Repo
+  rows: readonly SidebarChatRow[]
+  collapsedState: Extract<ThreadInboxState, { kind: 'attention' } | { kind: 'running' }> | null
+}>
+
+export function buildSidebarChatRows(input: SidebarChatRowSources): readonly SidebarChatRow[]
+
+export function orderInboxRows(rows: readonly SidebarChatRow[]): readonly SidebarChatRow[]
+
+export function groupRowsByProject(input: {
+  rows: readonly SidebarChatRow[]
+  repos: readonly Repo[]
+  projectOrder: readonly SidebarProjectKey[]
+}): readonly SidebarProjectGroup[]
+```
+
+1. **行の作成**: `buildSidebarChatRows` は §3.2 の入力（統合タブ目録、構造化セッションの状態フィード、Activity 状態）から行を作る。`project` は、行のワークスペースが属するリポジトリとそのホストの組とする。ワークスペースの所属を解決できない行は `project: null` とし、プロジェクト別表示では末尾の「その他」の下に置く。
+2. **純粋関数の分離**: `orderInboxRows` と `groupRowsByProject` は副作用を持たない関数とし、`overrides/renderer/src/components/sidebar-chats/sidebar-chat-rows.ts` に置く。`groupRowsByProject` はプロジェクトの順序を `projectOrder`、各プロジェクトの行を `lastActivityAt` の降順（同値は `StructuredThreadAddress` キー順）で決める。チャットのないリポジトリも空の `rows` で返す。
+3. **表示の状態**: 選んだ表示、プロジェクトの開閉、プロジェクトごとの追加表示の件数は次の型で持つ。表示と開閉は `localStorage` の `orca.overrides.sidebarChats.view` と `orca.overrides.sidebarChats.collapsed` に保存し、追加表示の件数は保存しない。`localStorage` の読み書きは、使用量メーターの [use-usage-meter.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/renderer/src/components/usage-meter/use-usage-meter.ts#L12-L40) にある `readStored` / `writeStored` / `usePersistedState` を共通の `overrides/renderer/src/lib/local-preference.ts` へ移して両方から使う。
+
+```ts
+export type SidebarProjectsViewState = Readonly<{
+  view: SidebarChatView
+  collapsed: ReadonlySet<string>
+  extraPages: ReadonlyMap<string, number>
+}>
+
+export const SIDEBAR_PROJECT_THREAD_PAGE_SIZE = 5
+```
+
+4. **上流の状態との関係**: 上流の `sidebarBody`（[ui-slice-contract-preferences.ts#L36](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/ui/ui-slice-contract-preferences.ts#L36)）は保存されず、ワークスペースの表示（[worktree-activation.ts#L134](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/workspace/activation/worktree-activation.ts#L134)）でも書き換わる。そのため `SidebarChatView` は `sidebarBody` に対応させず、`overrides/` 側の保存値だけで決める。上流の `SidebarHeader.tsx` のベルのボタン（[SidebarHeader.tsx#L136](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/chrome/SidebarHeader.tsx#L136)）は、`チャット` の一覧を表示している間は `SidebarChatView` を切り替える。
+5. **部品の構成**: `overrides/renderer/src/components/sidebar-chats/` に `SidebarProjectsView.tsx`（見出し行と一覧）、`SidebarProjectRow.tsx`（プロジェクトの行）、`SidebarChatRow.tsx`（チャットの行、受信箱と共用）、`ProjectGlyph.tsx`（プロジェクトアイコン）を置く。行の高さと字下げは `28px` と `32px` の定数として `sidebar-chat-row-styles.ts` に置き、受信箱も同じ定数を使う。
+6. **差し込み位置**: 受信箱とプロジェクト別表示を上流の `WorktreeList`（[index.tsx#L280-L289](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L280-L289)）の位置に表示する。差し替える上流ファイルと方法は、§3.2 の受信箱の実装と同時に決める（未確認）。
+
+### 3.7 プロジェクトの編集（名前とアイコン）
+
+上流の `Repo` はすでに `displayName`、`repoIcon`、`badgeColor` を持つ（[repo-types.ts#L44-L49](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/repository/repo-types.ts#L44-L49)）。保存は上流の `updateRepo`（[repo-update.ts#L113-L160](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/repos/repo-update.ts#L113-L160)）を使い、ローカルのリポジトリは `window.api.repos.update`、リモートホストのリポジトリは `repo.update` の RPC で保存する。保存形式は変えず、新しい永続データは作らない。
+
+Synara の `ProjectAppearance`（[projectAppearance.ts#L400-L402](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/lib/projectAppearance.ts#L400-L402)）と上流の値は次のように対応させる。
+
+| Synara の値                     | 上流の値                                                          |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `{ kind: 'icon', icon, color }` | `repoIcon: { type: 'lucide', name }` と `badgeColor`              |
+| `{ kind: 'icon', color: null }` | `badgeColor: '#737373'`（`REPO_COLORS` の先頭、無彩色）           |
+| `{ kind: 'emoji', emoji }`      | `repoIcon: { type: 'emoji', emoji }`（`badgeColor` は変更しない） |
+| ローカル名の空欄                | `displayName` をフォルダー名（`path` の末尾の名前）に戻す         |
+
+```ts
+export type ProjectEditDraft = Readonly<{
+  displayName: string
+  icon: Extract<RepoIcon, { type: 'lucide' } | { type: 'emoji' }> | Readonly<{ type: 'keep' }>
+  badgeColor: (typeof REPO_COLORS)[number]
+}>
+
+export type ProjectIconOption = Readonly<{
+  name: string
+  label: string
+  keywords: string
+  icon: LucideIcon
+}>
+
+export function toRepoUpdate(repo: Repo, draft: ProjectEditDraft): RepoUpdate
+```
+
+1. **画像と頭文字のアイコン**: 上流で設定した `image` と `letters` のアイコンは、ダイアログでは `{ type: 'keep' }` として保持し、保存しても変更しない。
+2. **アイコンの候補**: 上流の [repo-icon.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/repo/repo-icon.tsx#L33-L134) を `overrides/` で同名に差し替え、`getRepoLucideIconOptions` の候補を Synara の 48 種に対応する lucide アイコンへ広げる。上流の 20 種の `name` はすべて残す。`getRepoLucideIcon` は候補にない名前をフォルダーとして描くため、候補を広げないと新しいアイコンが表示されない。各候補には Synara と同じ検索用キーワードを持たせる。
+3. **絵文字の候補**: Synara の [projectEmoji.ts](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/lib/projectEmoji.ts) を `overrides/renderer/src/components/project-edit/project-emoji-options.ts` に移す。Synara は MIT ライセンスのため、ファイルの著作権表示を保持する。
+4. **部品の構成**: `overrides/renderer/src/components/project-edit/` に `EditProjectDialog.tsx`、`ProjectAppearancePicker.tsx`、`project-edit-draft.ts`（`toRepoUpdate` と検索の一致判定）を置く。ダイアログは `components/ui` の `Dialog`、`Popover`、`Input`、`Button` を使う。格子の矢印キー操作は Synara の [radioGridKeyboard.ts](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/lib/radioGridKeyboard.ts) と同じ動作を `project-edit/radio-grid-keyboard.ts` に置く。
+5. **メニューへの追加**: 上流の [RepoHeaderProjectActionsMenuContent.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx#L89-L98) を同名で差し替え、「Change Project Icon」の項目を「プロジェクトを編集…」に置き換える。§3.6 のプロジェクトの行も同じメニュー内容を使う。
+
 ---
 
 ## 4. Phase 3 と関連トラック

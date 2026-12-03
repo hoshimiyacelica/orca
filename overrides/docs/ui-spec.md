@@ -78,7 +78,7 @@ OS 標準のウィンドウ操作ボタン領域とタイトルバーのドラ�
 
 ---
 
-## §3 左サイドバー（受信箱・完了バー・セッション履歴・使用量メーター）
+## §3 左サイドバー（受信箱・プロジェクト別表示・完了バー・セッション履歴・使用量メーター）
 
 ### 3.1 上段操作の 3 要素
 
@@ -86,7 +86,9 @@ OS 標準のウィンドウ操作ボタン領域とタイトルバーのドラ�
 
 1. `新しいチャット` ボタン（`Mod+N`）
 2. 横断検索入力欄
-3. `受信箱 / 履歴` 切替コントロール
+3. `チャット / 履歴` 切替コントロール
+
+`チャット` 側には、§3.6 の切り替えボタンで選んだ「受信箱」か「プロジェクト別」の一方を表示する。
 
 ### 3.2 受信箱の優先度順と整列規則
 
@@ -146,6 +148,35 @@ OS 標準のウィンドウ操作ボタン領域とタイトルバーのドラ�
   - `{at}` は、リセットまで 22 時間未満なら時刻、7 日未満なら曜日、それ以上なら月日とする。1 分未満または経過済みのときは、時刻の代わりにリセット直前であることを示す文言を表示する。
   - 期間データがないアカウントは、期間の行の位置にエラー文（危険色）または「使用量を取得できません」を表示する。
 - **絞り込みと更新間隔**: Antigravity は `group` が `Gemini ` で始まるバケットへ絞り込む。ポップオーバーが開いている間は 30 秒周期で再描画し、ウィンドウ可視状態では 60 秒ごとの確認で前回取得から 300 秒経過していれば再取得を要求する。
+
+### 3.6 プロジェクト別表示と表示の切り替え
+
+`チャット` 側の一覧は「受信箱」（§3.2 と §3.3）と「プロジェクト別」の 2 つの表示を持つ。プロジェクト別表示は Synara の classic 表示（[Sidebar.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/Sidebar.tsx#L8505-L8560)）に合わせ、プロジェクトの行とその下のチャットの行だけを並べる。2 つの表示は同じチャットの行データを使い、並べ方だけが異なる。
+
+- **切り替えボタン**: 一覧の見出し行の右端に、ベルのアイコンボタンを 1 つ置く。押すと受信箱とプロジェクト別を切り替える。受信箱の表示中は押下状態（`aria-pressed="true"`、`#222222` の面）とし、ラベルは表示中の状態に合わせて「プロジェクト別表示に切り替え」と「受信箱に切り替え」を入れ替える（Synara の [Sidebar.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/Sidebar.tsx#L1266-L1300) と同じ構成）。選んだ表示は端末単位の UI 設定に保存し、再起動後も維持する。初期値はプロジェクト別とする。
+- **見出し行**: 表示中の名前（`受信箱` または `プロジェクト`）を補助文字色で置く。プロジェクト別表示では、ホバー時だけ「すべて折りたたむ／すべて展開」ボタンを切り替えボタンの左に表示する。
+- **プロジェクトの行**: 高さ `28px`、左右余白 `8px`、要素間隔 `8px`、角丸 `rounded-md` とする（Synara の [sidebarRowStyles.ts](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/sidebarRowStyles.ts#L9-L78)）。左から `16px` のプロジェクトアイコン（§3.7）、プロジェクト名（1 行で末尾省略）、開閉の矢印を並べる。アイコンがフォルダーのときは、矢印を置かずにフォルダーの開閉の絵柄で開閉状態を示す（Synara の [ProjectSidebarIcon.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/ProjectSidebarIcon.tsx#L93-L176)）。行をクリックすると開閉し、開閉状態は保存する。
+- **プロジェクトの行の操作**: ホバー時とキーボードフォーカス時だけ、右端に「このプロジェクトで新しいチャット」（`+`）と「その他」（`…`）のボタンを表示する。右クリックと「その他」は同じプロジェクトメニューを開き、先頭の項目を「プロジェクトを編集…」とする。
+- **折りたたんだプロジェクトの状態**: 折りたたんだプロジェクトの中に承認・回答待ちか実行中のチャットがあるときは、プロジェクトの行の右端に §3.2 と同じ視覚表現（待ちラベルまたは段階回転スピナー）を 1 つだけ表示する。待ちを実行中より優先する。
+- **チャットの行**: 高さ `28px`、左の字下げ `32px` とし、チャット名を 1 行で末尾省略する（Synara の [sidebarRowStyles.ts](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/sidebarRowStyles.ts#L81-L90)）。右端には §3.2 の状態表現（待ちラベル、未読の点、段階回転スピナー）だけを置き、待機中は何も置かない。相対時刻、ブランチ名、PR、差分の件数、端末の件数は行に表示しない（Synara も時刻を行から外している。[Sidebar.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/Sidebar.tsx#L6099-L6146)）。完了にしたチャット（§3.3）は補助文字色で同じ一覧に表示する。
+- **チャットの行の操作**: ホバー時とキーボードフォーカス時だけ、状態表現の位置に「完了にする」（完了済みの行では「受信箱に戻す」）ボタンを重ねて表示する。クリックで中央にそのチャットを開く。
+- **件数の上限**: 1 つのプロジェクトに表示するチャットは最新活動の新しい順に 5 件までとし、超える場合は最後の行の下に `さらに表示` を置く。`さらに表示` は 5 件ずつ追加し、追加後は `表示を減らす` も表示する（Synara の [Sidebar.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/Sidebar.tsx#L610) と [Sidebar.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/Sidebar.tsx#L6750-L6800)）。現在中央で開いているチャットは上限を超えていても表示する。
+- **プロジェクトの単位と並び順**: プロジェクトはホストとリポジトリの組で 1 つとし、同じリポジトリの複数ワークツリーで動くチャットは同じプロジェクトの行の下にまとめる。Git で管理していないフォルダーワークスペースも 1 つのプロジェクトとして扱う。プロジェクトの並び順は上流のプロジェクト順序（手動並べ替えを含む）に従う。チャットが 1 件もないプロジェクトも行を表示する。
+- **検索時の連動**: サイドバー検索の入力中は、一致するチャットを持つプロジェクトだけを展開した状態で表示し、件数の上限を外す。検索語を消すと保存済みの開閉状態へ戻す。
+
+### 3.7 プロジェクトの編集（名前とアイコン）
+
+プロジェクトメニューの「プロジェクトを編集…」から、Synara の [EditProjectDialog.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/EditProjectDialog.tsx#L54-L258) と同じ構成のダイアログを開く。名前とアイコンを同じ画面で変更する。プロジェクトメニューは、プロジェクト別表示（§3.6）のプロジェクトの行と、上流のプロジェクト見出し（[RepoHeaderProjectActionsMenuContent.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx#L89-L98)）の両方で使う。上流の「Change Project Icon」（設定画面へ移動する項目）はこの項目に置き換え、「Project Settings」は残す。
+
+- **ダイアログの構成**: 幅 `max-w-md` のダイアログに、見出し「プロジェクトを編集」、入力欄 1 つ、`キャンセル` と `保存` のボタンを置く。入力欄の左端は幅 `40px` のアイコンボタンで、現在のアイコンを `16px` で表示し、右側の区切り線で名前の入力部分と分ける（Synara の [EditProjectDialog.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/EditProjectDialog.tsx#L181)）。開いた直後は名前の入力部分にフォーカスし、文字列を全選択する。
+- **名前**: 入力部分の初期値は現在の表示名とし、空欄の placeholder にフォルダー名を表示する。空欄のまま保存すると、表示名をフォルダー名に戻す。
+- **アイコン選択のポップオーバー**: アイコンボタンを押すと、入力欄の下に幅 `360px` の不透明なポップオーバーを開き、検索欄にフォーカスする（Synara の [EditProjectDialog.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/EditProjectDialog.tsx#L206-L220)）。上から順に `絵文字 / アイコン` のタブ、検索欄、色の行（アイコンのタブのときだけ）、8 列の格子を置く。格子は最大高さ `176px` で縦にスクロールする（Synara の [ProjectAppearancePicker.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/ProjectAppearancePicker.tsx#L140-L323)）。
+- **アイコンのタブ**: Synara の 48 種の候補（[projectAppearance.ts](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/lib/projectAppearance.ts#L56-L396)。フォルダー、コード、端末、本、ロケットなど）を同じ順序で、同じ意味の lucide アイコンに対応させて並べる。上流のアイコン候補（[repo-icon.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/repo/repo-icon.tsx#L33)）のうち Synara の候補と重ならないものは末尾に並べ、保存済みのアイコンが表示できなくならないようにする。検索は、検索語の各単語が候補のラベルか検索用キーワードのいずれかの単語の先頭に一致したときに候補を残す（Synara の [ProjectAppearancePicker.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/ProjectAppearancePicker.tsx#L40-L48)）。
+- **色の行**: 上流のプロジェクト色（[repo-badge-color.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/repository/appearance/repo-badge-color.ts) の `REPO_COLORS`）8 色を丸で並べる。先頭の無彩色 `#737373` を既定色とする。色を選ぶとアイコンの格子がその色で表示され、アイコンを選んでいる場合はその色も選択値になる。絵文字を選んでいる間に色を選んでも絵文字は置き換えない（Synara の [ProjectAppearancePicker.tsx](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/components/ProjectAppearancePicker.tsx#L131-L136)）。
+- **絵文字のタブ**: Synara の同梱候補（[projectEmoji.ts](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/lib/projectEmoji.ts)）を検索用キーワードとともに並べる。検索欄に入力や貼り付けをした絵文字も先頭の候補にする。絵文字を選ぶとポップオーバーを閉じる。
+- **キーボード操作**: タブは左右の矢印キーと `Home` / `End` で移動して選択する。格子と色の行はそれぞれ 1 つのタブ位置とし、矢印キーで移動する。アイコンと色は移動と同時に選択し、絵文字は `Enter` か `Space` で選択する。`Esc` はポップオーバーだけを閉じ、もう一度押すとダイアログを閉じる。
+- **保存**: `保存` を押すか入力部分で `Enter` を押すと、表示名、アイコン、色をまとめて保存する。保存中はボタンを無効にし、失敗したときはダイアログを開いたまま入力欄の下にエラー文（危険色）を表示する。リモートホストのプロジェクトも同じ操作で保存する。
+- **サイドバーでの表示**: アイコンを選んだプロジェクトは、そのアイコンを選んだ色（既定色では補助文字色）で表示する。絵文字は `16px` の枠に収まる大きさで表示する。上流で設定した画像と頭文字のアイコンは、ポップオーバーで別のアイコンを選ぶまでそのまま表示する。
 
 ---
 
