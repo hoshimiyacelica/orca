@@ -1,7 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { listFiles, overrideRoots } from './generate-override-contracts.mjs'
 import { runOverrideChecks } from './check-overrides.mjs'
@@ -225,7 +224,7 @@ function report(result) {
   return 0
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const repoRoot = resolve(import.meta.dirname, '..', '..')
   try {
     process.exit(report(runSync(parseSyncArgs(process.argv.slice(2), repoRoot))))

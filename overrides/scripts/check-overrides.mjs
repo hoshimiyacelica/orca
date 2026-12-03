@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { findStaleCssHooks } from './find-stale-css-hooks.mjs'
 import {
   generateOverrideContracts,
   listFiles,
@@ -52,14 +52,18 @@ export function runOverrideChecks(repoRoot) {
   for (const { file, specifier } of relativeImports) {
     console.error(`relative import "${specifier}" in ${file}: use @/ or @upstream/`)
   }
+  const staleHooks = findStaleCssHooks(repoRoot)
+  for (const { file, selector } of staleHooks) {
+    console.error(`${selector} in ${file} no longer matches any upstream component`)
+  }
   const failedProjects = typecheckOverrides(repoRoot)
   for (const project of failedProjects) {
     console.error(`typecheck failed: ${project}`)
   }
-  return relativeImports.length === 0 && failedProjects.length === 0
+  return relativeImports.length === 0 && staleHooks.length === 0 && failedProjects.length === 0
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const repoRoot = resolve(import.meta.dirname, '..', '..')
   process.exit(runOverrideChecks(repoRoot) ? 0 : 1)
 }

@@ -32,7 +32,8 @@ function parseCaptureArgs(argv) {
       theme: { type: 'string', default: 'dark' },
       width: { type: 'string', default: '1440' },
       height: { type: 'string', default: '900' },
-      settle: { type: 'string', default: '3000' }
+      settle: { type: 'string', default: '3000' },
+      click: { type: 'string', multiple: true, default: [] }
     }
   })
   return {
@@ -40,7 +41,8 @@ function parseCaptureArgs(argv) {
     name: values.name,
     theme: values.theme,
     viewport: { width: Number(values.width), height: Number(values.height) },
-    settleMs: Number(values.settle)
+    settleMs: Number(values.settle),
+    clickSelectors: values.click
   }
 }
 
@@ -54,15 +56,38 @@ function createProfile(outDir, theme) {
   return userDataDir
 }
 
+const PROBED_SLOTS = ['button', 'input', 'badge', 'card', 'tabs-list', 'switch']
+
 async function readTokens(page) {
-  return page.evaluate((names) => {
-    const style = getComputedStyle(document.documentElement)
-    return {
-      htmlClass: document.documentElement.className,
-      bodyBackground: getComputedStyle(document.body).backgroundColor,
-      tokens: Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name).trim()]))
-    }
-  }, PROBED_TOKENS)
+  return page.evaluate(
+    ({ names, slots }) => {
+      const style = getComputedStyle(document.documentElement)
+      const slotStyle = (slot) => {
+        const element = document.querySelector(`[data-slot="${slot}"]`)
+        if (!element) {
+          return null
+        }
+        const computed = getComputedStyle(element)
+        return {
+          variant: element.getAttribute('data-variant'),
+          size: element.getAttribute('data-size'),
+          height: element.getBoundingClientRect().height,
+          backgroundColor: computed.backgroundColor,
+          borderColor: computed.borderTopColor,
+          boxShadow: computed.boxShadow
+        }
+      }
+      return {
+        htmlClass: document.documentElement.className,
+        bodyBackground: getComputedStyle(document.body).backgroundColor,
+        tokens: Object.fromEntries(
+          names.map((name) => [name, style.getPropertyValue(name).trim()])
+        ),
+        slots: Object.fromEntries(slots.map((slot) => [slot, slotStyle(slot)]))
+      }
+    },
+    { names: PROBED_TOKENS, slots: PROBED_SLOTS }
+  )
 }
 
 async function capture(options) {
@@ -76,6 +101,10 @@ async function capture(options) {
     await waitForStoreReady(page)
     await page.setViewportSize(options.viewport)
     await page.waitForTimeout(options.settleMs)
+    for (const selector of options.clickSelectors) {
+      await page.locator(selector).first().click()
+      await page.waitForTimeout(500)
+    }
     const screenshotPath = join(options.outDir, `${options.name}.png`)
     await page.screenshot({ path: screenshotPath })
     const tokens = await readTokens(page)

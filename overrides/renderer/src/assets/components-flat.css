@@ -1,0 +1,156 @@
+.dark [data-slot='dropdown-menu-content'],
+.dark [data-slot='dropdown-menu-sub-content'],
+.dark [data-slot='context-menu-content'],
+.dark [data-slot='context-menu-sub-content'] {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.dark
+  :is(
+    [data-slot='dropdown-menu-item']:not([data-variant='destructive']):not(
+        [data-variant='account-row']
+      ):not([data-variant='account-row-action']):not([data-dragging]),
+    [data-slot='context-menu-item']:not([data-variant='destructive']),
+    [data-slot='dropdown-menu-checkbox-item'],
+    [data-slot='dropdown-menu-radio-item'],
+    [data-slot='context-menu-radio-item']
+  ):focus {
+  background-color: var(--accent);
+}
+
+.dark [data-slot='dropdown-menu-item'][data-search-default],
+.dark [data-slot='dropdown-menu-item'][data-context-menu-open] {
+  background-color: var(--accent);
+}
+
+.dark [data-slot='dropdown-menu-sub-trigger'][data-variant='default']:focus,
+.dark [data-slot='dropdown-menu-sub-trigger'][data-variant='default'][data-state='open'],
+.dark [data-slot='context-menu-sub-trigger']:focus,
+.dark [data-slot='context-menu-sub-trigger'][data-state='open'],
+.dark [data-slot='dropdown-menu-sub-trigger'][data-variant='header-chip']:hover,
+.dark [data-slot='dropdown-menu-sub-trigger'][data-variant='header-chip']:focus,
+.dark [data-slot='dropdown-menu-sub-trigger'][data-variant='header-chip'][data-state='open'] {
+  background-color: var(--accent);
+}
+
+.dark [data-slot='popover-content'] {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.dark [data-slot='hover-card-content'] {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.dark [data-slot='select-content'] {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.dark [data-slot='select-trigger'] {
+  background-color: var(--secondary);
+}
+
+.dark [data-slot='select-trigger']:hover {
+  background-color: color-mix(in srgb, var(--foreground) 5%, var(--secondary));
+}
+
+.dark [data-slot='select-trigger']:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.dark [data-slot='dialog-content'],
+.dark [data-slot='command-dialog-content'],
+.dark [data-slot='sheet-content'] {
+  box-shadow: none;
+}
+
+.dark [data-slot='sheet-overlay'] {
+  background-color: rgb(0 0 0 / 0.4);
+}
+
+.dark [data-slot='command-item'][data-selected='true'] {
+  background-color: var(--accent);
+}
+
+.dark [data-slot='button']:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.dark [data-slot='button'][data-variant='outline']:not(:hover):not([aria-invalid='true']) {
+  border-color: var(--surface-border);
+}
+
+.dark [data-slot='button'][data-variant='destructive'] {
+  background-color: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+.dark [data-slot='button'][data-variant='destructive']:hover {
+  background-color: color-mix(in srgb, var(--destructive) 90%, transparent);
+}
+
+.dark [data-slot='badge']:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.dark [data-slot='badge'][data-variant='dot'] {
+  border-color: var(--surface-border);
+}
+
+.dark [data-slot='badge'][data-variant='destructive'],
+.dark [data-slot='badge'][data-variant='accountAttentionTag'] {
+  background-color: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+.dark a[data-slot='badge'][data-variant='destructive']:hover {
+  background-color: color-mix(in srgb, var(--destructive) 90%, transparent);
+}
+
+.dark [data-slot='input']:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.dark [data-slot='input']:not(:focus-visible):not([aria-invalid='true']) {
+  border-color: var(--border);
+}
+
+.dark [data-slot='textarea']:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.dark [data-slot='textarea']:not(:focus-visible):not([aria-invalid='true']) {
+  border-color: var(--border);
+}
+
+.dark [data-slot='tabs-list'][data-variant='default'] {
+  background-color: transparent;
+}
+
+.dark
+  [data-slot='tabs-list']:not([data-variant='line'])
+  [data-slot='tabs-trigger'][data-state='active']:not(:focus-visible) {
+  background-color: var(--accent);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dark [data-slot='switch'][data-state='checked']:not([aria-busy='true']),
+.dark [data-slot='switch-indicator'][data-state='checked'] {
+  background-color: color-mix(in srgb, var(--foreground) 80%, transparent);
+}
+
+.dark [data-slot='switch-thumb'] {
+  box-shadow: none;
+}
+
+.dark [data-slot='progress'] {
+  background-color: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.dark [data-slot='card']:not([data-size='notice']) {
+  box-shadow: none;
+}

@@ -332,11 +332,20 @@ Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file://
 
 ### 2.2 `components/ui` 20 ファイル差し替え計画
 
-上流の `src/renderer/src/components/ui/` 配下には非テストファイルが **53 ファイル** 存在する。このうち固定色・影・ぼかし・密度を調整する **20 ファイル** を `overrides/renderer/src/components/ui/` に配置して差し替え、トークン参照のみの **33 ファイル** は CSS トークン継承のみで対応する。
+上流の `src/renderer/src/components/ui/` 配下には非テストファイルが **53 ファイル** 存在する。このうち固定色・影・ぼかし・密度を調整する **20 ファイル** を対象とし、トークン参照のみの **33 ファイル** は CSS トークン継承のみで対応する。
+
+**CSS とファイル差し替えの使い分け**
+
+上流のファイルをコピーして差し替えると、上流がそのファイルを変えるたびに `sync-upstream.mjs` が停止し、変更を手で取り込む必要がある。このため、対象 20 ファイルの変更は次の 2 つの方法に分ける。
+
+- **CSS で上書きする変更**：影、ぼかし、色、枠線、オーバーレイ、要素の非表示。`.dark` の下で、上流の部品が出力する `data-slot`・`data-variant`・`data-size`・`data-state` 属性をセレクタに使う。CSS はレイヤーの外に書くので、`@layer utilities` に入っている Tailwind のクラスより優先される。Tailwind のクラス名の部分一致ではセレクタを書かない。
+- **ファイルを差し替える変更**：高さ・余白などの寸法、要素の構造、動作。上流の部品は呼び出し側の `className` を `cn()`（tailwind-merge）で合成するので、寸法を部品のファイル側で変えれば、呼び出し側が `className` で指定した寸法が優先される。CSS で寸法を上書きすると呼び出し側の指定まで上書きするため、寸法は CSS で変えない。
+
+CSS が使う属性の値は、`check-overrides.mjs` が上流のコードに残っているかを検査する。上流が `data-slot` の名前を変えた場合、CSS の上書きはエラーを出さずに効かなくなるため、この検査で検出する。
 
 **公開 API 互換規則**
 
-- 差し替える 20 ファイルは、上流のすべての名前付き／既定エクスポートおよび Props 型を維持する（`overrides/scripts/check-overrides.mjs` で機械検証）。
+- ファイルを差し替える部品は、上流のすべての名前付き／既定エクスポートおよび Props 型を維持する（`overrides/scripts/check-overrides.mjs` で機械検証）。
 - `button.tsx` は `Button` と `buttonVariants` のエクスポート、および `cva` の **22 種の `variant`**（`default`, `destructive`, `outline`, `orchestration-tab`, `outline-strong`, `secondary`, `ghost`, `ghost-on-accent`, `outline-on-accent`, `disclosure`, `muted-field-icon`, `queued-head-steer`, `link`, `link-muted`, `menu-launch`, `menu-segment`, `pane-title`, `pane-title-close`, `ghost-destructive`, `warning-link`, `chat-tool`, `destructive-chip`）と **17 種の `size`**（`default`, `xs`, `inlineText`, `inline`, `inlineChip`, `sm`, `menu`, `menu-launch`, `lg`, `icon`, `icon-xs`, `icon-xs-round`, `icon-sm`, `icon-round`, `icon-round-compact`, `icon-lg`, `chip`）をすべて保持する。
 - 見た目の基準は平坦・無影（`shadow-none`、`backdrop-blur` 除去）・細線境界（`border-border` / `--surface-border`）とし、メニュー項目高さ `28px`、コンパクトボタン・チップ・行内操作高さ `24px`、単行入力高さ `32px` に統一する。
 

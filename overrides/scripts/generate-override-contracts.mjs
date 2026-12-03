@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
 const MODULE_EXTENSION = /\.(ts|tsx)$/
 const DECLARATION_FILE = /\.d\.ts$/
@@ -80,7 +79,7 @@ export function generateOverrideContracts(repoRoot) {
   return twins
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const repoRoot = resolve(import.meta.dirname, '..', '..')
   const twins = generateOverrideContracts(repoRoot)
   console.log(`override contracts: ${twins.length}`)
