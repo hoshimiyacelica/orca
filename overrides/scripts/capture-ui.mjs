@@ -35,7 +35,9 @@ function parseCaptureArgs(argv) {
       settle: { type: 'string', default: '3000' },
       click: { type: 'string', multiple: true, default: [] },
       hover: { type: 'string' },
-      key: { type: 'string', multiple: true, default: [] }
+      key: { type: 'string', multiple: true, default: [] },
+      eval: { type: 'string', multiple: true, default: [] },
+      rightClick: { type: 'string', multiple: true, default: [] }
     }
   })
   return {
@@ -46,7 +48,9 @@ function parseCaptureArgs(argv) {
     settleMs: Number(values.settle),
     clickSelectors: values.click,
     hoverSelector: values.hover,
-    keySteps: values.key
+    keySteps: values.key,
+    evalFiles: values.eval,
+    rightClickSelectors: values.rightClick
   }
 }
 
@@ -115,6 +119,14 @@ async function capture(options) {
     await waitForStoreReady(page)
     await page.setViewportSize(options.viewport)
     await page.waitForTimeout(options.settleMs)
+    for (const file of options.evalFiles) {
+      await page.evaluate(readFileSync(resolve(file), 'utf8'))
+      await page.waitForTimeout(options.settleMs)
+    }
+    for (const selector of options.rightClickSelectors) {
+      await page.locator(selector).first().click({ button: 'right' })
+      await page.waitForTimeout(options.settleMs)
+    }
     for (const selector of options.clickSelectors) {
       await page.locator(selector).first().click()
       await page.waitForTimeout(options.settleMs)
