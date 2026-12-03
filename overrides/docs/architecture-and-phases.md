@@ -399,22 +399,25 @@ import type { CmdJQuickAction } from '@upstream/components/cmd-j/quick-actions'
 
 export * from '@upstream/components/cmd-j/quick-actions'
 
-export type QuietShellPageId = Exclude<AppState['activeView'], 'terminal'>
+type ShellPageId = Exclude<AppState['activeView'], 'terminal'>
 
-export type PageNavigationEntry = {
-  id: QuietShellPageId
-  title: string
+type ShellPage = {
+  id: ShellPageId
+  titleKey: string
+  englishTitle: string
   icon: LucideIcon
-  keywords: readonly string[]
   open: () => void
 }
 
-export function buildPageNavigationEntries(): readonly PageNavigationEntry[]
-export function toQuickAction(entry: PageNavigationEntry): CmdJQuickAction
+declare const SHELL_PAGES: readonly ShellPage[]
 export const getCmdJQuickActions: () => CmdJQuickAction[]
 ```
 
-遷移処理は `tasks`, `automations`, `artifacts`, `skills`, `plugins`, `mobile` では `activateRailDestination(id)`（[app-rail-destinations.ts#L81-L92](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-destinations.ts#L81-L92)）を呼び、`space`, `activity`, `settings` では `navigateFromRail`（[app-rail-navigation.ts#L145-L147](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-navigation.ts#L145-L147)）経由で各 store アクションを呼び出し、Settings の未保存破棄確認を迂回しない。
+`SHELL_PAGES` は 9 画面の表で、見出しには上流の翻訳キーを使う。アクションの検索語は、翻訳後の見出し、英語名、`open <英語名>`、画面 ID である。パレットはクエリが 2 文字以上のときだけアクションを表示する（[palette-results.ts#L272](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/cmd-j/palette-results.ts#L272)）。
+
+遷移処理は `tasks`, `automations`, `artifacts`, `skills`, `plugins`, `mobile` では `activateRailDestination(id)`（[app-rail-destinations.ts#L81-L92](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-destinations.ts#L81-L92)）を呼び、`space` と `activity` では `navigateFromRail`（[app-rail-navigation.ts#L145-L147](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-navigation.ts#L145-L147)）経由で各 store アクションを呼び出し、Settings の未保存破棄確認を迂回しない。`settings` は表示中でなければ `openSettingsPage()` を呼ぶ。`openSpacePage()` は `window.api.workspaceSpace.openWindow` があれば別ウィンドウを開く（[ui-slice-view-actions.ts#L74-L79](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/ui/ui-slice-view-actions.ts#L74-L79)）。
+
+差し替えた `SidebarNav` は検索ボタンだけを描画し、上流が描画していたセットアップガイドの入口と Agent Dashboard の入口も表示しない。検索ボタンには `worktree.palette` のショートカットを常に表示する。
 
 ### 2.4 使用量メーター設計
 

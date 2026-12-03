@@ -34,7 +34,8 @@ function parseCaptureArgs(argv) {
       height: { type: 'string', default: '900' },
       settle: { type: 'string', default: '3000' },
       click: { type: 'string', multiple: true, default: [] },
-      hover: { type: 'string' }
+      hover: { type: 'string' },
+      key: { type: 'string', multiple: true, default: [] }
     }
   })
   return {
@@ -44,7 +45,8 @@ function parseCaptureArgs(argv) {
     viewport: { width: Number(values.width), height: Number(values.height) },
     settleMs: Number(values.settle),
     clickSelectors: values.click,
-    hoverSelector: values.hover
+    hoverSelector: values.hover,
+    keySteps: values.key
   }
 }
 
@@ -115,6 +117,12 @@ async function capture(options) {
     await page.waitForTimeout(options.settleMs)
     for (const selector of options.clickSelectors) {
       await page.locator(selector).first().click()
+      await page.waitForTimeout(options.settleMs)
+    }
+    for (const step of options.keySteps) {
+      await (step.startsWith('type:')
+        ? page.keyboard.insertText(step.slice('type:'.length))
+        : page.keyboard.press(step))
       await page.waitForTimeout(options.settleMs)
     }
     if (options.hoverSelector) {
