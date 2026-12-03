@@ -38,7 +38,7 @@
 ### Phase 1: 見た目・静かな外殻・使用量メーター・履歴圧縮
 
 - **チャコールトークン**: `overrides/renderer/src/assets/main.css` と `overrides/renderer/src/assets/charcoal-tokens.css` により、Dark テーマ時の面・文字・境界トークンを 3 段階チャコールへ上書きする（`--destructive`・`--status-warning`・`--status-success`・差分色は上流値を維持）。
-- **`components/ui` 20 ファイルの平坦化**: 影・ぼかし・色・枠線は `overrides/renderer/src/assets/components-flat.css` で `data-slot` などの属性を使って上書きし、寸法と構造は 9 ファイルを差し替えて変える。差し替えたファイルは、すべての公開エクスポートとバリアント名を維持する。部品ごとの方法は [architecture-and-phases.md](architecture-and-phases.md) の「対象 20 ファイルと上書き方法」に示す。
+- **`components/ui` 20 ファイルの書き直し**: 20 ファイルを平坦なチャコールの見た目で書き直し、共通のクラスを `flat-surface-classes.ts` にまとめる。書き直したファイルは、すべての公開エクスポート、バリアント名、属性、動作を維持する。部品ごとの変更は [architecture-and-phases.md](architecture-and-phases.md) の「対象 20 ファイルの変更内容」に示す。
 - **`Ctrl+K` による二次画面 9 種の統合**: `SidebarNav` の常設ナビボタンを非表示にし、`overrides/renderer/src/components/cmd-j/quick-actions.ts` へ Tasks・Automations・Artifacts・Skills・Plugins・Mobile・Space・Activity・Settings の 9 画面遷移を追加する。`AppRail` は上流で実験機能（`experimentalAppRail`、既定は無効）になっているため差し替えない。
 - **`SidebarToolbar` 下端の使用量メーター**: `overrides/renderer/src/components/usage-meter/` および `SidebarToolbar` 差し替えにより、`14px` 単色チップと上向き 4 行ポップオーバーを実装する。選択期間がアカウントに存在しない場合は他方期間を自動代替表示する。
 - **1 行化した Agent セッション履歴**: `AiVaultPanel` のヘッダを 2 段へ圧縮し、一覧行を Markdown 記法除去済みの `32px` 1 行仮想化表示へ変更し、クリックで詳細を展開する。

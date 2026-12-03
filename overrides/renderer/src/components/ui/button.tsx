@@ -3,51 +3,47 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import * as Slot from 'radix-ui/slot'
 
 import { cn } from '@/lib/class-names'
+import { FOCUS_RING_CLASS, INVALID_CLASS } from '@/components/ui/flat-surface-classes'
 
 const outlineButtonClasses =
-  'border border-border bg-background text-foreground shadow-xs hover:border-muted-foreground/35 hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50'
+  'border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground'
 
-const mutedGhostButtonClasses =
-  'text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50'
+const mutedGhostButtonClasses = 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
 
 const disabledOnAccentButtonClasses =
   'disabled:bg-accent disabled:text-muted-foreground disabled:opacity-100 disabled:hover:bg-accent disabled:hover:text-muted-foreground'
 
 const insetFocusRingClasses =
-  'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+  'focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring'
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md cursor-pointer text-sm font-medium whitespace-nowrap transition-[color,background-color,opacity] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  `inline-flex shrink-0 items-center justify-center gap-2 rounded-md cursor-pointer text-sm font-medium whitespace-nowrap transition-[color,background-color,opacity] ${FOCUS_RING_CLASS} disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 ${INVALID_CLASS} [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4`,
   {
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        destructive:
-          'bg-destructive text-white hover:bg-destructive/90 focus-visible:border-destructive focus-visible:ring-destructive/40 dark:bg-destructive/60 dark:focus-visible:ring-destructive/50',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
         outline: outlineButtonClasses,
-        'orchestration-tab': `${outlineButtonClasses} border-(--crew-border) bg-(--crew-surface) text-card-foreground shadow-floating dark:border-(--crew-border) dark:bg-(--crew-surface) dark:hover:bg-accent dark:hover:text-accent-foreground`,
-        'outline-strong': `${outlineButtonClasses} border-muted-foreground/75 hover:border-muted-foreground dark:border-muted-foreground/60 dark:hover:border-muted-foreground`,
+        'orchestration-tab': `${outlineButtonClasses} border-border bg-card text-card-foreground`,
+        'outline-strong': `${outlineButtonClasses} border-muted-foreground/75`,
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         'theme-accent':
           'bg-theme-accent-fill text-theme-accent-foreground hover:bg-theme-accent-fill-hover',
-        ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
+        ghost: 'hover:bg-accent hover:text-accent-foreground',
         'ghost-muted': mutedGhostButtonClasses,
-        'ghost-muted-destructive':
-          'text-muted-foreground hover:bg-accent hover:text-destructive dark:hover:bg-accent/50',
+        'ghost-muted-destructive': 'text-muted-foreground hover:bg-accent hover:text-destructive',
         'ghost-muted-disclosure': `${mutedGhostButtonClasses} aria-expanded:bg-accent aria-expanded:text-accent-foreground`,
         'ghost-on-accent': `text-accent-foreground hover:bg-foreground/10 ${disabledOnAccentButtonClasses}`,
         'ghost-on-accent-inset': `text-accent-foreground hover:bg-foreground/10 ${disabledOnAccentButtonClasses} ${insetFocusRingClasses}`,
-        'outline-on-accent': `${outlineButtonClasses} hover:bg-foreground/5 ${disabledOnAccentButtonClasses} disabled:border-border disabled:shadow-none disabled:hover:border-border dark:disabled:border-border dark:disabled:bg-accent dark:disabled:hover:bg-accent`,
-        disclosure:
-          'text-xs focus-visible:ring-inset hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
-        'ghost-inset': `hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 transition-colors ${insetFocusRingClasses}`,
+        'outline-on-accent': `${outlineButtonClasses} hover:bg-foreground/5 ${disabledOnAccentButtonClasses} disabled:border-border`,
+        disclosure: 'text-xs focus-visible:ring-inset hover:bg-accent hover:text-accent-foreground',
+        'ghost-inset': `hover:bg-accent hover:text-accent-foreground transition-colors ${insetFocusRingClasses}`,
         'muted-field-icon':
           'text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground focus-visible:bg-foreground/[0.08] focus-visible:text-foreground aria-expanded:bg-foreground/[0.08] aria-expanded:text-foreground data-[state=open]:bg-foreground/[0.08] data-[state=open]:text-foreground aria-pressed:bg-foreground/15 aria-pressed:text-foreground data-[active=true]:bg-foreground/15 data-[active=true]:text-foreground',
         'queued-head-steer':
-          'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 [[data-native-chat-root]:has([data-native-chat-steer-preview=steer-queued])_&]:bg-primary [[data-native-chat-root]:has([data-native-chat-steer-preview=steer-queued])_&]:text-primary-foreground',
+          'hover:bg-accent hover:text-accent-foreground [[data-native-chat-root]:has([data-native-chat-steer-preview=steer-queued])_&]:bg-primary [[data-native-chat-root]:has([data-native-chat-steer-preview=steer-queued])_&]:text-primary-foreground',
         link: 'text-primary underline-offset-4 hover:underline',
-        'link-underlined':
-          'font-normal text-foreground underline underline-offset-2 focus-visible:ring-2',
+        'link-underlined': 'font-normal text-foreground underline underline-offset-2',
         'link-muted':
           'text-muted-foreground underline-offset-4 hover:text-foreground hover:underline',
         'link-quiet': 'font-normal text-foreground underline-offset-4 hover:underline',
@@ -57,13 +53,12 @@ const buttonVariants = cva(
         'menu-segment': 'rounded-l-none border-l border-border',
         'pane-title': 'pane-title-split-trigger',
         'pane-title-close': 'pane-title-close',
-        'ghost-destructive':
-          'text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/15',
+        'ghost-destructive': 'text-destructive hover:bg-destructive/10 hover:text-destructive',
         'warning-link': 'text-status-warning-foreground underline-offset-4 hover:underline',
         'theme-accent-link': `text-theme-accent underline-offset-4 hover:underline focus:underline ${insetFocusRingClasses}`,
         'chat-tool':
           'text-chat-foreground-faint hover:bg-accent hover:text-chat-foreground aria-expanded:bg-accent aria-expanded:text-chat-foreground aria-pressed:bg-theme-accent/16 aria-pressed:text-theme-accent aria-pressed:hover:bg-theme-accent/22 aria-pressed:hover:text-theme-accent',
-        merge: 'bg-workspace-status-review text-white hover:bg-workspace-status-review/90',
+        merge: 'bg-workspace-status-review text-background hover:bg-workspace-status-review/90',
         'destructive-chip':
           'border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive'
       },

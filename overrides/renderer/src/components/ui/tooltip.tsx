@@ -3,6 +3,7 @@ import * as TooltipPrimitive from 'radix-ui/tooltip'
 
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/class-names'
+import { FLOATING_SURFACE_CLASS } from '@/components/ui/flat-surface-classes'
 import { isKeyboardOrVirtualFocus } from '@/lib/keyboard/keyboard-input-modality'
 import {
   PortalContainerContext,
@@ -48,18 +49,19 @@ function TooltipTrigger({
   )
 }
 
-const TAB_PREVIEW_CLASSES =
-  'w-64 max-w-[calc(100vw-1rem)] border border-border bg-popover p-3 text-popover-foreground shadow-none motion-safe:animate-in motion-safe:fade-in-0 data-[state=closed]:animate-none'
+const TAB_PREVIEW_CLASSES = `w-64 max-w-[calc(100vw-1rem)] p-3 ${FLOATING_SURFACE_CLASS} motion-safe:animate-in motion-safe:fade-in-0 data-[state=closed]:animate-none`
 
 const tooltipContentVariants = cva('z-[90] rounded-md text-xs', {
   variants: {
     variant: {
-      default:
-        'pointer-events-none w-fit origin-(--radix-tooltip-content-transform-origin) animate-in border border-border bg-popover px-2 py-1 text-balance text-popover-foreground shadow-none fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
+      default: [
+        FLOATING_SURFACE_CLASS,
+        'pointer-events-none w-fit origin-(--radix-tooltip-content-transform-origin) animate-in px-2 py-1 text-balance fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0'
+      ],
       'tab-preview': ['pointer-events-none', TAB_PREVIEW_CLASSES],
       'tab-preview-interactive': TAB_PREVIEW_CLASSES,
       'notice-card':
-        'w-64 max-w-[calc(100vw-1rem)] border border-(--notice-border) bg-(--notice-surface) p-3 text-popover-foreground shadow-notice [--accent:var(--notice-accent)] [--muted-foreground:var(--notice-muted-foreground)] motion-safe:animate-in motion-safe:fade-in-0 data-[state=closed]:animate-none'
+        'w-64 max-w-[calc(100vw-1rem)] border border-(--notice-border) bg-(--notice-surface) p-3 text-popover-foreground [--accent:var(--notice-accent)] [--muted-foreground:var(--notice-muted-foreground)] motion-safe:animate-in motion-safe:fade-in-0 data-[state=closed]:animate-none'
     },
     wrap: {
       default: '',

@@ -17,9 +17,9 @@
   --accent: #222222;
   --accent-foreground: #eaeaea;
   --border: rgb(255 255 255 / 0.06);
-  --input: rgb(255 255 255 / 0.1);
+  --input: var(--surface-border);
   --ring: #5c5c5c;
-  --surface-border: rgb(255 255 255 / 0.08);
+  --surface-border: rgb(255 255 255 / 0.1);
   --app-surface-divider: rgb(255 255 255 / 0.06);
   --floating-border-default: var(--surface-border);
   --menu-border-default: var(--surface-border);

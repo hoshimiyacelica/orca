@@ -12,10 +12,7 @@ function Progress({
     <ProgressPrimitive.Root
       data-slot="progress"
       value={value}
-      className={cn(
-        'relative h-[3px] w-full overflow-hidden rounded-full bg-primary/20',
-        className
-      )}
+      className={cn('relative h-[3px] w-full overflow-hidden rounded-full bg-secondary', className)}
       {...props}
     >
       <ProgressPrimitive.Indicator
