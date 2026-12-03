@@ -16,8 +16,8 @@ export type StructuredThreadAddress = Readonly<{
 
 export type ThreadInboxState =
   | Readonly<{ kind: 'attention'; reason: 'approval' | 'question' }>
-  | Readonly<{ kind: 'running' }>
   | Readonly<{ kind: 'unread' }>
+  | Readonly<{ kind: 'running' }>
   | Readonly<{ kind: 'idle' }>
 
 export type SidebarProjectKey = Readonly<{
@@ -123,8 +123,8 @@ export function buildSidebarChatRows(
 
 const INBOX_RANK: Record<ThreadInboxState['kind'], number> = {
   attention: 0,
-  running: 1,
-  unread: 2,
+  unread: 1,
+  running: 2,
   idle: 3
 }
 
