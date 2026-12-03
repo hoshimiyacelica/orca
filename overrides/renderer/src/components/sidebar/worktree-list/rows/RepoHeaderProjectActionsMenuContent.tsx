@@ -1,26 +1,14 @@
 import React from 'react'
-import {
-  CircleX,
-  Eye,
-  EyeOff,
-  FolderInput,
-  FolderTree,
-  Pencil,
-  SlidersHorizontal,
-  Trash2
-} from 'lucide-react'
+import { CircleX, Eye, FolderInput, FolderTree } from 'lucide-react'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { WslMoveProjectMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
-import { WslMovedRepoUseHereMenuItem } from '@/components/wsl-move/WslMovedUseHereMenuItem'
 import type { ProjectGroup } from '@shared/project/groups/project-group-types'
 import type { Repo, WorktreeVisibilityDefaults } from '@shared/repository/repo-types'
 import { isGitRepoKind } from '@shared/repository/repo-kind'
@@ -29,11 +17,12 @@ import {
   effectiveExternalWorktreeVisibility,
   isLegacyRepoForExternalWorktreeVisibility
 } from '@shared/worktree/visibility/external-worktree-visibility'
-import { setProjectHidden } from '@/components/sidebar/hidden-projects/set-project-hidden'
 import { stopRepoHeaderMenuEvent } from '@/components/sidebar/worktree-list/rows/header-event-guards'
 import type { RepoHeaderProjectActions } from '@/components/sidebar/worktree-list/rows/repo-header-project-actions'
-import { openProjectEdit } from '@/components/project-edit/project-edit-request'
-import '@/i18n/ja-overrides-catalog'
+import {
+  ProjectMenuLeadingItems,
+  ProjectMenuTrailingItems
+} from '@/components/project-menu/project-menu-items'
 
 function getWorktreeVisibilityMenuLabel(
   repo: Repo,
@@ -82,14 +71,7 @@ export function RepoHeaderProjectActionsMenuContent({
       onClick={stopRepoHeaderMenuEvent}
       onKeyDown={stopRepoHeaderMenuEvent}
     >
-      <DropdownMenuItem onSelect={() => openProjectEdit(repo)}>
-        <Pencil className="size-3.5" />
-        {t('overrides.projectEdit.menuItem', 'Edit project…')}
-      </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => actions.onOpenRepoSettings(repo.id)}>
-        <SlidersHorizontal className="size-3.5" />
-        {t('auto.components.sidebar.WorktreeList.2cdffbc728', 'Project Settings')}
-      </DropdownMenuItem>
+      <ProjectMenuLeadingItems repo={repo} onOpenRepoSettings={actions.onOpenRepoSettings} />
       {isGitRepoKind(repo) ? (
         <DropdownMenuItem onSelect={() => actions.onOpenWorktreeVisibility(repo)}>
           <Eye className="size-3.5" />
@@ -125,21 +107,12 @@ export function RepoHeaderProjectActionsMenuContent({
           {t('auto.components.sidebar.WorktreeList.64e55f7f01', 'Remove from group')}
         </DropdownMenuItem>
       ) : null}
-      <WslMoveProjectMenuItem repo={repo} />
-      <WslMovedRepoUseHereMenuItem repo={repo} />
-      <DropdownMenuSeparator />
-      <DropdownMenuItem
-        onSelect={() =>
-          void setProjectHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
-        }
-      >
-        <EyeOff className="size-3.5" />
-        {t('sidebar.hiddenProjects.hideFromSidebar', 'Hide from Sidebar')}
-      </DropdownMenuItem>
-      <DropdownMenuItem variant="destructive" onSelect={() => actions.onRemoveProject(repo)}>
-        <Trash2 className="size-3.5" />
-        {t('auto.components.sidebar.WorktreeList.c83968f87f', 'Remove Project')}
-      </DropdownMenuItem>
+      <ProjectMenuTrailingItems
+        repo={repo}
+        hostRepos={hostRepos}
+        label={label}
+        onRemoveProject={actions.onRemoveProject}
+      />
     </DropdownMenuContent>
   )
 }
