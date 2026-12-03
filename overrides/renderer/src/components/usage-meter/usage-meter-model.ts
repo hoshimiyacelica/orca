@@ -177,7 +177,7 @@ function draftEntry(
   names?: ManagedAccountDisplayNames
 ): EntryDraft | null {
   const windows = windowsOf(limits, providerSlot)
-  if (windows.length === 0 && limits.error === null) {
+  if (windows.length === 0 && (limits.error === null || limits.status === 'unavailable')) {
     return null
   }
   const accountName =
