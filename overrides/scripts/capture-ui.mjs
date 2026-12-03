@@ -103,7 +103,7 @@ async function capture(options) {
     await page.waitForTimeout(options.settleMs)
     for (const selector of options.clickSelectors) {
       await page.locator(selector).first().click()
-      await page.waitForTimeout(500)
+      await page.waitForTimeout(options.settleMs)
     }
     const screenshotPath = join(options.outDir, `${options.name}.png`)
     await page.screenshot({ path: screenshotPath })
