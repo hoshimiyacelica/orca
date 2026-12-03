@@ -129,7 +129,7 @@ OS 標準のウィンドウ操作ボタン領域とタイトルバーのドラ�
 
 ### 3.5 下端の使用量メーター
 
-サイドバー下端の [SidebarToolbar.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx#L64-L65) 上部に使用量メーターを配置する。
+サイドバー下端の [SidebarToolbar.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx#L64-L65) 上部に使用量メーターを配置する。同じ使用量を 2 か所に表示しないよう、ステータスバーの使用量エリア（`StatusBarUsageArea`）は空の伸縮領域に置き換え、ゲージと一覧を表示しない。
 
 - **チップ表示**: 高さ `30px`・角丸のボタン 1 つに、各アカウントを `14px` のプロバイダマークと使用率 `%`（0〜100% の四捨五入整数）の組で横に並べる。枠線と背景は置かず、ホバー中とポップオーバー表示中だけ面色を付ける。文字は補助文字色とし、警告・危険の閾値に達した `%` だけを状態色にする。横幅に収まらないアカウントは丸ごと隠し、末尾に `…` を表示する。
 - **欠損期間の自動フォールバック**: 右クリックメニューの見出し「サイドバーに表示する期間」で選択された期間（`Session` または `Week`）のデータが該当アカウントに存在しない場合は、マークだけで空欄にせず存在するもう片方の期間（`Week` または `Session`）を自動で代替表示する。表示中の期間種別はツールチップおよび設定表示に明記する。
