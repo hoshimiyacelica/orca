@@ -10,6 +10,7 @@ import type {
   RateLimitState,
   RateLimitWindow
 } from '@shared/agent-usage/rate-limits/rate-limit-types'
+import { COPILOT_AIC_BUCKET_NAME } from '@shared/agent-usage/rate-limits/copilot-usage-buckets'
 import { formatPlanLabel } from '@/components/status-bar/usage/usage-roster-formatting'
 
 export type UsageMeterWindowKind = 'session' | 'week'
@@ -62,8 +63,10 @@ type ProviderSlotKey = keyof Pick<
   | 'minimax'
   | 'grok'
   | 'cursor'
+  | 'copilot'
   | 'zcode'
   | 'muse'
+  | 'deepseek'
 >
 
 type ProviderSlot = {
@@ -72,6 +75,7 @@ type ProviderSlot = {
   inactiveKey: 'inactiveClaudeAccounts' | 'inactiveCodexAccounts' | null
   namesKey: 'claude' | 'codex' | null
   geminiBucketsOnly: boolean
+  primaryBucketName: string | null
 }
 
 const PROVIDER_SLOTS: readonly ProviderSlot[] = [
@@ -83,8 +87,10 @@ const PROVIDER_SLOTS: readonly ProviderSlot[] = [
   slot('minimax', 'minimax'),
   slot('grok', 'grok'),
   slot('cursor', 'cursor'),
+  slot('copilot', 'copilot', { primaryBucketName: COPILOT_AIC_BUCKET_NAME }),
   slot('zcode', 'zcode'),
-  slot('muse', 'muse')
+  slot('muse', 'muse'),
+  slot('deepseek', 'deepseek')
 ]
 
 const ANTIGRAVITY_GROUP_PREFIX = 'Gemini '
@@ -100,6 +106,7 @@ function slot(
     inactiveKey: null,
     namesKey: null,
     geminiBucketsOnly: false,
+    primaryBucketName: null,
     ...options
   }
 }
@@ -150,7 +157,15 @@ function plainWindows(limits: ProviderRateLimits): UsageMeterWindow[] {
   ]
 }
 
+function primaryBucketWindows(limits: ProviderRateLimits, bucketName: string): UsageMeterWindow[] {
+  const bucket = limits.buckets?.find((candidate) => candidate.name === bucketName)
+  return bucket ? [toWindow(kindOfDuration(bucket.windowMinutes), bucket)] : []
+}
+
 function windowsOf(limits: ProviderRateLimits, providerSlot: ProviderSlot): UsageMeterWindow[] {
+  if (providerSlot.primaryBucketName) {
+    return primaryBucketWindows(limits, providerSlot.primaryBucketName)
+  }
   return providerSlot.geminiBucketsOnly ? geminiBucketWindows(limits) : plainWindows(limits)
 }
 
