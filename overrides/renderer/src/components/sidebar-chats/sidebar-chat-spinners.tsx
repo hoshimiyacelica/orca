@@ -30,7 +30,9 @@ function buildWaveFrameStrip(): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 }
 
-const WAVE_STRIP_STYLE = { '--ob-wave-strip': buildWaveFrameStrip() } as React.CSSProperties
+const WAVE_STRIP_STYLE: React.CSSProperties & Record<'--ob-wave-strip', string> = {
+  '--ob-wave-strip': buildWaveFrameStrip()
+}
 
 export function WaveSpinner(): React.JSX.Element {
   return (
