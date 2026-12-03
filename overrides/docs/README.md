@@ -38,7 +38,7 @@
 ### Phase 1: 見た目・静かな外殻・使用量メーター・履歴圧縮
 
 - **チャコールトークン**: `overrides/renderer/src/assets/main.css` と `overrides/renderer/src/assets/charcoal-tokens.css` により、Dark テーマ時の面・文字・境界トークンを 3 段階チャコールへ上書きする（`--destructive`・`--status-warning`・`--status-success`・差分色は上流値を維持）。
-- **平坦化した `components/ui` 20 ファイル差し替え**: 固定色・影・ぼかしを除去する 11 ファイルと、高さ・密度・輪郭を統一する 9 ファイルを差し替える。すべての公開エクスポートとバリアント名を維持する。
+- **`components/ui` 20 ファイルの平坦化**: 影・ぼかし・色・枠線は `overrides/renderer/src/assets/components-flat.css` で `data-slot` などの属性を使って上書きし、寸法と構造は 9 ファイルを差し替えて変える。差し替えたファイルは、すべての公開エクスポートとバリアント名を維持する。部品ごとの方法は [architecture-and-phases.md](architecture-and-phases.md) の「対象 20 ファイルと上書き方法」に示す。
 - **`Ctrl+K` による二次画面 9 種の統合**: `SidebarNav` の常設ナビボタンを非表示にし、`overrides/renderer/src/components/cmd-j/quick-actions.ts` へ Tasks・Automations・Artifacts・Skills・Plugins・Mobile・Space・Activity・Settings の 9 画面遷移を追加する。`AppRail` は上流で実験機能（`experimentalAppRail`、既定は無効）になっているため差し替えない。
 - **`SidebarToolbar` 下端の使用量メーター**: `overrides/renderer/src/components/usage-meter/` および `SidebarToolbar` 差し替えにより、`14px` 単色チップと上向き 4 行ポップオーバーを実装する。選択期間がアカウントに存在しない場合は他方期間を自動代替表示する。
 - **1 行化した Agent セッション履歴**: `AiVaultPanel` のヘッダを 2 段へ圧縮し、一覧行を Markdown 記法除去済みの `32px` 1 行仮想化表示へ変更し、クリックで詳細を展開する。
@@ -46,7 +46,7 @@
 **完了条件**:
 
 1. 組み込み Dark テーマでキャンバス・サイドバー・入力面が `#141414`・`#191919`・`#222222` になる。
-2. 差し替えた `components/ui` 20 ファイルがエクスポート契約と `tsc --noEmit -p overrides/tsconfig.web.json` を通過する。
+2. `node overrides/scripts/check-overrides.mjs` が、差し替えた `components/ui` のファイルのエクスポート契約、CSS が使う属性値の存在、型検査のすべてで成功する。
 3. サイドバー上段の常設導線が検索のみになり、`Ctrl+K` から二次画面 9 種すべてを開ける。
 4. 取得データのある全プロバイダが使用量メーターに表示され、80%／95% 閾値・期間自動代替・ドラッグ／キーボード並べ替えが再起動後も維持される。
 5. Agent セッション履歴の常設ヘッダが 2 段、閉じた行が `32px` 1 行となり、展開時のみ詳細が表示される。

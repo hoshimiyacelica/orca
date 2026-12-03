@@ -146,6 +146,7 @@ overrides/
         AppWorkspaceShell.tsx
       assets/
         charcoal-tokens.css
+        components-flat.css
         main.css
       components/
         cmd-j/
@@ -207,20 +208,9 @@ overrides/
           ButtonKeyHint.tsx
           badge.tsx
           button.tsx
-          card.tsx
-          command.tsx
-          context-menu.tsx
-          dialog.tsx
-          dropdown-menu.tsx
-          hover-card.tsx
           input.tsx
           menu-item.ts
-          menu-surface.ts
-          popover.tsx
           progress.tsx
-          select.tsx
-          sheet.tsx
-          switch.tsx
           tabs.tsx
           textarea.tsx
           tooltip.tsx
@@ -257,11 +247,12 @@ overrides/
 
 Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file:///C:/devs/github.com/hoshimiyacelica/orca/components.json#L4-L10)）、[main.css#L60-L231](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/assets/main.css#L60-L231) の `@theme inline` が `--color-*` を CSS 変数へ結び付けている。JS 入口が相対パスで import する `assets/main.css`（[main.tsx#L4](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/main.tsx#L4)）だけを差し替え、組み込み Dark テーマ選択時に 3 段のチャコール面色（キャンバス `#141414`、サイドバー／右ペイン `#191919`、入力欄／選択行 `#222222`）を適用する。
 
-`overrides/renderer/src/assets/main.css` では上流の `src/renderer/src/assets/main.css` に続けて `charcoal-tokens.css` を読み込み、renderer root（`./src/renderer`）外のクラスを確実に生成するため `@source '../';` を指定する。
+`overrides/renderer/src/assets/main.css` では上流の `src/renderer/src/assets/main.css` に続けて `charcoal-tokens.css` と `components-flat.css` を読み込み、renderer root（`./src/renderer`）外のクラスを確実に生成するため `@source '../';` を指定する。
 
 ```css
 @import '../../../../src/renderer/src/assets/main.css';
 @import './charcoal-tokens.css';
+@import './components-flat.css';
 @source '../';
 ```
 
@@ -346,33 +337,32 @@ CSS が使う属性の値は、`check-overrides.mjs` が上流のコードに残
 **公開 API 互換規則**
 
 - ファイルを差し替える部品は、上流のすべての名前付き／既定エクスポートおよび Props 型を維持する（`overrides/scripts/check-overrides.mjs` で機械検証）。
-- `button.tsx` は `Button` と `buttonVariants` のエクスポート、および `cva` の **22 種の `variant`**（`default`, `destructive`, `outline`, `orchestration-tab`, `outline-strong`, `secondary`, `ghost`, `ghost-on-accent`, `outline-on-accent`, `disclosure`, `muted-field-icon`, `queued-head-steer`, `link`, `link-muted`, `menu-launch`, `menu-segment`, `pane-title`, `pane-title-close`, `ghost-destructive`, `warning-link`, `chat-tool`, `destructive-chip`）と **17 種の `size`**（`default`, `xs`, `inlineText`, `inline`, `inlineChip`, `sm`, `menu`, `menu-launch`, `lg`, `icon`, `icon-xs`, `icon-xs-round`, `icon-sm`, `icon-round`, `icon-round-compact`, `icon-lg`, `chip`）をすべて保持する。
-- 見た目の基準は平坦・無影（`shadow-none`、`backdrop-blur` 除去）・細線境界（`border-border` / `--surface-border`）とし、メニュー項目高さ `28px`、コンパクトボタン・チップ・行内操作高さ `24px`、単行入力高さ `32px` に統一する。
+- `cva` の `variant` と `size` は、上流にあるものを 1 つも削除しない。値を変えるのは寸法を変える項目だけにする。上流の `button.tsx` には `variant` が 33 種、`size` が 27 種ある（v1.4.287 時点）。
+- 見た目の基準は平坦・無影（`shadow-none`、`backdrop-blur` 除去）・細線境界（`border-border` / `--surface-border`）とし、メニュー項目と標準ボタンの高さを `28px`、小さいボタンとバッジの高さを `24px`、単行入力の高さを `32px` に統一する。
 
-**差し替え対象 20 ファイル一覧**
+**対象 20 ファイルと上書き方法**
 
-| 区分           | ファイル            | 主な変更方針                                                                                                                                                                                                                                                                                                                                    |
-| -------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 固定色・影除去 | `menu-surface.ts`   | 固定影を `shadow-none` へ置換する。枠線は上流で `border-menu-border`（`--floating-border`、未指定時は `--menu-border-default`）へトークン化済みのため、`charcoal-tokens.css` で `--floating-border` を指定する（[menu-surface.ts#L2-L3](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/ui/menu-surface.ts#L2-L3)） |
-| 固定色・影除去 | `menu-item.ts`      | `focus:bg-black/8`・`dark:focus:bg-white/14` を `focus:bg-accent` へ統一する（[menu-item.ts#L34](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/ui/menu-item.ts#L34)）。区切り線は上流で `bg-menu-separator`（`--menu-separator`）へトークン化済みのため、`charcoal-tokens.css` で `--menu-separator` を指定する   |
-| 固定色・影除去 | `popover.tsx`       | `backdrop-blur-2xl` と多層影を外し、`bg-popover border-border shadow-none` 化（[popover.tsx#L20-L41](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/ui/popover.tsx#L20-L41)）                                                                                                                                      |
-| 固定色・影除去 | `hover-card.tsx`    | `popover.tsx` と同じ平坦な浮遊面・無影仕様へ統一                                                                                                                                                                                                                                                                                                |
-| 固定色・影除去 | `select.tsx`        | トリガーの `dark:bg-input/30` を `bg-secondary`、展開面を `bg-popover border-border shadow-none` へ統一                                                                                                                                                                                                                                         |
-| 固定色・影除去 | `dialog.tsx`        | 背景オーバーレイを `bg-black/40`、本体を無影・`border-border` へ統一                                                                                                                                                                                                                                                                            |
-| 固定色・影除去 | `sheet.tsx`         | `dialog.tsx` と同じオーバーレイ・無影仕様へ統一                                                                                                                                                                                                                                                                                                 |
-| 固定色・影除去 | `command.tsx`       | パレット影と `border-black/14`・`dark:border-white/14` を外し、選択行を `bg-accent`、項目高さを `28px` 基準へ統一                                                                                                                                                                                                                               |
-| 固定色・影除去 | `button.tsx`        | `shadow-xs`・`shadow-floating` を外し、`destructive` の `text-white` を `text-destructive-foreground` へ置換。`sm` / `xs` 系で `28px` / `24px` 階調を整え、22 variant・17 size の全公開 API を維持                                                                                                                                              |
-| 固定色・影除去 | `badge.tsx`         | `dark:border-white/20`・`text-white` をトークン参照へ置換し、高さ `24px`（小型は `20px`）の平坦表示に統一                                                                                                                                                                                                                                       |
-| 固定色・影除去 | `ButtonKeyHint.tsx` | `border-white/20` を `border-current/20` へ置換                                                                                                                                                                                                                                                                                                 |
-| 密度・輪郭統一 | `tooltip.tsx`       | `bg-popover text-popover-foreground border border-border shadow-none` とし、矢印を除去                                                                                                                                                                                                                                                          |
-| 密度・輪郭統一 | `input.tsx`         | 高さ `32px`、`bg-secondary`、境界線は focus 時のみ強調                                                                                                                                                                                                                                                                                          |
-| 密度・輪郭統一 | `textarea.tsx`      | `bg-secondary`、focus 時のみ境界線を強調                                                                                                                                                                                                                                                                                                        |
-| 密度・輪郭統一 | `dropdown-menu.tsx` | メニュー項目高さを `28px`、コンパクト項目を `24px` に統一                                                                                                                                                                                                                                                                                       |
-| 密度・輪郭統一 | `context-menu.tsx`  | `dropdown-menu.tsx` と同じ項目高さ `28px` / `24px` に統一                                                                                                                                                                                                                                                                                       |
-| 密度・輪郭統一 | `tabs.tsx`          | 枠付き list を外し、選択タブ背景 `bg-accent`・高さ `28px` / `24px` に統一                                                                                                                                                                                                                                                                       |
-| 密度・輪郭統一 | `switch.tsx`        | オン状態を `bg-primary` から `bg-foreground/80` へ抑制                                                                                                                                                                                                                                                                                          |
-| 密度・輪郭統一 | `progress.tsx`      | 既定高さを `3px`、track を `bg-foreground/10` へ調整                                                                                                                                                                                                                                                                                            |
-| 密度・輪郭統一 | `card.tsx`          | 影を外し、`bg-card` と `border-border/50` のみで構成                                                                                                                                                                                                                                                                                            |
+`components-flat.css` は `overrides/renderer/src/assets/`、差し替えファイルは `overrides/renderer/src/components/ui/` に置く。
+
+| ファイル                                | 方法          | 変更内容                                                                                                                                                                                 |
+| --------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `menu-surface.ts`                       | CSS           | 影とぼかしを消す。枠線は `charcoal-tokens.css` の `--floating-border-default` で指定する                                                                                                 |
+| `menu-item.ts`                          | CSS・差し替え | CSS で focus 行と選択行の背景を `--accent` にする。差し替えで既定の行を `py-1.5`（`28px`）、`header-chip` を `h-6`（`24px`）にする                                                       |
+| `dropdown-menu.tsx`・`context-menu.tsx` | CSS           | 行の高さは `menu-item.ts` が決めるため、このファイルは差し替えない                                                                                                                       |
+| `popover.tsx`・`hover-card.tsx`         | CSS           | 影とぼかしを消す                                                                                                                                                                         |
+| `select.tsx`                            | CSS           | トリガーの背景を `--secondary` にし、展開面の影とぼかしを消す                                                                                                                            |
+| `dialog.tsx`・`sheet.tsx`               | CSS           | 本体の影を消し、オーバーレイを `rgb(0 0 0 / 0.4)` にする                                                                                                                                 |
+| `command.tsx`                           | CSS           | 選択行の背景を `--accent` にする                                                                                                                                                         |
+| `button.tsx`                            | CSS・差し替え | CSS で影を消し、`outline` の枠線と `destructive` の塗りを変える。差し替えで `default`・`menu` を `h-7`、`icon` を `size-7`、`sm`・`responsive-sm` を `h-6`、`icon-sm` を `size-6` にする |
+| `badge.tsx`                             | CSS・差し替え | CSS で影、`dot` の枠線、`destructive` の塗りを変える。差し替えで既定の高さを `h-6` にする。`promptPill` と `link` は `h-auto` で上流の高さを保つ                                         |
+| `ButtonKeyHint.tsx`                     | 差し替え      | `border-white/20` を `border-current/20` にする。要素に `data-*` 属性がないため CSS では指定できない                                                                                     |
+| `tooltip.tsx`                           | 差し替え      | 既定の見た目を `bg-popover`・`border-border`・影なしにし、`showArrow` の既定を `false`、`sideOffset` の既定を `4` にする。`variant` が属性に出ないため CSS では区別できない              |
+| `input.tsx`                             | CSS・差し替え | CSS で影を消し、枠線を `--border` にする。差し替えで高さを `h-8`（`32px`）、ダークの背景を `bg-secondary` にする                                                                         |
+| `textarea.tsx`                          | CSS・差し替え | CSS で影を消し、枠線を `--border` にする。差し替えでダークの背景を `bg-secondary` にする                                                                                                 |
+| `tabs.tsx`                              | CSS・差し替え | CSS で一覧の背景を透明に、選択タブの背景を `--accent` にする。差し替えで一覧の既定の高さを `h-7`、そのタブを `text-[13px]` にする                                                        |
+| `switch.tsx`                            | CSS           | オン状態を前景色の 80% にし、つまみの影を消す                                                                                                                                            |
+| `progress.tsx`                          | CSS・差し替え | CSS でトラックを前景色の 10% にする。差し替えで既定の高さを `h-[3px]` にする                                                                                                             |
+| `card.tsx`                              | CSS           | `data-size="notice"` 以外の影を消す                                                                                                                                                      |
 
 **トークン継承のみの残余 33 ファイル**
 
