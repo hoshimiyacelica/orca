@@ -2,6 +2,7 @@ import type { ExecutionHostId } from '@shared/execution-host/execution-host'
 import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/runtime-client-target'
 import type { Repo } from '@shared/repository/repo-types'
 import type { AgentListStatus } from '@shared/agent-status/presentation/agent-list-status'
+import type { AgentType } from '@shared/agent-status/contracts/agent-status-types'
 
 export type SidebarChatView = 'inbox' | 'projects'
 
@@ -25,6 +26,13 @@ export type SidebarProjectKey = Readonly<{
   repoId: Repo['id']
 }>
 
+export type SidebarChatChild = Readonly<{
+  key: string
+  title: string
+  state: ThreadInboxState
+  agent: AgentType | null
+}>
+
 export type SidebarChatRow = Readonly<{
   key: string
   address: StructuredThreadAddress
@@ -32,6 +40,11 @@ export type SidebarChatRow = Readonly<{
   state: ThreadInboxState
   lastActivityAt: number
   project: SidebarProjectKey | null
+  agent: AgentType | null
+  branch: string | null
+  worktreeLabel: string | null
+  reply: string | null
+  children: readonly SidebarChatChild[]
 }>
 
 export type SidebarProject = Readonly<{
@@ -39,22 +52,25 @@ export type SidebarProject = Readonly<{
   repo: Repo
 }>
 
-export type SidebarCollapsedProjectState = Extract<
-  ThreadInboxState,
-  { kind: 'attention' } | { kind: 'running' }
->
-
 export type SidebarProjectGroup = Readonly<{
   key: SidebarProjectKey
   id: string
   repo: Repo
   rows: readonly SidebarChatRow[]
-  collapsedState: SidebarCollapsedProjectState | null
+  running: boolean
 }>
 
 export type SidebarProjectGroups = Readonly<{
   projects: readonly SidebarProjectGroup[]
   unassigned: readonly SidebarChatRow[]
+}>
+
+export type SidebarChatChildSource = Readonly<{
+  key: string
+  title: string
+  status: AgentListStatus | null
+  unread: boolean
+  agent: AgentType | null
 }>
 
 export type SidebarChatRowSource = Readonly<{
@@ -65,6 +81,11 @@ export type SidebarChatRowSource = Readonly<{
   unread: boolean
   lastActivityAt: number
   project: SidebarProjectKey | null
+  agent: AgentType | null
+  branch: string | null
+  worktreeLabel: string | null
+  reply: string | null
+  children: readonly SidebarChatChildSource[]
 }>
 
 export const UNASSIGNED_PROJECT_ID = 'unassigned'
@@ -81,8 +102,11 @@ export function sidebarChatRowKey(hostKey: string, address: StructuredThreadAddr
   return JSON.stringify([hostKey, address.workspaceId, address.sessionId])
 }
 
-function inboxStateOf(source: SidebarChatRowSource): ThreadInboxState {
-  switch (source.status) {
+export function threadInboxState(
+  status: AgentListStatus | null,
+  unread: boolean
+): ThreadInboxState {
+  switch (status) {
     case 'blocked':
     case 'permission':
       return { kind: 'attention', reason: 'approval' }
@@ -98,8 +122,23 @@ function inboxStateOf(source: SidebarChatRowSource): ThreadInboxState {
     case 'unconfirmed':
     case 'unverifiable':
     case null:
-      return source.unread ? { kind: 'unread' } : { kind: 'idle' }
+      return unread ? { kind: 'unread' } : { kind: 'idle' }
   }
+}
+
+function rowStateOf(
+  source: SidebarChatRowSource,
+  children: readonly SidebarChatChild[],
+  open: boolean
+): ThreadInboxState {
+  const state = threadInboxState(source.status, source.unread)
+  if (state.kind === 'unread' && open) {
+    return { kind: 'idle' }
+  }
+  if (state.kind === 'idle' && children.some((child) => child.state.kind === 'running')) {
+    return { kind: 'running' }
+  }
+  return state
 }
 
 export function buildSidebarChatRows(
@@ -114,14 +153,24 @@ export function buildSidebarChatRows(
       continue
     }
     seen.add(key)
-    const state = inboxStateOf(source)
+    const children = source.children.map((child): SidebarChatChild => ({
+      key: child.key,
+      title: child.title,
+      state: threadInboxState(child.status, child.unread),
+      agent: child.agent
+    }))
     rows.push({
       key,
       address: source.address,
       title: source.title,
-      state: state.kind === 'unread' && key === openRowKey ? { kind: 'idle' } : state,
+      state: rowStateOf(source, children, key === openRowKey),
       lastActivityAt: source.lastActivityAt,
-      project: source.project
+      project: source.project,
+      agent: source.agent,
+      branch: source.branch,
+      worktreeLabel: source.worktreeLabel,
+      reply: source.reply,
+      children
     })
   }
   return rows
@@ -134,7 +183,7 @@ const INBOX_RANK: Record<ThreadInboxState['kind'], number> = {
   idle: 3
 }
 
-function compareByActivity(a: SidebarChatRow, b: SidebarChatRow): number {
+export function compareByActivity(a: SidebarChatRow, b: SidebarChatRow): number {
   if (a.lastActivityAt !== b.lastActivityAt) {
     return b.lastActivityAt - a.lastActivityAt
   }
@@ -147,23 +196,27 @@ export function orderInboxRows(rows: readonly SidebarChatRow[]): readonly Sideba
   )
 }
 
-function collapsedStateOf(rows: readonly SidebarChatRow[]): SidebarCollapsedProjectState | null {
-  let running: SidebarCollapsedProjectState | null = null
-  for (const row of rows) {
-    if (row.state.kind === 'attention') {
-      return row.state
-    }
-    if (row.state.kind === 'running') {
-      running = row.state
-    }
+const NO_PINNED: ReadonlySet<string> = new Set()
+
+export function pinnedFirst<T extends Readonly<{ key: string }>>(
+  rows: readonly T[],
+  pinned: ReadonlySet<string>
+): readonly T[] {
+  if (pinned.size === 0) {
+    return rows
   }
-  return running
+  return [
+    ...rows.filter((row) => pinned.has(row.key)),
+    ...rows.filter((row) => !pinned.has(row.key))
+  ]
 }
 
 export function groupRowsByProject(input: {
   rows: readonly SidebarChatRow[]
   projects: readonly SidebarProject[]
+  pinned?: ReadonlySet<string>
 }): SidebarProjectGroups {
+  const pinned = input.pinned ?? NO_PINNED
   const rowsByProject = new Map<string, SidebarChatRow[]>()
   for (const project of input.projects) {
     rowsByProject.set(sidebarProjectId(project.key), [])
@@ -185,16 +238,16 @@ export function groupRowsByProject(input: {
       continue
     }
     rowsByProject.delete(id)
-    const rows = bucket.sort(compareByActivity)
+    const rows = pinnedFirst(bucket.sort(compareByActivity), pinned)
     projects.push({
       key: project.key,
       id,
       repo: project.repo,
       rows,
-      collapsedState: collapsedStateOf(rows)
+      running: rows.some((row) => row.state.kind === 'running')
     })
   }
-  return { projects, unassigned: unassigned.sort(compareByActivity) }
+  return { projects, unassigned: pinnedFirst(unassigned.sort(compareByActivity), pinned) }
 }
 
 export type SidebarProjectPage = Readonly<{

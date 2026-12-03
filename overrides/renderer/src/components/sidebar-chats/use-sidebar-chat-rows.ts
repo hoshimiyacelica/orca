@@ -23,10 +23,15 @@ import {
 import { getRepoExecutionHostId } from '@shared/execution-host/execution-host'
 import type { Repo } from '@shared/repository/repo-types'
 import { getRepoIdFromWorktreeId } from '@shared/worktree/id'
+import type { Worktree } from '@shared/worktree/types'
+import type { AgentType } from '@shared/agent-status/contracts/agent-status-types'
+import { translate } from '@/i18n/i18n'
+import { branchName } from '@/lib/source-control/branches/branch-name'
 import {
   buildSidebarChatRows,
   sidebarChatRowKey,
   sidebarProjectId,
+  type SidebarChatChildSource,
   type SidebarChatRow,
   type SidebarChatRowSource,
   type SidebarProject
@@ -79,15 +84,70 @@ function resolveRepo(
   )
 }
 
+function knownAgent(agent: AgentType | null | undefined): AgentType | null {
+  return agent && agent !== 'unknown' ? agent : null
+}
+
+function worktreeOf(
+  tab: StructuredTab,
+  thread: AgentPaneThread | undefined,
+  worktreesByRepo: AppState['worktreesByRepo']
+): Worktree | null {
+  return (
+    thread?.worktree ??
+    worktreesByRepo[getRepoIdFromWorktreeId(tab.worktreeId)]?.find(
+      (worktree) => worktree.id === tab.worktreeId
+    ) ??
+    null
+  )
+}
+
+function worktreeLabelOf(worktree: Worktree | null, repo: Repo | null): string | null {
+  if (!worktree) {
+    return null
+  }
+  return worktree.isMainWorktree && repo
+    ? translate('overrides.sidebarChats.mainWorktree', '{{project}} (main)', {
+        project: repo.displayName
+      })
+    : worktree.displayName
+}
+
+function childSourcesOf(
+  children: readonly AgentPaneThread[],
+  tabsByPaneKey: ReadonlyMap<string, StructuredTab>,
+  names: StructuredChatTabNames
+): readonly SidebarChatChildSource[] {
+  return children.map((child) => {
+    const tab = tabsByPaneKey.get(child.paneKey)
+    return {
+      key: child.paneKey,
+      title: tab ? projectedStructuredChatTabName(tab, names) : child.paneTitle,
+      status: activityThreadStatusId(child),
+      unread: child.unread,
+      agent: knownAgent(child.agentType)
+    }
+  })
+}
+
 function toRowSources(input: {
   tabs: readonly StructuredTab[]
   threads: readonly AgentPaneThread[]
   names: StructuredChatTabNames
   repos: readonly Repo[]
+  worktreesByRepo: AppState['worktreesByRepo']
   state: AppState
 }): SidebarChatRowSource[] {
   const threadsByPaneKey = new Map(input.threads.map((thread) => [thread.paneKey, thread]))
   const childPaneKeys = classifyChildAgents(input.threads).parentPaneKeyByChild
+  const childrenByParent = new Map<string, AgentPaneThread[]>()
+  for (const thread of input.threads) {
+    const parentPaneKey = childPaneKeys.get(thread.paneKey)
+    if (parentPaneKey) {
+      childrenByParent.set(parentPaneKey, [...(childrenByParent.get(parentPaneKey) ?? []), thread])
+    }
+  }
+  const tabsByPaneKey = new Map(input.tabs.map((tab) => [structuredTabPaneKey(tab), tab]))
   const reposById = new Map<string, Repo[]>()
   for (const repo of input.repos) {
     reposById.set(repo.id, [...(reposById.get(repo.id) ?? []), repo])
@@ -101,6 +161,7 @@ function toRowSources(input: {
     const thread = threadsByPaneKey.get(paneKey)
     const owner = input.names.get(tab)?.owner ?? structuredAgentSessionOwnerForTab(input.state, tab)
     const repo = resolveRepo(tab, owner, thread?.repo, reposById)
+    const worktree = worktreeOf(tab, thread, input.worktreesByRepo)
     if (repo?.hiddenAt !== undefined) {
       continue
     }
@@ -116,7 +177,12 @@ function toRowSources(input: {
       status: thread ? activityThreadStatusId(thread) : null,
       unread: thread?.unread ?? false,
       lastActivityAt: thread?.latestTimestamp ?? tab.createdAt,
-      project: repo ? projectOf(repo).key : null
+      project: repo ? projectOf(repo).key : null,
+      agent: knownAgent(thread?.agentType ?? tab.agentSessionAgent),
+      branch: worktree?.branch ? branchName(worktree.branch) : null,
+      worktreeLabel: worktreeLabelOf(worktree, repo),
+      reply: thread?.responsePreview ? thread.responsePreview : null,
+      children: childSourcesOf(childrenByParent.get(paneKey) ?? [], tabsByPaneKey, input.names)
     })
   }
   return sources
@@ -130,12 +196,21 @@ export type SidebarChatListModel = Readonly<{
 export function useSidebarChatRows(): SidebarChatListModel {
   const tabs = useAppStore((s) => getStructuredAgentSessionTabs(s.unifiedTabsByWorktree))
   const repos = useAppStore((s) => s.repos)
+  const worktreesByRepo = useAppStore((s) => s.worktreesByRepo)
   const openChat = useAppStore(selectOpenChat)
   const names = useStructuredChatTabNames()
   const { allThreads } = useAllAgentPaneThreads()
   const sources = React.useMemo(
-    () => toRowSources({ tabs, threads: allThreads, names, repos, state: useAppStore.getState() }),
-    [tabs, allThreads, names, repos]
+    () =>
+      toRowSources({
+        tabs,
+        threads: allThreads,
+        names,
+        repos,
+        worktreesByRepo,
+        state: useAppStore.getState()
+      }),
+    [tabs, allThreads, names, repos, worktreesByRepo]
   )
   const openSource = openChat
     ? sources.find(
