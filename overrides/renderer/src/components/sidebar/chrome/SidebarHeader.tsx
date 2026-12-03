@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
+import { PROJECTS_SECTION_GROUP_KEY } from '@shared/sidebar-list/sections/group-keys'
 import { ProjectsCollapseAllButton } from '@/components/sidebar/worktree-list/controls/ProjectsCollapseAllButton'
 import { useProjectsCollapseShortcut } from '@/components/sidebar/worktree-list/controls/use-projects-collapse-shortcut'
 import { sidebarProjectId } from '@/components/sidebar-chats/sidebar-chat-rows'
@@ -16,14 +17,23 @@ import {
 import { useSidebarProjects } from '@/components/sidebar-chats/use-sidebar-chat-rows'
 import '@/i18n/ja-overrides-catalog'
 
-function useKeepChatListMounted(): void {
+function useKeepChatListShown(): void {
   const sidebarBody = useAppStore((s) => s.sidebarBody ?? 'workspaces')
   const setSidebarBody = useAppStore((s) => s.setSidebarBody)
+  const projectsSectionFolded = useAppStore((s) =>
+    s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
+  )
+  const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
   React.useEffect(() => {
     if (sidebarBody === 'agents') {
       setSidebarBody('workspaces')
     }
   }, [sidebarBody, setSidebarBody])
+  React.useEffect(() => {
+    if (projectsSectionFolded) {
+      toggleCollapsedGroup(PROJECTS_SECTION_GROUP_KEY)
+    }
+  }, [projectsSectionFolded, toggleCollapsedGroup])
 }
 
 function ProjectsCollapseAll(): React.JSX.Element | null {
@@ -44,7 +54,7 @@ function ProjectsCollapseAll(): React.JSX.Element | null {
 const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
   const t = useTranslate()
   useTranslation()
-  useKeepChatListMounted()
+  useKeepChatListShown()
   const [view, setView] = useSidebarChatView()
   const inbox = view === 'inbox'
   const title = inbox
