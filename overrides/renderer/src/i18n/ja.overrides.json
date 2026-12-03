@@ -39,5 +39,22 @@
   "overrides.projectIcon.place": "場所",
   "overrides.projectIcon.chat": "チャット",
   "overrides.projectIcon.calendar": "カレンダー",
-  "overrides.projectIcon.speed": "スピード"
+  "overrides.projectIcon.speed": "スピード",
+  "overrides.projectEdit.menuItem": "プロジェクトを編集…",
+  "overrides.projectEdit.title": "プロジェクトを編集",
+  "overrides.projectEdit.chooseIcon": "アイコンを選択",
+  "overrides.projectEdit.projectName": "プロジェクト名",
+  "overrides.projectEdit.saveFailed": "プロジェクトを保存できませんでした。",
+  "overrides.projectEdit.iconType": "プロジェクトアイコンの種類",
+  "overrides.projectEdit.searchIcons": "アイコンを検索",
+  "overrides.projectEdit.noIconsMatch": "「{{query}}」に一致するアイコンはありません。",
+  "overrides.projectEdit.noEmojiMatch": "一致する絵文字はありません。任意の絵文字を貼り付けて使えます。",
+  "overrides.projectEdit.color.default": "既定の色",
+  "overrides.projectEdit.color.red": "赤",
+  "overrides.projectEdit.color.orange": "オレンジ",
+  "overrides.projectEdit.color.yellow": "黄",
+  "overrides.projectEdit.color.green": "緑",
+  "overrides.projectEdit.color.teal": "ティール",
+  "overrides.projectEdit.color.purple": "紫",
+  "overrides.projectEdit.color.pink": "ピンク"
 }
