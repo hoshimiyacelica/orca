@@ -10,6 +10,7 @@ import { showWorkspaceListThen } from '@/components/app-rail/app-rail-navigation
 import { toggleAgentDashboardFromShortcut } from '@/hooks/app-commands/agent-dashboard-command'
 import { openNewWorkspaceFromShortcut } from '@/hooks/app-commands/new-workspace-command'
 import { canNavigateWorktreeHistory } from '@/app-shell/chrome/titlebar-worktree-history-controls'
+import { hideStatusBarByDefault } from '@/components/status-bar/status-bar-hidden-by-default'
 
 export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void {
   unsubs.push(
@@ -118,4 +119,6 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
       store.setStatusBarVisible(!store.statusBarVisible)
     })
   )
+
+  unsubs.push(hideStatusBarByDefault())
 }

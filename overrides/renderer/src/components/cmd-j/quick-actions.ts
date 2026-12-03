@@ -5,6 +5,7 @@ import {
   Files,
   LayoutGrid,
   List,
+  PanelBottom,
   Puzzle,
   Settings,
   Smartphone
@@ -20,6 +21,7 @@ import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
+import '@/i18n/ja-overrides-catalog'
 
 export * from '@upstream/components/cmd-j/quick-actions'
 
@@ -136,7 +138,26 @@ function toQuickAction(page: ShellPage): CmdJQuickAction {
   }
 }
 
+function toggleStatusBarAction(): CmdJQuickAction {
+  const title = translate('overrides.statusBar.toggle', 'Toggle status bar')
+  return {
+    id: 'toggle-status-bar',
+    kind: 'action',
+    title,
+    description: '',
+    icon: PanelBottom,
+    verbKeywords: [title, 'toggle status bar', 'status bar', 'statusbar'],
+    isAvailable: () => ({ available: true }),
+    run: async () => {
+      const state = useAppStore.getState()
+      state.setStatusBarVisible(!state.statusBarVisible)
+      return { status: 'ok' }
+    }
+  }
+}
+
 export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] => [
   ...getUpstreamCmdJQuickActions(),
-  ...SHELL_PAGES.map(toQuickAction)
+  ...SHELL_PAGES.map(toQuickAction),
+  toggleStatusBarAction()
 ])
