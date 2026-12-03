@@ -23,7 +23,13 @@ import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
 import '@/i18n/ja-overrides-catalog'
 
-export * from '@upstream/components/cmd-j/quick-actions'
+export {
+  CREATE_WORKSPACE_QUICK_ACTION_ID,
+  runBrowserWorkspaceAction,
+  runWorkspaceAction,
+  type CmdJQuickActionRunResult
+} from '@upstream/components/cmd-j/quick-actions'
+export type { CmdJQuickAction }
 
 type ShellPageId = Exclude<AppState['activeView'], 'terminal'>
 
