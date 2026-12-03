@@ -5,27 +5,10 @@ import {
   USAGE_METER_TICK_MS,
   type UsageMeterWindowKind
 } from '@/components/usage-meter/usage-meter-model'
+import { usePersistedState } from '@/lib/local-preference'
 
 const ORDER_STORAGE_KEY = 'orca.overrides.usageMeter.order'
 const CHIP_WINDOW_STORAGE_KEY = 'orca.overrides.usageMeter.chipWindow'
-
-function readStored<T>(key: string, parse: (raw: unknown) => T | null, fallback: T): T {
-  try {
-    const raw = window.localStorage.getItem(key)
-    return raw === null ? fallback : (parse(JSON.parse(raw)) ?? fallback)
-  } catch {
-    return fallback
-  }
-}
-
-function writeStored(key: string, value: unknown): boolean {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value))
-    return true
-  } catch {
-    return false
-  }
-}
 
 function parseOrder(raw: unknown): readonly string[] | null {
   return Array.isArray(raw) && raw.every((item) => typeof item === 'string') ? raw : null
@@ -33,22 +16,6 @@ function parseOrder(raw: unknown): readonly string[] | null {
 
 function parseWindowKind(raw: unknown): 'session' | 'week' | null {
   return raw === 'session' || raw === 'week' ? raw : null
-}
-
-function usePersistedState<T>(
-  key: string,
-  parse: (raw: unknown) => T | null,
-  fallback: T
-): readonly [T, (next: T) => void] {
-  const [value, setValue] = React.useState(() => readStored(key, parse, fallback))
-  const update = React.useCallback(
-    (next: T) => {
-      setValue(next)
-      writeStored(key, next)
-    },
-    [key]
-  )
-  return [value, update]
 }
 
 const EMPTY_ORDER: readonly string[] = []
