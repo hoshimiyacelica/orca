@@ -199,7 +199,7 @@ export function useSidebarChatRows(): SidebarChatListModel {
   const worktreesByRepo = useAppStore((s) => s.worktreesByRepo)
   const openChat = useAppStore(selectOpenChat)
   const names = useStructuredChatTabNames()
-  const { allThreads } = useAllAgentPaneThreads()
+  const { allThreads } = useAllAgentPaneThreads({ inbox: true })
   const sources = React.useMemo(
     () =>
       toRowSources({

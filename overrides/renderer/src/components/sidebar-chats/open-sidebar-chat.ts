@@ -31,6 +31,7 @@ export function openSidebarChat(address: StructuredThreadAddress): boolean {
   return activateStructuredAgentSessionTab({
     worktreeId: address.workspaceId,
     tabId: tab.id,
-    target
+    target,
+    flashPane: true
   })
 }
