@@ -12,6 +12,7 @@ import {
   getWorktreeExecutionHostId,
   type ExecutionHostId
 } from '@shared/execution-host/execution-host'
+import { getRepoIdFromWorktreeId } from '@shared/worktree/id'
 import { createNonSecureContextUuid } from '@shared/identifiers/non-secure-context-uuid'
 import type { Repo } from '@shared/repository/repo-types'
 import type { Worktree } from '@shared/worktree/types'
@@ -38,6 +39,33 @@ export async function openProjectNewChat(repo: Repo): Promise<void> {
     openHeaderCreateComposer(repo, { pinHost: true })
     return
   }
+  await openNewChatInWorktree(worktree, hostId)
+}
+
+export async function openNewChat(): Promise<void> {
+  const state = useAppStore.getState()
+  const activeId = state.activeWorktreeId
+  const repo =
+    state.repos.find(
+      (candidate) => candidate.id === (activeId ? getRepoIdFromWorktreeId(activeId) : '')
+    ) ?? state.repos.find((candidate) => candidate.hiddenAt === undefined)
+  if (!repo) {
+    return
+  }
+  const hostId = getRepoExecutionHostId(repo)
+  const active = activeId
+    ? (state.worktreesByRepo[repo.id] ?? []).find(
+        (worktree) => worktree.id === activeId && !worktree.isArchived
+      )
+    : undefined
+  if (active) {
+    await openNewChatInWorktree(active, hostId)
+    return
+  }
+  await openProjectNewChat(repo)
+}
+
+async function openNewChatInWorktree(worktree: Worktree, hostId: ExecutionHostId): Promise<void> {
   const activated = activateAndRevealWorkspace(worktree.id, {
     executionHostId: hostId,
     revealInSidebar: false,
