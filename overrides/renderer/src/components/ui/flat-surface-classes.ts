@@ -5,7 +5,7 @@ export const FIELD_SURFACE_CLASS =
   'bg-secondary text-foreground shadow-none placeholder:text-muted-foreground'
 
 export const DIALOG_SURFACE_CLASS =
-  'bg-popover text-popover-foreground shadow-none backdrop-blur-none'
+  'bg-dialog-surface text-popover-foreground shadow-none backdrop-blur-none'
 
 export const FOCUS_RING_CLASS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
