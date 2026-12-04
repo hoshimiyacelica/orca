@@ -12,7 +12,7 @@ export const FOCUS_RING_CLASS = 'outline-none focus-visible:ring-2 focus-visible
 export const INVALID_CLASS = 'aria-invalid:ring-2 aria-invalid:ring-destructive/60'
 
 export const ROW_HIGHLIGHT_CLASS =
-  'focus:bg-surface-hover focus:text-accent-foreground focus-visible:bg-menu-selected data-[highlighted]:bg-surface-hover data-[highlighted]:text-accent-foreground data-[highlighted]:focus-visible:bg-menu-selected'
+  'focus:bg-surface-hover focus:text-accent-foreground hover:bg-surface-hover focus-visible:bg-menu-selected hover:focus-visible:bg-surface-hover'
 
 export const OVERLAY_CLASS = 'bg-black/40 backdrop-blur-none'
 
