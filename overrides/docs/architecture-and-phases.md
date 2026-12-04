@@ -2,7 +2,7 @@
 
 対象リポジトリ: `C:\devs\github.com\hoshimiyacelica\orca`（基準は [upstream-base.txt](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/upstream-base.txt) に記録した上流 `main` のコミット）
 
-本書は、個人用カスタマイズ層 `overrides/` の構築・リポジトリ構成・上流追従基盤（Phase 0）から、UI トークン・部品差し替え・静かな外殻・使用量メーター・セッション履歴 1 行化（Phase 1）、1 行ヘッダ・受信箱＋完了バー・下書き＋単色アイコン付きモデル選択・末尾キュー・統合右ペイン（Phase 2）、およびプロバイダ連携拡張・二層 i18n・補助プロセス軽量化トラック（Phase 3 以降）までの実装契約と上流コード対応を定義する。実機で未検証の挙動および実測待ち項目は [§5 未確認事項と実機検証項目](#5-未確認事項と実機検証項目) に分離する。
+本書は、個人用カスタマイズ層 `overrides/` の構築・リポジトリ構成・上流追従基盤（Phase 0）から、Zeron の配色トークン・部品差し替え・静かな外殻・使用量メーター・セッション履歴 1 行化（Phase 1）、1 行ヘッダ・アクティビティ表示と整理した表示・サイドバーの幅・コマンドパレット・ピルの入力欄と単色アイコン付きモデル選択・会話の見た目・末尾キュー・統合右ペイン（Phase 2）、およびプロバイダ連携拡張・二層 i18n・補助プロセス軽量化トラック（Phase 3 以降）までの実装契約と上流コード対応を定義する。実機で未検証の挙動および実測待ち項目は [§5 未確認事項と実機検証項目](#5-未確認事項と実機検証項目) に分離する。
 
 ---
 
@@ -41,15 +41,15 @@ git -C orca remote add origin https://github.com/hoshimiyacelica/orca.git
 
 #### 上流ビルド環境の確定事実
 
-| 項目                 | 内容                                                                                                                       | 出典                                                                                                                                                                                                                                                                                                                        |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ツールチェーン       | Vite 8.3.6 / electron-vite ^6 / TypeScript ^7.0.2 / Tailwind ^4.3.5                                                        | [package.json#L326](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L326)、[#L399](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L399)、[#L395](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L395)、[#L390](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L390)  |
-| renderer alias       | `@renderer` と `@` の双方が `src/renderer/src` を指す                                                                      | [electron.vite.config.ts#L267-L277](file:///C:/devs/github.com/hoshimiyacelica/orca/electron.vite.config.ts#L267-L277)                                                                                                                                                                                                      |
-| renderer plugins     | `react`、`tailwindcss`、KaTeX の woff2 限定、ロケール JSON の圧縮、pdfjs、cache retention の 6 点                          | [electron.vite.config.ts#L278-L285](file:///C:/devs/github.com/hoshimiyacelica/orca/electron.vite.config.ts#L278-L285)                                                                                                                                                                                                      |
-| plugin 実行順序      | Vite 8 は alias plugin を `prePlugins` より前に配置し、bundled 環境では rolldown の native `viteAliasPlugin` に差し替わる  | [node.js#L34061-L34088](file:///C:/devs/github.com/hoshimiyacelica/orca/node_modules/vite/dist/node/chunks/node.js#L34061-L34088)                                                                                                                                                                                           |
-| renderer root と dev | 既定 root は `./src/renderer`、dev では `experimental.bundledDev: true` が有効                                             | [lib-DoUt4oMD.js#L573](file:///C:/devs/github.com/hoshimiyacelica/orca/node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js#L573)、[renderer-bundled-dev.ts#L4-L20](file:///C:/devs/github.com/hoshimiyacelica/orca/config/build-plugins/renderer-bundled-dev.ts#L4-L20)                                                  |
-| 並列ビルド・配布経路 | `config/electron-vite-target.config.cts` が `electronViteConfig` を共有し、release の web は `out/renderer` から射影される | [electron-vite-target.config.cts#L1-L15](file:///C:/devs/github.com/hoshimiyacelica/orca/config/electron-vite-target.config.cts#L1-L15)、[project-renderer-web-client.mjs#L15-L19](file:///C:/devs/github.com/hoshimiyacelica/orca/config/scripts/development/web-client/project-renderer-web-client.mjs#L15-L19)           |
-| CSS と tsconfig      | `main.tsx` 等は相対パスで `assets/main.css` を読み込み、renderer の型検査は `config/tsconfig.tc.web.json` が担当する       | [main.tsx#L4](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/main.tsx#L4)、[tsconfig.web.json#L17-L20](file:///C:/devs/github.com/hoshimiyacelica/orca/config/tsconfig.web.json#L17-L20)、[tsconfig.tc.web.json#L1-L2](file:///C:/devs/github.com/hoshimiyacelica/orca/config/tsconfig.tc.web.json#L1-L2) |
+| 項目                 | 内容                                                                                                                                          | 出典                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ツールチェーン       | Vite 8.3.6 / electron-vite ^6 / TypeScript ^7.0.2 / Tailwind ^4.3.5                                                                           | [package.json#L403](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L403)、[#L330](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L330)、[#L399](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L399)、[#L394](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L394)  |
+| renderer alias       | `@renderer` と `@` の双方が `src/renderer/src` を指す                                                                                         | [electron.vite.config.ts#L259-L269](file:///C:/devs/github.com/hoshimiyacelica/orca/electron.vite.config.ts#L259-L269)                                                                                                                                                                                                      |
+| renderer plugins     | `LAYOUT_OWNER_FOLD_PLUGINS` の展開に続けて、`react`、`tailwindcss`、KaTeX の woff2 限定、ロケール JSON の圧縮、pdfjs、cache retention の 6 点 | [electron.vite.config.ts#L270-L278](file:///C:/devs/github.com/hoshimiyacelica/orca/electron.vite.config.ts#L270-L278)                                                                                                                                                                                                      |
+| plugin 実行順序      | Vite 8 は alias plugin を `prePlugins` より前に配置し、bundled 環境では rolldown の native `viteAliasPlugin` に差し替わる                     | [node.js#L34061-L34088](file:///C:/devs/github.com/hoshimiyacelica/orca/node_modules/vite/dist/node/chunks/node.js#L34061-L34088)                                                                                                                                                                                           |
+| renderer root と dev | 既定 root は `./src/renderer`、dev では `experimental.bundledDev: true` が有効                                                                | [lib-DoUt4oMD.js#L573](file:///C:/devs/github.com/hoshimiyacelica/orca/node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js#L573)、[renderer-bundled-dev.ts#L4-L20](file:///C:/devs/github.com/hoshimiyacelica/orca/config/build-plugins/renderer-bundled-dev.ts#L4-L20)                                                  |
+| 並列ビルド・配布経路 | `config/electron-vite-target.config.cts` が `electronViteConfig` を共有し、release の web は `out/renderer` から射影される                    | [electron-vite-target.config.cts#L1-L15](file:///C:/devs/github.com/hoshimiyacelica/orca/config/electron-vite-target.config.cts#L1-L15)、[project-renderer-web-client.mjs#L15-L19](file:///C:/devs/github.com/hoshimiyacelica/orca/config/scripts/development/web-client/project-renderer-web-client.mjs#L15-L19)           |
+| CSS と tsconfig      | `main.tsx` 等は相対パスで `assets/main.css` を読み込み、renderer の型検査は `config/tsconfig.tc.web.json` が担当する                          | [main.tsx#L4](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/main.tsx#L4)、[tsconfig.web.json#L17-L20](file:///C:/devs/github.com/hoshimiyacelica/orca/config/tsconfig.web.json#L17-L20)、[tsconfig.tc.web.json#L1-L2](file:///C:/devs/github.com/hoshimiyacelica/orca/config/tsconfig.tc.web.json#L1-L2) |
 
 #### モジュール解決規則と禁止事項
 
@@ -110,6 +110,8 @@ electron-vite は設定ファイルを `electron.vite.config.js`、`.ts`、`.mjs
 | `overrides/tsconfig.node.json`    | `./build/**/*.ts`, `./main/**/*`, `./shared/**/*`, `./contracts/main/**/*`, `./contracts/shared/**/*` | `@main`・`@shared`（overrides 側が先頭）、`@upstream-main`・`@upstream-shared`       |
 | `overrides/tsconfig.preload.json` | `./preload/**/*`, `./contracts/preload/**/*`                                                          | `@preload`・`@shared`（overrides 側が先頭）、`@upstream-preload`・`@upstream-shared` |
 
+`overrides/tsconfig.json` は、上の 3 つのプロジェクトを `references` で並べるだけの設定で、`files` は空である。
+
 #### エクスポート契約検査（`overrides/scripts/check-overrides.mjs`）
 
 上流ファイルが相対パスで対象モジュールを import している場合、TypeScript 単体では上流の型だけを見てしまう。そのため、[generate-override-contracts.mjs](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/scripts/generate-override-contracts.mjs) が、renderer・main・preload・shared の各領域で、上流に同名ファイルが存在する `.ts` / `.tsx` override ごとに `overrides/contracts/<領域>/` 配下へ契約ファイルを生成する。契約ファイルは、override の値のエクスポートが上流の値のエクスポートをすべて含み、型が互換であることを表す。上流の文字列・数値・真偽値の定数はリテラル型なので、値の違いで失敗しないように上流側を `string`・`number`・`boolean` へ広げて比較する。型だけのエクスポート（`type`・`interface`）は契約に含まれない。
@@ -149,6 +151,8 @@ node overrides/scripts/sync-upstream.mjs [--commit <SHA>] [--accept-drift] [--sk
 
 #### `overrides/` ディレクトリ全体構成
 
+次の構成は Phase 2 までを終えたときの配置である。現在ないファイルには `# 新規` を付ける。現在あって Phase 2 で削除するファイル（`assets/sidebar-mock.css`、`sidebar-chats/SidebarActivityRow.tsx`）は含めない。
+
 ```text
 overrides/
   build/
@@ -159,12 +163,10 @@ overrides/
     README.md
     ui-spec.md
     architecture-and-phases.md
-  i18n/
-    ja.overrides.json
   renderer/
     src/
       app-shell/
-        AppWorkspaceShell.tsx
+        AppWorkspaceShell.tsx  # 新規
       assets/
         charcoal-tokens.css
         main.css
@@ -172,13 +174,27 @@ overrides/
         cmd-j/
           quick-actions.ts
         icons/
-          ModelProviderIcon.tsx
-        native-chat/
+          ModelProviderIcon.tsx  # 新規
+        native-chat/  # 配下はすべて新規
           NativeChatMessageList.tsx
           NativeChatStructuredSession.tsx
+          appearance/
+            native-chat-appearance-style.ts
           composer/
+            controls/
+              NativeChatComposerAccountChip.tsx
+              NativeChatComposerActions.tsx
+              NativeChatComposerDetails.tsx
+              native-chat-composer-placeholder.ts
             editor/
+              NativeChatComposerField.tsx
               use-native-chat-composer-keydown.ts
+          conversation/
+            turns/
+              NativeChatWorkingStatus.tsx
+          messages/
+            rows/
+              NativeChatUserBubble.tsx
           pane/
             routing/
               StructuredAgentSessionPaneOverlayLayer.tsx
@@ -193,9 +209,25 @@ overrides/
             NativeChatSubagentTranscripts.tsx
             use-structured-native-chat-subagents.tsx
           tools/
+            diffs/
+              NativeChatTurnDiffRollup.tsx
+            runs/
+              NativeChatToolRun.tsx
+              native-chat-tool-run-label.ts
             tasks/
               NativeChatStructuredSessionStatus.tsx
-        right-sidebar/
+        project-edit/
+          EditProjectDialog.tsx
+          ProjectAppearancePicker.tsx
+          project-edit-draft.ts
+          project-edit-request.ts
+          project-emoji-options.ts
+          radio-grid-keyboard.ts
+        project-menu/
+          project-menu-items.tsx
+        repo/
+          repo-icon.tsx
+        right-sidebar/  # 配下はすべて新規
           RightSidebar.tsx
           ai-vault/
             panel/
@@ -209,18 +241,61 @@ overrides/
             listing/
               open-uncommitted-entry.ts
         sidebar/
+          SidebarBotsSplit.tsx
+          SidebarModalHost.tsx
           chrome/
+            SidebarHeader.tsx
             SidebarNav.tsx
             SidebarToolbar.tsx
-        tab-group/
+          setup-script-prompts/
+            SetupScriptPromptCard.tsx
+          workspace-card/
+            template/
+              WorktreeCardsIntroNotice.tsx
+          worktree-list/
+            listing/
+              WorktreeList.tsx
+            rows/
+              RepoHeaderProjectActionsMenuContent.tsx
+        sidebar-chats/
+          ProjectGlyph.tsx
+          SidebarActivitySection.tsx
+          SidebarChatHoverCard.tsx
+          SidebarChatList.tsx
+          SidebarChatRow.tsx
+          SidebarChatStatusGlyph.tsx
+          SidebarProjectRow.tsx
+          SidebarProjectsSection.tsx
+          SidebarScopeDropdown.tsx  # 新規
+          SidebarViewOptionsMenu.tsx  # 新規
+          open-project-new-chat.ts
+          open-sidebar-chat.ts
+          sidebar-chat-hover.ts
+          sidebar-chat-icons.tsx
+          sidebar-chat-marks.ts
+          sidebar-chat-projections.ts
+          sidebar-chat-row-parts.tsx
+          sidebar-chat-rows.ts
+          sidebar-chat-spinners.tsx
+          sidebar-chat-time.ts
+          sidebar-chats-view-state.ts
+          use-ctrl-held.ts
+          use-minute-clock.ts
+          use-sidebar-chat-reveal.ts
+          use-sidebar-chat-rows.ts
+          visible-chat-order.ts
+        status-bar/
+          StatusBarUsageArea.tsx
+          status-bar-hidden-by-default.ts
+        tab-group/  # 配下はすべて新規
           TabGroupPanel.tsx
           retained-pane/
             RetainedPaneHost.tsx
-        terminal/
+        terminal/  # 配下はすべて新規
           workbench/
             TerminalLegacyTerminalPanes.tsx
             TerminalTitlebarTabs.tsx
-        terminal-pane/
+        terminal-pane/  # 配下はすべて新規
           mounting/
             TerminalOverlaySlot.tsx
             TerminalPaneOverlayLayer.tsx
@@ -247,25 +322,40 @@ overrides/
           tabs.tsx
           textarea.tsx
           tooltip.tsx
+          window-drag-region-style.ts
         usage-meter/
           UsageMeterChip.tsx
           UsageMeterPanel.tsx
+          usage-meter-labels.ts
           usage-meter-model.ts
-      features/
+          use-usage-meter.ts
+        worktree-jump/  # 配下はすべて新規
+          WorktreeJumpPalette.tsx
+          command-palette-model.ts
+      features/  # 配下はすべて新規
         thread-workspace/
-          CompletedSectionBar.tsx
           ThreadRightPaneHost.tsx
           draft-model.ts
-          inbox-state.ts
       hooks/
         app-commands/
           workspace-shortcut-ipc-bridge.ts
+      i18n/
+        ja-overrides-catalog.ts
+        ja.overrides.json
+      lib/
+        local-preference.ts
   scripts/
+    capture-ui.mjs
     check-overrides.mjs
+    find-stale-css-hooks.mjs
     generate-override-contracts.mjs
     sync-upstream.mjs
+    verify-fork-build.mjs
+  .gitattributes
   .gitignore
+  tsconfig.json
   tsconfig.node.json
+  tsconfig.preload.json
   tsconfig.web.json
   upstream-base.txt
 ```
@@ -278,67 +368,120 @@ overrides/
 
 ### 2.1 CSS トークン構成
 
-Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file:///C:/devs/github.com/hoshimiyacelica/orca/components.json#L4-L10)）、[main.css#L60-L231](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/assets/main.css#L60-L231) の `@theme inline` が `--color-*` を CSS 変数へ結び付けている。JS 入口が相対パスで import する `assets/main.css`（[main.tsx#L4](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/main.tsx#L4)）だけを差し替え、組み込み Dark テーマ選択時に 3 段のチャコール面色（キャンバス `#141414`、サイドバー／右ペイン `#191919`、入力欄／選択行 `#222222`）を適用する。
+Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file:///C:/devs/github.com/hoshimiyacelica/orca/components.json#L4-L10)）、[main.css#L60-L232](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/assets/main.css#L60-L232) の `@theme inline` が `--color-*` を CSS 変数へ結び付けている。JS 入口が相対パスで import する `assets/main.css`（[main.tsx#L4](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/main.tsx#L4)）だけを差し替え、組み込み Dark テーマを選んだときに [ui-spec.md](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/docs/ui-spec.md) §1.2 と §1.3 の Zeron の値を適用する。ライトテーマ（`:root`）の上流の値は変えない。
 
-`overrides/renderer/src/assets/main.css` では上流の `src/renderer/src/assets/main.css` に続けて `charcoal-tokens.css` を読み込み、renderer root（`./src/renderer`）外のクラスを確実に生成するため `@source '../';` を指定する。
+`overrides/renderer/src/assets/main.css`（現在ある）は、上流の `src/renderer/src/assets/main.css` に続けて `charcoal-tokens.css` と `sidebar-mock.css` を読み込み、renderer root（`./src/renderer`）の外のクラスも生成するため `@source '../';` を指定している。`sidebar-mock.css` は、左サイドバーの差し替え（§3.6）が使うクラスと、`.ob` の下で定義した固定の色（`--bg: #191919` など）を持つ。Phase 2 で左サイドバーの部品を §2.1 の変数のクラスで書き直し、`sidebar-mock.css` と、その `@import` を削除する。Phase 1 では、新しく足す変数を Tailwind のクラスで使えるようにする `@theme inline` をこのファイルに加える。次は Phase 2 を終えたときの中身である。
 
 ```css
 @import '../../../../src/renderer/src/assets/main.css';
 @import './charcoal-tokens.css';
 @source '../';
+
+@theme inline {
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-pressed: var(--surface-pressed);
+  --color-surface-filled: var(--surface-filled);
+  --color-surface-selected: var(--surface-selected);
+  --color-menu-selected: var(--menu-selected);
+  --color-foreground-tertiary: var(--foreground-tertiary);
+  --color-foreground-quaternary: var(--foreground-quaternary);
+}
 ```
 
-`overrides/renderer/src/assets/charcoal-tokens.css` は `.dark` スコープで面色・境界線・チャット配色変数を上書きし、あわせて `--app-surface-divider`（パネルおよびペインの境界区切り線）・`--surface-border`（汎用浮遊面およびカード枠線）を定義し、`@media (prefers-reduced-motion: reduce)` でトランジションとアニメーションを抑止する。`--destructive`・`--status-warning`・`--status-success`・diff／git 色およびライトテーマ（`:root`）は維持する。なお、プラグインテーマは `document.documentElement.style.setProperty` によりインラインスタイルで変数を上書きするため（[document-theme.ts#L145-L155](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/appearance/document-theme.ts#L145-L155)）、利用時は組み込みの Dark テーマを選択する。
+`overrides/renderer/src/assets/charcoal-tokens.css`（現在ある）は、ファイル名を変えずに中身を Zeron の値へ書き換える。現在の中身は旧仕様のチャコール 3 段（`#141414`、`#191919`、`#222222`）であり、置き換える。値と変数の対応は次のとおりとする。「新規」の変数は上流の `main.css` にないため、`.dark` と `:root` の両方で定義する。`:root` では、ライトテーマの見た目を変えないよう上流の近い変数（`--accent`、`--muted-foreground` など）を参照させる。
+
+| ui-spec の役割                   | 値                                                       | 変数                                                                                                                |
+| -------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| ウィンドウの地                   | `#0e0e10`                                                | `--background`、`--editor-surface`、`--tab-bar`                                                                     |
+| 左サイドバーのカード             | `#19191a`                                                | `--sidebar`、`--worktree-sidebar`                                                                                   |
+| 会話ペインのカード               | `rgba(237, 237, 239, 0.035)`                             | `--chat-canvas-mix: 3.5%`（`--background` の上で同じ色になる）                                                      |
+| 浮動面                           | `#1b1b1ee0`                                              | `--popover`、`--floating-surface`。ぼかしと影は `FLOATING_SURFACE_CLASS`（§2.2）で付ける                            |
+| 浮動面の縁                       | `#ffffff0d`                                              | `--floating-border-default`、`--menu-border-default`                                                                |
+| 会話ペインのカードの縁、区切り線 | `#ffffff0a`                                              | `--border`、`--app-surface-divider`、`--menu-separator-default`                                                     |
+| ホバー                           | `#ffffff0d`                                              | `--accent`、`--sidebar-accent`、`--worktree-sidebar-accent`、新規 `--surface-hover`                                 |
+| 押下                             | `#ffffff17`                                              | 新規 `--surface-pressed`                                                                                            |
+| 塗りのある部品                   | `#ffffff14`（ホバー `#ffffff1f`、押下 `#ffffff29`）      | `--secondary`、`--chat-user-message`、新規 `--surface-filled`、`--surface-filled-hover`、`--surface-filled-pressed` |
+| 選択中                           | `#ebebeb24`                                              | 新規 `--surface-selected`                                                                                           |
+| メニューとパレットの選択中       | `#ebebeb17`                                              | 新規 `--menu-selected`                                                                                              |
+| バーのアイコンボタン             | ホバー `#ebebeb1c`、押下 `#ebebeb29`、アイコン `#949496` | 新規 `--bar-icon-hover`、`--bar-icon-pressed`、`--bar-icon`                                                         |
+| 主文字                           | `#ededef`                                                | `--foreground` と各 `*-foreground`                                                                                  |
+| 補助文字                         | `rgba(237, 237, 239, 0.6)`                               | `--muted-foreground`、`--chat-muted-foreground`                                                                     |
+| 3 段目、4 段目、木の線           | 不透明度 `0.42`、`0.28`、`0.12`                          | 新規 `--foreground-tertiary`、`--foreground-quaternary`、`--tree-line`                                              |
+| アクセント、フォーカス輪郭       | `#9277b0`、`rgb(146 119 176 / 0.6)`                      | 新規 `--brand-accent`、`--ring`、`--sidebar-ring`、`--worktree-sidebar-ring`                                        |
+| チャットの状態                   | ui-spec §1.2 の 4 色                                     | 新規 `--chat-state-approval`、`--chat-state-question`、`--chat-state-unread`、`--chat-state-failed`                 |
+| PR の状態                        | ui-spec §1.2 の 4 色                                     | 新規 `--pr-open`、`--pr-merged`、`--pr-closed`、`--pr-draft`                                                        |
+| 差分の行数                       | `#34d399`、`#f87171`                                     | 新規 `--diff-added`、`--diff-removed`                                                                               |
+| 警告、危険                       | `#facc15`、`#f87171`                                     | `--status-warning`、`--destructive`                                                                                 |
+| 入力欄（ui-spec §4.4）の面と縁   | `#08080826`、`#c7d2de17`                                 | `--chat-composer-base`（`--chat-composer-mix: 0%` と組む）、`--chat-composer-border`                                |
+
+上流の `main.css` は、`--chat-canvas` や `--chat-composer-border` などのチャットの派生値を `:root, .dark, .native-chat-appearance` で宣言し直している（[main.css#L945-L1022](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/assets/main.css#L945-L1022)）。そのため、`--chat-canvas-mix` のような元の値は `.dark` で上書きすれば会話ペインに届くが、`--chat-composer-border` のように派生値そのものを上書きする変数は `.dark .native-chat-appearance` にも書く。`@media (prefers-reduced-motion: reduce)` でトランジションとアニメーションを止める規則は残す。上流の git の装飾色（`--git-decoration-*`）は ui-spec に定めがないため変えない。プラグインテーマは `document.documentElement.style.setProperty` によりインラインスタイルで変数を上書きするため（[document-theme.ts#L145-L155](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/appearance/document-theme.ts#L145-L155)）、利用時は組み込みの Dark テーマを選ぶ。
 
 ```css
 .dark {
-  --background: #141414;
-  --foreground: #eaeaea;
-  --editor-surface: #141414;
-  --card: #191919;
-  --card-foreground: #eaeaea;
-  --popover: #191919;
-  --popover-foreground: #eaeaea;
-  --floating-surface: rgb(25 25 25 / 0.97);
-  --dialog-surface: rgb(25 25 25 / 0.98);
-  --primary: #eaeaea;
-  --primary-foreground: #141414;
-  --secondary: #222222;
-  --secondary-foreground: #eaeaea;
-  --muted: #222222;
-  --muted-foreground: #a0a0a0;
-  --accent: #222222;
-  --accent-foreground: #eaeaea;
-  --border: rgb(255 255 255 / 0.06);
-  --input: rgb(255 255 255 / 0.1);
-  --ring: #5c5c5c;
-  --surface-border: rgb(255 255 255 / 0.08);
-  --app-surface-divider: rgb(255 255 255 / 0.06);
-  --sidebar: #191919;
-  --sidebar-foreground: #eaeaea;
-  --sidebar-primary: #eaeaea;
-  --sidebar-primary-foreground: #141414;
-  --sidebar-accent: #222222;
-  --sidebar-accent-foreground: #eaeaea;
-  --sidebar-border: var(--app-surface-divider);
-  --sidebar-ring: #5c5c5c;
-  --worktree-sidebar: #191919;
-  --worktree-sidebar-foreground: #eaeaea;
-  --worktree-sidebar-accent: #222222;
-  --worktree-sidebar-accent-foreground: #eaeaea;
-  --worktree-sidebar-border: var(--app-surface-divider);
-  --worktree-sidebar-ring: #5c5c5c;
-  --chat-canvas-mix: 0%;
-  --chat-user-message: #191919;
+  --background: #0e0e10;
+  --editor-surface: #0e0e10;
+  --tab-bar: #0e0e10;
+  --foreground: #ededef;
+  --card-foreground: #ededef;
+  --popover: #1b1b1ee0;
+  --popover-foreground: #ededef;
+  --floating-surface: #1b1b1ee0;
+  --floating-border-default: #ffffff0d;
+  --menu-border-default: #ffffff0d;
+  --menu-separator-default: #ffffff0a;
+  --secondary: #ffffff14;
+  --secondary-foreground: #ededef;
+  --muted-foreground: rgb(237 237 239 / 0.6);
+  --accent: #ffffff0d;
+  --accent-foreground: #ededef;
+  --border: #ffffff0a;
+  --app-surface-divider: #ffffff0a;
+  --ring: rgb(146 119 176 / 0.6);
+  --sidebar: #19191a;
+  --sidebar-foreground: #ededef;
+  --sidebar-accent: #ffffff0d;
+  --sidebar-ring: rgb(146 119 176 / 0.6);
+  --worktree-sidebar: #19191a;
+  --worktree-sidebar-foreground: #ededef;
+  --worktree-sidebar-accent: #ffffff0d;
+  --worktree-sidebar-ring: rgb(146 119 176 / 0.6);
+  --surface-hover: #ffffff0d;
+  --surface-pressed: #ffffff17;
+  --surface-filled: #ffffff14;
+  --surface-filled-hover: #ffffff1f;
+  --surface-filled-pressed: #ffffff29;
+  --surface-selected: #ebebeb24;
+  --menu-selected: #ebebeb17;
+  --bar-icon: #949496;
+  --bar-icon-hover: #ebebeb1c;
+  --bar-icon-pressed: #ebebeb29;
+  --foreground-tertiary: rgb(237 237 239 / 0.42);
+  --foreground-quaternary: rgb(237 237 239 / 0.28);
+  --tree-line: rgb(237 237 239 / 0.12);
+  --brand-accent: #9277b0;
+  --chat-state-approval: #e9a64b;
+  --chat-state-question: #93a3fe;
+  --chat-state-unread: #5dc496;
+  --chat-state-failed: #f9837b;
+  --pr-open: #73c580;
+  --pr-merged: #ad98fe;
+  --pr-closed: #f9837b;
+  --pr-draft: #aaaab0;
+  --diff-added: #34d399;
+  --diff-removed: #f87171;
+  --status-warning: #facc15;
+  --destructive: #f87171;
+  --chat-canvas-mix: 3.5%;
+  --chat-user-message: #ffffff14;
+  --chat-user-border-mix: 0%;
   --chat-composer-mix: 0%;
-  --chat-composer-base: #222222;
-  --chat-muted-foreground: #949494;
-  --tab-bar: #141414;
-  --split-divider: #2a2a2a;
-  --split-divider-hover: #3a3a3a;
-  --unread: #eaeaea;
-  --ai-action-accent: #eaeaea;
-  --terminal-pane-locate: #a0a0a0;
+  --chat-composer-base: #08080826;
+  --chat-muted-foreground: rgb(237 237 239 / 0.6);
+}
+
+.dark,
+.dark .native-chat-appearance {
+  --chat-composer-border: #c7d2de17;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -355,24 +498,24 @@ Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file://
 
 ### 2.2 `components/ui` 20 ファイル差し替え計画
 
-上流の `src/renderer/src/components/ui/` 配下には非テストファイルが **53 ファイル** 存在する。このうち固定色・影・ぼかし・密度を調整する **20 ファイル** を対象とし、トークン参照のみの **33 ファイル** は CSS トークン継承のみで対応する。
+上流の `src/renderer/src/components/ui/` 配下には、テストと fixture を除いて **57 ファイル** 存在する。このうち固定色・影・ぼかし・密度を調整する **20 ファイル** と、`command.tsx` が読み込む `command-list-variants.ts` を対象とし、トークン参照のみの **36 ファイル** は CSS トークン継承のみで対応する。
 
 **部品ファイルの書き直し**
 
-対象 20 ファイルは、すべて `overrides/renderer/src/components/ui/` に書き直したファイルを置き、見た目の規則を部品のクラスに直接持たせる。CSS で部品の見た目を上書きするファイルは置かない。上流の部品は呼び出し側の `className` を `cn()`（tailwind-merge）で最後に合成するので、呼び出し側の指定は書き直した部品のクラスより優先される。
+対象 20 ファイルと `command-list-variants.ts` は、旧仕様のチャコールの値で書き直したファイルが `overrides/renderer/src/components/ui/` に現在ある。Phase 1 では、これらを ui-spec §1 の値で書き直す。見た目の規則は部品のクラスに直接持たせる。同じフォルダーの `window-drag-region-style.ts`（現在ある）は上流に同名のファイルがない補助で、`context-menu.tsx`・`dropdown-menu.tsx`・`popover.tsx`・`sheet.tsx` が `withNoDragRegion` を読み込む。CSS で部品の見た目を上書きするファイルは置かない。上流の部品は呼び出し側の `className` を `cn()`（tailwind-merge）で最後に合成するので、呼び出し側の指定は書き直した部品のクラスより優先される。
 
-共通のクラスは `overrides/renderer/src/components/ui/flat-surface-classes.ts` に定義し、各部品はこのファイルから読み込む。
+共通のクラスは `overrides/renderer/src/components/ui/flat-surface-classes.ts`（現在ある）に定義し、各部品はこのファイルから読み込む。現在の定数は旧仕様の値（影なし、ぼかしなし、`h-6` を含む高さ）を持つため、次の値に書き換える。`overrides/` のほかの部品（`sidebar-chats/` など）も、高さはこのファイルの `CONTROL_HEIGHT` だけを使い、部品ごとの高さの定数を持たない。
 
-| 定数                     | 役割                                                    |
-| ------------------------ | ------------------------------------------------------- |
-| `FLOATING_SURFACE_CLASS` | 浮遊面（`bg-popover`、1px の `border-border`、影なし）  |
-| `FIELD_SURFACE_CLASS`    | テキスト入力欄（`bg-secondary`、1px の `border-input`） |
-| `FOCUS_RING_CLASS`       | キーボードフォーカス時だけの 1px の `--ring` 輪郭       |
-| `INVALID_CLASS`          | `aria-invalid` の枠線と輪郭                             |
-| `ROW_HIGHLIGHT_CLASS`    | 行の focus・highlighted 時の `bg-accent`                |
-| `OVERLAY_CLASS`          | ダイアログとシートの背面（`bg-black/40`）               |
-| `CONTROL_HEIGHT`         | 高さ（通常 `h-7`、小 `h-6`、入力欄 `h-8`）              |
-| `ICON_CONTROL_SIZE`      | アイコンボタンの大きさ（通常 `size-7`、小 `size-6`）    |
+| 定数                     | 役割と値                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `FLOATING_SURFACE_CLASS` | 浮動面。`bg-popover`、縁 1px `border-[#ffffff0d]`、ぼかし `backdrop-blur-[16px]`、影 `shadow-[0_12px_32px_#00000080]`（ui-spec §1.2） |
+| `FIELD_SURFACE_CLASS`    | テキスト入力欄。枠線を付けない（ui-spec §1.3 の枠線の箇所に含まれないため）。面の色は §5 の未確認事項とする                           |
+| `FOCUS_RING_CLASS`       | キーボードフォーカス時だけの 2px の `--ring` 輪郭（`focus-visible:ring-2 focus-visible:ring-ring`）                                   |
+| `INVALID_CLASS`          | `aria-invalid` の輪郭。色は `--destructive`                                                                                           |
+| `ROW_HIGHLIGHT_CLASS`    | メニューの行。ポインターのホバーは `bg-surface-hover`、キーボードで選んだ行は `bg-menu-selected`                                      |
+| `OVERLAY_CLASS`          | ダイアログとシートの背面（`bg-black/40`）。ui-spec に定めがないため変えない                                                           |
+| `CONTROL_HEIGHT`         | ui-spec §1.4 の 3 段階。`sm` `h-7`（28px）、`md` `h-8`（32px）、`lg` `h-10`（40px）。現在の `regular`・`small`・`field` は廃止する    |
+| `ICON_CONTROL_SIZE`      | アイコンボタンの大きさ。`sm` の `size-7` だけとし、現在の `small`（`size-6`）は廃止する                                               |
 
 上流が書き直したファイルを変えると、`sync-upstream.mjs` が停止する。その場合は上流の変更を読み、書き直したファイルに手で取り込む。
 
@@ -381,35 +524,35 @@ Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file://
 **公開 API 互換規則**
 
 - ファイルを差し替える部品は、上流のすべての名前付き／既定エクスポートおよび Props 型を維持する（`overrides/scripts/check-overrides.mjs` で機械検証）。
-- `cva` の `variant` と `size`、`data-slot` などの属性、Radix の部品構成、イベント処理は、上流にあるものを 1 つも削除しない。変えるのはクラスと装飾だけにする。上流の `button.tsx` には `variant` が 33 種、`size` が 27 種ある（v1.4.287 時点）。
-- 見た目の基準は平坦・無影（`shadow-none`、`backdrop-blur` 除去）・細線境界（`border-border` / `--surface-border`）とし、メニュー項目と標準ボタンの高さを `28px`、小さいボタンとバッジの高さを `24px`、単行入力の高さを `32px` に統一する。
+- `cva` の `variant` と `size`、`data-slot` などの属性、Radix の部品構成、イベント処理は、上流にあるものを 1 つも削除しない。変えるのはクラスと装飾だけにする。上流の `button.tsx` には `variant` が 36 種、`size` が 29 種ある（`upstream-base.txt` の基準コミット時点）。
+- 見た目の基準は ui-spec §1 とする。面と面の区切りは明度で表し、枠線は ui-spec §1.3 の箇所だけに置く。浮動面だけにぼかしと影を付ける。操作部品の高さは `CONTROL_HEIGHT` の `28px`・`32px`・`40px` のどれかにする。高さを固定している `size` は、現在の高さ以上で最も近い段階へ上げる（`24px` の `sm`・`xs`・`icon-sm` などは `28px`）。`h-auto` の `size`（`inlineText`・`inlineInherit`）は変えない。本文の行の中に置く `chip`・`chip-padded`・`chip-flush`（いずれも `16px`）と `xs-compact`（`20px`）を 3 段階に含めるかは §5 の未確認事項とする。
 
 **対象 20 ファイルの変更内容**
 
 すべて `overrides/renderer/src/components/ui/` に置く。`command.tsx` が読み込む `command-list-variants.ts` も、選択行の色と高さを変えるため書き直す。
 
-| ファイル                                  | 変更内容                                                                                                                                                                           |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `menu-surface.ts`                         | `FLOATING_SURFACE_CLASS` にし、多層の影と `border-menu-border` を外す                                                                                                              |
-| `menu-item.ts`                            | focus 行と選択行を `bg-accent` にし、既定の行を `28px`、`compact` を `24px`、`header-chip` を `h-6` にする。区切り線は `bg-border`                                                 |
-| `dropdown-menu.tsx`・`context-menu.tsx`   | 浮遊面を `menu-surface.ts` の定義にそろえ、ダーク専用の行の色を外す                                                                                                                |
-| `popover.tsx`・`hover-card.tsx`           | `FLOATING_SURFACE_CLASS` にし、影とぼかしを外す                                                                                                                                    |
-| `select.tsx`                              | トリガーを `FIELD_SURFACE_CLASS` にし、高さを `default` 32px・`sm` 28px・`xs` 24px にする。展開面は `FLOATING_SURFACE_CLASS`、項目は 28px                                          |
-| `command.tsx`・`command-list-variants.ts` | パレットを `FLOATING_SURFACE_CLASS` にし、選択行を `bg-accent`、メニュー型の行を 28px にする                                                                                       |
-| `tooltip.tsx`                             | `FLOATING_SURFACE_CLASS` にし、`showArrow` の既定を `false`、`sideOffset` の既定を `4` にする                                                                                      |
-| `dialog.tsx`・`sheet.tsx`                 | 本体を `bg-popover`・`border-border`・影なしにし、背面を `OVERLAY_CLASS` にする                                                                                                    |
-| `card.tsx`                                | 枠線を `border-border` にし、影を外す。`notice` は notice 用の変数の枠線と面を保つ                                                                                                 |
-| `tabs.tsx`                                | 一覧の背景を透明にし、選択タブを `bg-accent` にする。一覧の既定の高さは `h-7`                                                                                                      |
-| `switch.tsx`                              | オン状態を `bg-foreground/80` にし、つまみの影を外す                                                                                                                               |
-| `progress.tsx`                            | 既定の高さを `3px`、トラックを `bg-secondary` にする                                                                                                                               |
-| `button.tsx`                              | `default`・`menu`・`icon` を 28px、`sm`・`responsive-sm`・`icon-sm` を 24px にする。影とホバー時の枠線を外し、`destructive` を `bg-destructive text-destructive-foreground` にする |
-| `badge.tsx`                               | 既定の高さを `h-6` にする（`promptPill` と `link` は `h-auto`）。影を外し、`destructive` を `bg-destructive text-destructive-foreground` にする                                    |
-| `ButtonKeyHint.tsx`                       | 枠線を `border-current/20` にする                                                                                                                                                  |
-| `input.tsx`・`textarea.tsx`               | `FIELD_SURFACE_CLASS` にし、`input` の高さを `h-8` にする。ダーク専用の背景指定を外す                                                                                              |
+| ファイル                                  | 変更内容                                                                                                                                                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `menu-surface.ts`                         | `FLOATING_SURFACE_CLASS` にし、上流の多層の影と `border-menu-border` を ui-spec §1.2 の影と縁に置き換える                                                                                                                            |
+| `menu-item.ts`                            | 行を `ROW_HIGHLIGHT_CLASS` にし、既定の行、`compact`、`header-chip` をすべて `sm`（28px）にする。区切り線は `1px #ffffff0a`（`bg-border`）                                                                                           |
+| `dropdown-menu.tsx`・`context-menu.tsx`   | 浮動面を `menu-surface.ts` の定義にそろえ、ダーク専用の行の色を外す。開閉のアニメーションを外す（ui-spec §1.5）                                                                                                                      |
+| `popover.tsx`・`hover-card.tsx`           | `FLOATING_SURFACE_CLASS` にし、開閉のアニメーションを外す                                                                                                                                                                            |
+| `select.tsx`                              | トリガーを `FIELD_SURFACE_CLASS` にし、高さを `default`・`sm`・`xs` すべて `sm`（28px）にする。展開面は `FLOATING_SURFACE_CLASS`、項目は `sm`                                                                                        |
+| `command.tsx`・`command-list-variants.ts` | 面を `FLOATING_SURFACE_CLASS` にし、選択行を `bg-menu-selected`、コマンドの行を `md`（32px）、検索欄を `lg`（40px）にする。コマンドパレットだけ `180ms` で拡大しながら表示する（ui-spec §1.5、§3.9）                                 |
+| `tooltip.tsx`                             | `FLOATING_SURFACE_CLASS` にし、`showArrow` の既定を `false`、`sideOffset` の既定を `4` にする                                                                                                                                        |
+| `dialog.tsx`・`sheet.tsx`                 | 本体の枠線を外す（ui-spec §1.3 の枠線の箇所に含まれないため）。背面は `OVERLAY_CLASS`。本体の面の色と影は §5 の未確認事項とする                                                                                                      |
+| `card.tsx`                                | 枠線と影を外し、区切りを面の明度で表す。`notice` は notice 用の変数の枠線と面を保つ                                                                                                                                                  |
+| `tabs.tsx`                                | 一覧の背景を透明にし、選択タブを `bg-surface-selected` にする。タブの高さは `sm`                                                                                                                                                     |
+| `switch.tsx`                              | オン状態を `bg-foreground/80` にし、つまみの影を外す                                                                                                                                                                                 |
+| `progress.tsx`                            | 既定の高さを `3px`、トラックを `bg-secondary` にする                                                                                                                                                                                 |
+| `button.tsx`                              | 高さを固定している `size` を上の規則で 28px・32px・40px に寄せる。`ghost` 系のホバーを `bg-surface-hover`、押下を `bg-surface-pressed` にし、影とホバー時の枠線を外す。`destructive` は `bg-destructive text-destructive-foreground` |
+| `badge.tsx`                               | ui-spec §1.4 の高さの対象（操作部品）に含まれないため高さは変えない。影を外し、`destructive` を `bg-destructive text-destructive-foreground` にする                                                                                  |
+| `ButtonKeyHint.tsx`                       | 枠線を `border-current/20` にする                                                                                                                                                                                                    |
+| `input.tsx`・`textarea.tsx`               | `FIELD_SURFACE_CLASS` にし、ダーク専用の背景指定を外す。`input` の高さは §5 の未確認事項とする                                                                                                                                       |
 
-**トークン継承のみの残余 33 ファイル**
+**トークン継承のみの残余 36 ファイル**
 
-`accordion.tsx`, `activity-portal-container.tsx`, `breadcrumb-button.tsx`, `button-group.tsx`, `checkbox.tsx`, `collapsible.tsx`, `color-picker.tsx`, `dialog-layout-context.ts`, `dialog-parts.tsx`, `label.tsx`, `LoadingSpinner.tsx`, `local-only-menu-hint.tsx`, `menu-item-closing-focus.ts`, `menu-pointer-exit-close.ts`, `menu-pointer-highlight.ts`, `month-calendar.tsx`, `portal-container-context.ts`, `prevent-secondary-menu-selection.ts`, `radio-group.tsx`, `repo-multi-combobox.tsx`, `scroll-area.tsx`, `security-surface.tsx`, `separator.tsx`, `ShortcutKeyCombo.tsx`, `slider.tsx`, `sonner.tsx`, `spinner-phase.ts`, `toaster-modal-layer.ts`, `toggle.tsx`, `toggle-group.tsx`, `truncated-sidebar-label.tsx`, `use-overlay-focus-scope.ts`, `virtualized-list.tsx`
+`accordion.tsx`, `activity-portal-container.tsx`, `breadcrumb-button.tsx`, `button-group.tsx`, `checkbox.tsx`, `collapsible.tsx`, `color-picker.tsx`, `dialog-layout-context.ts`, `dialog-parts.tsx`, `label.tsx`, `LoadingSpinner.tsx`, `local-only-menu-hint.tsx`, `menu-item-blocked-reason.tsx`, `menu-item-closing-focus.ts`, `menu-pointer-exit-close.ts`, `menu-pointer-highlight.ts`, `month-calendar.tsx`, `notice-close-button.tsx`, `portal-container-context.ts`, `prevent-secondary-menu-selection.ts`, `radio-group.tsx`, `repo-multi-combobox.tsx`, `scroll-area.tsx`, `security-surface.tsx`, `separator.tsx`, `shared-animation-clock.ts`, `ShortcutKeyCombo.tsx`, `slider.tsx`, `sonner.tsx`, `toast-height-change.ts`, `toaster-modal-layer.ts`, `toggle.tsx`, `toggle-group.tsx`, `truncated-sidebar-label.tsx`, `use-overlay-focus-scope.ts`, `virtualized-list.tsx`
 
 ### 2.3 静かな外殻と `Ctrl+K`
 
@@ -417,30 +560,17 @@ Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file://
 
 左端レイル（`AppRail`）は、上流の [app-rail-layout.ts#L4-L14](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-layout.ts#L4-L14) の `selectAppRailVisible` が `settings.experimentalAppRail === true` のときだけ表示する実験機能である。既定ではレイルが表示されないため、`app-rail-layout.ts` は差し替えず、設定の `experimentalAppRail` を有効にしない運用で非表示を保つ。
 
-| 差し替えファイル                           | 内容                                                                                                                                                                                                                         |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components/sidebar/chrome/SidebarNav.tsx` | 検索欄の行だけを描画し、`shouldShow*` の 5 関数は `@upstream/` から再輸出する（[SidebarNav.tsx#L20-L49](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/chrome/SidebarNav.tsx#L20-L49)） |
-| `components/cmd-j/quick-actions.ts`        | 上流項目（[quick-actions.ts#L84-L249](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/cmd-j/quick-actions.ts#L84-L249)）の末尾に二次画面 9 種への遷移アクションを追加する                        |
+| 差し替えファイル                           | 内容                                                                                                                                                                                                                                                                       |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components/sidebar/chrome/SidebarNav.tsx` | 何も表示しない `<div hidden />` を描画し、`shouldShow*` の 5 関数は `@upstream/` から再輸出する（[SidebarNav.tsx#L20-L49](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/chrome/SidebarNav.tsx#L20-L49)）                             |
+| `components/cmd-j/quick-actions.ts`        | 上流項目（[quick-actions.ts#L84-L249](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/cmd-j/quick-actions.ts#L84-L249)）の末尾に二次画面 9 種への遷移アクションと、ステータスバーの表示を切り替えるアクション（`toggle-status-bar`）を追加する |
 
-```ts
-export {
-  shouldShowMobileButton,
-  shouldShowAutomationsButton,
-  shouldShowArtifactsButton,
-  shouldShowSkillsButton,
-  shouldShowAgentDashboardButton
-} from '@upstream/components/sidebar/chrome/SidebarNav'
-
-declare const QuietSidebarNav: React.NamedExoticComponent<object>
-export default QuietSidebarNav
-```
+2 つとも現在ある。`quick-actions.ts` の形は次のとおりである。上流の名前は `CREATE_WORKSPACE_QUICK_ACTION_ID`、`runBrowserWorkspaceAction`、`runWorkspaceAction`、`CmdJQuickActionRunResult`、`CmdJQuickAction` を 1 つずつ再輸出する。
 
 ```ts
 import type { LucideIcon } from 'lucide-react'
 import type { AppState } from '@/store/types'
 import type { CmdJQuickAction } from '@upstream/components/cmd-j/quick-actions'
-
-export * from '@upstream/components/cmd-j/quick-actions'
 
 type ShellPageId = Exclude<AppState['activeView'], 'terminal'>
 
@@ -453,20 +583,33 @@ type ShellPage = {
 }
 
 declare const SHELL_PAGES: readonly ShellPage[]
+declare function toggleStatusBarAction(): CmdJQuickAction
 export const getCmdJQuickActions: () => CmdJQuickAction[]
 ```
 
-`SHELL_PAGES` は 9 画面の表で、見出しには上流の翻訳キーを使う。アクションの検索語は、翻訳後の見出し、英語名、`open <英語名>`、画面 ID である。パレットはクエリが 2 文字以上のときだけアクションを表示する（[palette-results.ts#L272](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/cmd-j/palette-results.ts#L272)）。
+`getCmdJQuickActions` は `createLocalizedCatalog` で作り、上流の項目、`SHELL_PAGES` の 9 項目、`toggleStatusBarAction()` の順に並べる。`SHELL_PAGES` は 9 画面の表で、見出しには上流の翻訳キーを使う。アクションの検索語は、翻訳後の見出し、英語名、`open <英語名>`、画面 ID である。パレットはクエリが 2 文字以上のときだけアクションを表示する（[palette-results.ts#L272](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/cmd-j/palette-results.ts#L272)）。
 
 遷移処理は `tasks`, `automations`, `artifacts`, `skills`, `plugins`, `mobile` では `activateRailDestination(id)`（[app-rail-destinations.ts#L81-L92](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-destinations.ts#L81-L92)）を呼び、`space` と `activity` では `navigateFromRail`（[app-rail-navigation.ts#L145-L147](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-navigation.ts#L145-L147)）経由で各 store アクションを呼び出し、Settings の未保存破棄確認を迂回しない。`settings` は表示中でなければ `openSettingsPage()` を呼ぶ。`openSpacePage()` は `window.api.workspaceSpace.openWindow` があれば別ウィンドウを開く（[ui-slice-view-actions.ts#L74-L79](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/ui/ui-slice-view-actions.ts#L74-L79)）。
 
-差し替えた `SidebarNav` は検索ボタンだけを描画し、上流が描画していたセットアップガイドの入口と Agent Dashboard の入口も表示しない。検索ボタンには `worktree.palette` のショートカットを常に表示する。
+`SidebarNav` は上流のナビゲーション行をすべて隠すだけで、Phase 2 でも変えない。ui-spec §3.1 の上段の 2 行（`新しいチャット` と `検索`）は、現在は差し替えた `components/sidebar/chrome/SidebarHeader.tsx` の `nav` の領域が描いている。現在の 2 行と ui-spec §3.1 との差は次のとおりで、Phase 2 で直す。
+
+- 2 行は `sidebar-mock.css` の `.nrow` のクラスで描いている。`md`（32px）の 1 行のリストの行にし、左に `16px` のアイコン、右端にショートカットを 3 段目の文字色で置く。ホバー中だけ `bg-surface-hover` にする。
+- `新しいチャット` は `open-project-new-chat.ts` の `openNewChat()` を呼び、開いているワークスペース（なければ非表示でない先頭のプロジェクト）で、エージェントの新しいタブを開く。§3.3 の空ドラフトを開くように変える。ショートカットの表示は固定の文字列 `Ctrl+N` であり、キーの割り当てから作る表示に変える。
+- `検索` は `openModal('worktree-palette')` で §3.9 のコマンドパレットを開く。ショートカットの表示はないため、`worktree.palette` の割り当てを表示する。
+
+ui-spec §2.3 の残りの項目は、次のファイルで現在ある。
+
+- **ステータスバーを既定で隠す**: `components/status-bar/status-bar-hidden-by-default.ts` の `hideStatusBarByDefault()` が、`localStorage` の `orca.overrides.statusBar.hiddenByDefault` が `true` でなければ、永続化した UI の読み込み（`persistedUIReady`）を待って `setStatusBarVisible(false)` を 1 回だけ呼び、その記録を書く。呼び出し元は差し替えた `hooks/app-commands/workspace-shortcut-ipc-bridge.ts` である。同じファイルの `onToggleStatusBar` と、上の `toggle-status-bar` のアクションが表示を切り替える。
+- **Bots の区分と下端のツールバー**: 差し替えた `components/sidebar/SidebarBotsSplit.tsx` は Bots の区分を `<div hidden />` にし、プロジェクトの一覧の枠（`SidebarProjectsListSlot`）だけを描く。下端の帯は §2.4 の `SidebarToolbar.tsx` が描く。
+- **チャットの一覧の横に出る上流のカード**: 差し替えた `setup-script-prompts/SetupScriptPromptCard.tsx` と `workspace-card/template/WorktreeCardsIntroNotice.tsx` は `null` を返し、チャットの一覧の横にカードを出さない。
 
 ### 2.4 使用量メーター設計
 
-サイドバー下端の [SidebarToolbar.tsx#L20](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx#L20) をラッパー差し替えし、既存バー上部に 1 行のトリガーチップ `UsageMeterChip` を配置する。main / preload は変更せず、既存の `window.api.rateLimits`（[rate-limits-bridge.ts#L11-L42](file:///C:/devs/github.com/hoshimiyacelica/orca/src/preload/api/agent-usage/rate-limits-bridge.ts#L11-L42)）および `useAppStore` の `RateLimitSlice`（[rate-limits.ts#L10-L24](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/usage/rate-limits.ts#L10-L24)）からデータを購読する。
+サイドバー下端の [SidebarToolbar.tsx#L20](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx#L20) を差し替える。現在の差し替え（`overrides/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx`）は、上流のツールバーのボタンを描かず、`sidebar-mock.css` の `.foot`（上端に `1px` の区切り線）の中に `UsageMeterChip` と、歯車のアイコンと「Settings」のラベルを並べた行のボタン（押すと、設定の画面でなければ `openSettingsPage()`）を描く。ui-spec §3.1 の下端の帯に合わせ、区切り線を `1px #ffffff0a` にし、設定の行を `sm` のアイコンボタン（ラベルなし、ツールチップ「設定」に `app.settings` の割り当てがあればその表記を添える）に変える。ステータスバーの使用量エリアは、現在ある `overrides/renderer/src/components/status-bar/StatusBarUsageArea.tsx` が空の伸縮領域に置き換えている。
 
-#### `RateLimitState` 10 スロットとの対応
+`UsageMeterChip` は、帯の幅いっぱいの `md`（32px）のボタン 1 つに、各アカウントの `14px` のマークと使用率を `12px` 間隔で並べる。枠線と背景を置かず、ホバー中とポップオーバー表示中だけ `bg-surface-hover` にする。文字は `11px` の 3 段目の文字色とし、警告と危険の閾値に達した使用率だけを状態色にする。main / preload は変更せず、既存の `window.api.rateLimits`（[rate-limits-bridge.ts#L12-L51](file:///C:/devs/github.com/hoshimiyacelica/orca/src/preload/api/agent-usage/rate-limits-bridge.ts#L12-L51)）および `useAppStore` の `RateLimitSlice`（[rate-limits.ts#L10-L26](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/usage/rate-limits.ts#L10-L26)）からデータを購読する。`usage-meter/` の 5 ファイル（`UsageMeterChip.tsx`、`UsageMeterPanel.tsx`、`usage-meter-labels.ts`、`usage-meter-model.ts`、`use-usage-meter.ts`）は現在ある。以下の対応表、更新の仕様、型は現在の実装のとおりである。上の見た目は、現在の `sidebar-mock.css` の `.foot .meter`（高さ `30px`、`14px`、ホバー中は `.ob` の `--acc: #222222`）から変える。
+
+#### `RateLimitState` 12 スロットとの対応
 
 | `RateLimitState` キー | `ProviderRateLimits.provider` | 備考                                                                                                                       |
 | --------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -478,18 +621,20 @@ export const getCmdJQuickActions: () => CmdJQuickAction[]
 | `minimax`             | `'minimax'`                   | 既存値があれば表示                                                                                                         |
 | `grok`                | `'grok'`                      | 既存値があれば表示                                                                                                         |
 | `cursor`              | `'cursor'`                    | 既存値があれば表示                                                                                                         |
+| `copilot`             | `'copilot'`                   | `primaryBucketName` に `COPILOT_AIC_BUCKET_NAME` を指定する                                                                |
 | `zcode`               | `'zcode'`                     | 既存値があれば表示                                                                                                         |
 | `muse`                | `'muse'`                      | 既存値があれば表示                                                                                                         |
+| `deepseek`            | `'deepseek'`                  | 既存値があれば表示                                                                                                         |
 
-未対応プロバイダ（`devin`, `pi`, `hermes`）は main の fetcher および `RateLimitState` スロットが存在しないため対象外とし、既存データが存在するプロバイダのみを描画する。
+この 12 スロットは、上流の `ProviderRateLimits['provider']` の 12 種と一致する。`RateLimitState` にスロットのないプロバイダは対象外とし、既存データが存在するプロバイダのみを描画する。
 
 #### チップ期間フォールバック・並べ替え・更新仕様
 
 - **期間フォールバック（`resolveDisplayedWindow`）**: 利用者が右クリックメニューで選択した期間（`session` または `week`、保存先 `localStorage` `orca.overrides.usageMeter.chipWindow`）がそのエントリに存在しない場合、存在するもう片方の期間を代替表示してチップの空白を防ぐ。
-- **並べ替えと永続化**: `@dnd-kit/sortable`（[package.json#L258-L259](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L258-L259)）の `useSortable` とグリップ要素での `Alt+ArrowUp` / `Alt+ArrowDown` キー操作に対応し、順序を `localStorage` `orca.overrides.usageMeter.order` に永続化する。
+- **並べ替えと永続化**: `@dnd-kit/sortable`（[package.json#L262-L263](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L262-L263)）の `useSortable` とグリップ要素での `Alt+ArrowUp` / `Alt+ArrowDown` キー操作に対応し、順序を `localStorage` `orca.overrides.usageMeter.order` に永続化する。
 - **閾値と非アクティブ表示**: 警告 `0.8`（80%）、危険 `0.95`（95%）を `usageMeterLevel` で判定する（上流の 80%/90% 関数は変更しない）。同一プロバイダに複数アカウントがあり `active === false` の行は `opacity-50` で表示する。
 - **再描画・再取得**: 30 秒ごとの tick（`USAGE_METER_TICK_MS = 30_000`）および [useResetCountdownClock.ts#L18-L42](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/status-bar/usage/useResetCountdownClock.ts#L18-L42) でカウントダウン表示を更新し、`document.visibilityState === 'visible'` かつ前回取得から 300 秒経過時に `refreshRateLimits()` を呼ぶ。ポップオーバーを開いた際は `refreshRateLimits()` に加えて `fetchInactiveClaudeAccountUsage()` と `fetchInactiveCodexAccountUsage()` を呼ぶ。
-- **ポップオーバーと右クリックメニュー**: `PopoverContent side="top" align="start"` で最大 4 行分の高さとし、幅は `--radix-popover-trigger-width` に合わせる。プログレスバーは高さ `3px`、track `bg-foreground/10` とする。右クリック `ContextMenu` でチップ表示期間の切替と「プロバイダーの設定」（[usage-provider-settings-target.ts#L4-L29](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/status-bar/usage/usage-provider-settings-target.ts#L4-L29) 経由で `openSettingsTarget` 呼び出し）を提供する。
+- **ポップオーバーと右クリックメニュー**: `PopoverContent side="top" align="start"` で最大 4 行分の高さとし、幅は `--radix-popover-trigger-width` に合わせる。プログレスバーは高さ `3px`、track `bg-foreground/10` とする。右クリック `ContextMenu` でチップ表示期間の切替と「プロバイダーの設定」（[usage-provider-settings-target.ts#L4-L33](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/status-bar/usage/usage-provider-settings-target.ts#L4-L33) 経由で `openSettingsTarget` 呼び出し）を提供する。
 
 ```ts
 import type { ManagedAccountDisplayNames } from '@shared/agent-accounts/managed-account-display-names'
@@ -516,6 +661,7 @@ export type UsageMeterEntry = {
   key: string
   provider: ProviderRateLimits['provider']
   title: string
+  accountName: string | null
   active: boolean
   sharesProvider: boolean
   windows: readonly UsageMeterWindow[]
@@ -527,7 +673,15 @@ export const USAGE_METER_DANGER_FRACTION = 0.95
 export const USAGE_METER_TICK_MS = 30_000
 export const USAGE_METER_REFRESH_MS = 300_000
 export const USAGE_METER_VISIBLE_ROWS = 4
+export const USAGE_METER_ROW_METRICS = {
+  padding: 8,
+  name: 20,
+  meter: 24,
+  meterGap: 6,
+  listGap: 2
+} as const
 export const USAGE_METER_IDLE_OPACITY = 0.5
+export const USAGE_METER_WINDOW_KINDS: readonly UsageMeterWindowKind[] = ['session', 'week']
 
 export function normalizeRateLimitProviderId(
   stateKey: keyof Pick<
@@ -540,8 +694,10 @@ export function normalizeRateLimitProviderId(
     | 'minimax'
     | 'grok'
     | 'cursor'
+    | 'copilot'
     | 'zcode'
     | 'muse'
+    | 'deepseek'
   >
 ): ProviderRateLimits['provider']
 
@@ -552,10 +708,12 @@ export function resolveDisplayedWindow(
 
 export function projectUsageMeterEntries(
   state: RateLimitState,
-  names: ManagedAccountDisplayNames | undefined
+  names?: ManagedAccountDisplayNames
 ): UsageMeterEntry[]
 
 export function usageMeterLevel(usedFraction: number): UsageMeterLevel
+
+export function usageMeterPercent(usedFraction: number): number
 
 export function orderUsageMeterEntries(
   entries: readonly UsageMeterEntry[],
@@ -568,6 +726,8 @@ export function moveUsageMeterKey(
   key: string,
   to: number
 ): string[]
+
+export function usageMeterRowHeight(entry: UsageMeterEntry): number
 
 export function usageMeterPanelHeight(entries: readonly UsageMeterEntry[]): number
 
@@ -591,7 +751,7 @@ export function UsageMeterPanel(props: {
 
 ### 2.5 Agent セッション履歴（`AiVaultPanel`）1 行化
 
-[AiVaultPanel.tsx#L265-L390](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanel.tsx#L265-L390) 本体は差し替えず、見出し・件数バー・行部品・仮想高さ定数の 4 ファイル差し替えと要約用ユーティリティ 1 ファイル追加で常設見出しを 2 行、閉じた行を `32px` 1 行に圧縮する。
+[AiVaultPanel.tsx#L274-L399](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanel.tsx#L274-L399) 本体は差し替えず、見出し・件数バー・行部品・仮想高さ定数の 4 ファイル差し替えと要約用ユーティリティ 1 ファイル追加で常設見出しを 2 行、閉じた行を `32px` 1 行に圧縮する。
 
 | 対象ファイル                                                               | 契約・役割                                                                                                                                               |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -616,74 +776,102 @@ export function sessionRowTitle(title: string): string
 
 ---
 
-## 3. Phase 2: 1 行ヘッダ・受信箱＋完了バー・下書き＋単色アイコン付きモデル選択・末尾キュー・右ペイン
+## 3. Phase 2: 1 行ヘッダ・アクティビティ表示と整理した表示・下書きとピルの入力欄・末尾キュー・右ペイン・サイドバーの幅・コマンドパレット・会話の見た目
 
 ### 3.1 パンくずヘッダと中央スレッド表示保持
 
-[AppWorkspaceShell.tsx#L173-L341](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/AppWorkspaceShell.tsx#L173-L341) のエクスポート契約を保ったまま、チャット画面モードでは 1 行のタイトルバー（左トグル・`Project / Thread` パンくずピル・`Ctrl+K` ボタン・件数バッジ付きサブエージェント開閉・右トグル）と 3 カラム構造（左受信箱・中央 1 スレッド・右ペイン）を構成する。既存のワークスペース画面はコマンドパレットから開ける状態を維持する。
+[AppWorkspaceShell.tsx#L173-L341](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/AppWorkspaceShell.tsx#L173-L341) のエクスポート契約を保ったまま、チャット画面モードでは 1 行のタイトルバー（左トグル・`Project / Thread` パンくずピル・`Ctrl+K` ボタン・件数バッジ付きサブエージェント開閉・右トグル）と 3 カラム構造（左サイドバー・中央 1 スレッド・右ペイン）を構成する。ui-spec §1.2 に合わせ、ウィンドウの地（`#0e0e10`）の上に左サイドバーのカード（`#19191a`）と会話ペインのカード（縁 `1px #ffffff0a`）を角丸 `12px`・間隔 `12px` で並べる。既存のワークスペース画面はコマンドパレットから開ける状態を維持する。
 
 | 対象ファイル                                                                     | 変更内容                                                                                                                                                                                                                                                                                                                                               |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `app-shell/AppWorkspaceShell.tsx`                                                | 1 行ヘッダの描画、OS ウィンドウ操作領域・非ドラッグボタン境界の維持、ドラフト時は `New Chat` 表示                                                                                                                                                                                                                                                      |
 | `components/terminal/workbench/TerminalTitlebarTabs.tsx`                         | チャット画面ではタイトルバーへのタブバーポータルを抑止（[TerminalTitlebarTabs.tsx#L66-L118](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal/workbench/TerminalTitlebarTabs.tsx#L66-L118)）                                                                                                                        |
 | `components/tab-group/TabGroupPanel.tsx`                                         | 上流に既にある `tabStrip` プロパティ（`'attached' \| 'external'`）でチャット画面では `'external'` を選び、分割グループ内タブ列を非表示化（[TabGroupPanel.tsx#L216-L295](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/tab-group/TabGroupPanel.tsx#L216-L295)）                                                           |
-| `components/tab-group/retained-pane/RetainedPaneHost.tsx`                        | チャット専用配置を受け取り、分割グループの矩形ではなく中央列全体にスロットを配置（[RetainedPaneHost.tsx#L98-L141](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx#L98-L141)）                                                                                                 |
-| `components/native-chat/pane/routing/StructuredAgentSessionPaneOverlayLayer.tsx` | 表示対象セレクターをグループアクティブ判定から分離し、選択中の 1 スレッドだけを中央へ表示しつつ表示済みスロットを `tab.id` で保持（[StructuredAgentSessionPaneOverlayLayer.tsx#L146-L205](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/pane/routing/StructuredAgentSessionPaneOverlayLayer.tsx#L146-L205)） |
+| `components/tab-group/retained-pane/RetainedPaneHost.tsx`                        | チャット専用配置を受け取り、分割グループの矩形ではなく中央列全体にスロットを配置（[RetainedPaneHost.tsx#L101-L149](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx#L101-L149)）                                                                                               |
+| `components/native-chat/pane/routing/StructuredAgentSessionPaneOverlayLayer.tsx` | 表示対象セレクターをグループアクティブ判定から分離し、選択中の 1 スレッドだけを中央へ表示しつつ表示済みスロットを `tab.id` で保持（[StructuredAgentSessionPaneOverlayLayer.tsx#L152-L211](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/pane/routing/StructuredAgentSessionPaneOverlayLayer.tsx#L152-L211)） |
 
-### 3.2 優先度順受信箱＋折りたたみ可能「完了」セクションバー（`CompletedSectionBar`）
+### 3.2 アクティビティ表示の区分と「完了」の区分
 
-左受信箱は上部に `New Chat` ボタンと検索欄を配置し、統合タブ目録（[tab-types.ts#L18-L101](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-layout/tab-groups/tab-types.ts#L18-L101)）を基礎として [structured-agent-session-status-feed.ts#L1-L52](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/runtime/native-chat/status/structured-agent-session-status-feed.ts#L1-L52) と Activity 状態（[use-agent-pane-threads.ts#L54-L65](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/activity/threads/use-agent-pane-threads.ts#L54-L65)）を重ね合わせる。検索はタイトル・プロジェクト名・ワークスペース名を対象にアクティブ受信箱と完了セクションへ同時適用する。
+アクティビティ表示（[ui-spec.md](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/docs/ui-spec.md) §3.2、§3.3）は、統合タブ目録（[tab-types.ts#L18-L101](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-layout/tab-groups/tab-types.ts#L18-L101)）を基礎として [structured-agent-session-status-feed.ts#L1-L52](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/runtime/native-chat/status/structured-agent-session-status-feed.ts#L1-L52) と Activity 状態（[use-agent-pane-threads.ts#L56-L76](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/activity/threads/use-agent-pane-threads.ts#L56-L76)）を重ね合わせる。行は §3.6 の `buildSidebarChatRows` が作る 1 本の配列を使い、アクティビティ表示と整理した表示は並べ方だけを変える。サイドバーには検索欄を置かず、チャットの検索は §3.9 のコマンドパレットで行う。
 
-**優先順位**: `attention`（承認待ち・回答待ち） → `unread`（未読の新着完了応答） → `running`（`working`・子セッション実行中） → `idle`。[ui-spec.md](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/docs/ui-spec.md) §3.2 の表と同じ順とする。状態を判定できない行は `idle` として扱う。同順位内は最新活動時刻の降順、さらに `StructuredThreadAddress` キー順で安定ソートする。
+**状態と優先順位**: ui-spec §3.2 の表に合わせ、`優先` の区分は承認待ち → 入力待ち → 失敗 → 未読の完了 → 実行中の順に並べる。同じ状態の中では最新活動日時の新しい順、同値は `StructuredThreadAddress` のキー順とする。状態を判定できない行は `idle` とし、期間の区分へ振り分ける。
+
+現在のアクティビティ表示は、`sidebar-chats/` の次のコードが作っている。
+
+- `sidebar-chat-rows.ts` の `threadInboxState` が、`AgentListStatus` の `'blocked'`・`'permission'` を承認待ち、`'waiting'` を入力待ち、`'working'`・`'monitoring'` を実行中にし、`'failed'` を含む残りを未読か `idle` にする。`rowStateOf` は、中央で開いている行の未読を `idle` にし、`idle` の行で子セッションが実行中なら実行中にする。
+- `sidebar-chat-projections.ts` の `activitySections` が、`orderInboxRows`（`INBOX_RANK` は承認待ちと入力待ちが同じ `attention` で 0、未読 1、実行中 2）で並べた行を、`idle` でない行の区分（見出し「Needs attention」）と、暦日（`localDayNumber`）で分けた今日、昨日、それ以前の区分に入れる。各区分ではピン留めした行を先頭に置く（`pinnedFirst`）。
+- `SidebarActivitySection.tsx` がこの区分を描き、それ以前の区分だけを開閉できる（開閉は保存しない）。完了にした行は、一覧の下端の帯 `SidebarDoneBar`（「Done」と件数、開閉は `orca.overrides.sidebarChats.doneOpen` に保存）に入る。
+
+ui-spec との差は次のとおりで、Phase 2 で直す。
+
+- `ThreadInboxState` に失敗（`{ kind: 'failed' }`）がない。
+- 承認待ちと入力待ちを同じ順位にしている。ui-spec では承認待ちが先である。未読の完了を実行中より先にする点は ui-spec と同じである。
+- 実行中に起動中と停止処理中を含めていない。これらを読む値は §5 の未確認事項とする。
+- 期間の区分に `過去 7 日間` と `過去 30 日間` がなく、期間の表示を選べない。区分の見出しは ui-spec の `優先`・`今日`・`昨日`・`それ以前` にする。
+- `完了` を下端の帯ではなく、一覧の最後の区分にする。
+- ピン留めは ui-spec の行にない。扱いは §5 の未確認事項とし、決まるまでは `pinnedFirst` を変えない。
+
+`activitySections` と `orderInboxRows` は、下の `buildActivitySections` に置き換えて削除する。
 
 ```ts
 export type StructuredThreadAddress = Readonly<{
-  target: RuntimeClientTarget
-  workspaceId: Tab['worktreeId']
-  sessionId: AgentSessionStatusSummary['sessionId']
-  tabId: Tab['id']
+  target: RuntimeClientTarget | null
+  workspaceId: string
+  sessionId: string
+  tabId: string
 }>
 
 export type ThreadInboxState =
   | Readonly<{ kind: 'attention'; reason: 'approval' | 'question' }>
+  | Readonly<{ kind: 'failed' }>
   | Readonly<{ kind: 'unread' }>
   | Readonly<{ kind: 'running' }>
   | Readonly<{ kind: 'idle' }>
+
+export type ActivityPeriod = 'today' | 'yesterday' | 'last7Days' | 'last30Days'
+
+export type ActivitySectionId = 'priority' | ActivityPeriod | 'older' | 'completed'
+
+export type ActivitySection = Readonly<{
+  id: ActivitySectionId
+  rows: readonly SidebarChatRow[]
+}>
 
 export type ThreadCompletion = Readonly<{
   activity: { kind: 'host'; revision: number } | { kind: 'legacy'; observedAt: number }
 }>
 
-export type CompletedSectionBarState = Readonly<{
-  persistedExpanded: boolean
-  searchQuery: string
-  completedCount: number
-  matchedCompletedCount: number
-}>
-
-export function selectCompletedSectionExpanded(state: CompletedSectionBarState): boolean
-
-export function selectInboxThread(input: { address: StructuredThreadAddress }): Promise<boolean>
+export function buildActivitySections(input: {
+  rows: readonly SidebarChatRow[]
+  completions: ReadonlyMap<string, ThreadCompletion>
+  shownPeriods: ReadonlySet<ActivityPeriod>
+  now: number
+}): readonly ActivitySection[]
 ```
 
-**`CompletedSectionBar` および完了状態の遷移規則**
+`StructuredThreadAddress` と `ThreadInboxState` は現在の `sidebar-chat-rows.ts` にあり、上のとおりの形をしている。`ThreadInboxState` への `'failed'` の追加以外は変えない。`ActivityPeriod` 以下は新しい型で、`buildActivitySections` とともに `sidebar-chat-projections.ts` に置く。`ThreadCompletion` は、`sidebar-chat-marks.ts` の完了の記録の値にする。現在の記録 `SidebarChatDoneRecord`（行のキーから、完了にしたときの `lastActivityAt` への対応）は `sidebar-chat-projections.ts` にあり、`isRowDone` は `lastActivityAt` が記録値以下の行を完了とみなす。
 
-1. **永続化と初期値**: `completedSectionExpanded` を端末単位の UI 設定に永続化し、初期値は `false`（折りたたみ）とする。
-2. **検索連動の派生展開**: 検索クエリが空でなく完了セクション内に一致項目が 1 件以上ある場合（`searchQuery.trim() !== '' && matchedCompletedCount > 0`）、保存値を書き換えずにセクションを派生展開する。検索クエリをクリアすると保存されていた `persistedExpanded` 状態へ復帰する。
-3. **0 件時の常時表示**: 完了件数が `0` の場合でもセクションバー自体は非表示にせず常時表示する（`完了 (0)` として折りたたみ維持・ドロップおよびトグル先を明示）。
-4. **完了時の中央スレッド自動進行と Undo**: 中央で開いているアクティブスレッドを「完了にする」操作で完了セクションへ移した場合、受信箱内の次優先スレッド（無ければ新規ドラフト）へ中央表示を自動進行させ、直後に Undo トーストで完了マーク取り消しと元スレッド復帰を可能にする。
-5. **自動完了解除**: 完了済みスレッドで新しいユーザー送信・承認／回答要求（`attention`）・実行開始（`running`）・ホスト側の単調活動番号（`revision`）進行を観測した場合、完了マークを自動解除して受信箱の該当優先位置へ戻す。旧ホストでは状態遷移および確認できるテキスト更新で判定する。
-6. **選択の競合制御**: `selectInboxThread` は `activateAndRevealWorkspace`（[worktree-activation.ts#L300-L329](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/workspace/activation/worktree-activation.ts#L300-L329)）および `activateStructuredAgentSessionTab`（[structured-agent-session-tab-activation.ts#L31-L73](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/agent-session/structured-agent-session-tab-activation.ts#L31-L73)）へ同一の `target` を渡し、並行切り替え時は最後の選択だけが中央とフォーカスを更新する。
+**区分の規則**
 
-### 3.3 即座に書ける新規ドラフト＋モデル選択と単色アイコン（`ModelProviderIcon.tsx`）
+1. **区分の順と空の区分**: `buildActivitySections` は `優先`、表示中の期間の区分、`それ以前`、`完了` の順に区分を返す。行が 0 件の区分は返さず、見出しも描画しない。
+2. **期間の振り分け**: 状態を持たず完了でもない行を、`lastActivityAt` と `now` から期間の区分へ振り分ける。`shownPeriods` にない期間の行は、その次に表示されている期間へ入れ、どの期間にも入らない行は `それ以前` へ入れる。期間の境界（暦日か経過時間か）は §5 の未確認事項とする。現在の `activitySections` は暦日で分けている。
+3. **区分の開閉と期間の表示の保存**: 開閉状態は `localStorage` の `orca.overrides.sidebarChats.activitySections`（新規）に、表示する期間は `orca.overrides.sidebarChats.periods`（新規）に、現在ある `overrides/renderer/src/lib/local-preference.ts` の `usePersistedState` で保存する。`完了` の開閉は、現在の `orca.overrides.sidebarChats.doneOpen` からこの記録へ移す。初期状態は ui-spec §3.2 のとおり `優先`・`今日`・`昨日`・`過去 7 日間` を開き、`過去 30 日間`・`それ以前`・`完了` を閉じる。期間はすべて表示する。閉じている区分は見出しの右端に件数を出す。
+4. **完了にする操作**: 実行中ではない行のホバー中とフォーカス中だけ、状態のアイコンの位置に `sm` の「完了にする」ボタンを重ねる。押すと行のキーと `ThreadCompletion` を、現在と同じ `orca.overrides.sidebarChats.done` に記録する。`ThreadCompletion` の値は、ホストの単調増加活動番号を使える場合は `revision`、旧ホストでは観測時刻とする。保存済みの数値の記録は `legacy` の観測時刻として読む。現在は、`sidebar-chat-row-parts.tsx` の `RowActions` が、実行中かどうかにかかわらず「Mark as done」（`CheckCircleIcon`）とピン留めの 2 つのボタンを `.hact` にまとめて出し、`markDone(row.key, row.lastActivityAt)` を呼ぶ。
+5. **中央で開いているチャットを完了にしたとき**: アクティビティ表示の並び順で次の未完了のチャット（なければ空ドラフト）を開き、`sonner` の `toast` で Undo を出す。Undo は完了の記録を消し、元のチャットを開き直す。
+6. **自動復帰**: 完了の行で、新しいユーザー送信、承認待ちか入力待ちの発生、実行開始、または記録値より新しい活動番号を観測したら、記録を消して元の区分へ戻す。旧ホストでは状態遷移と確認できるテキスト更新で判定する。完了の行のホバー中とフォーカス中には「受信箱に戻す」ボタンを出し、押すと記録を消す。このボタンは現在の `RowActions` に「Move back to inbox」（`RestartIcon`）としてある。現在の自動復帰は、`isRowDone` が `lastActivityAt` の更新を見るだけである。
+7. **行を開く**: 行のクリックは、現在ある `openSidebarChat(address)`（`open-sidebar-chat.ts`）を使う。この関数は `activateAndRevealWorkspace`（[worktree-activation.ts#L301-L328](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/workspace/activation/worktree-activation.ts#L301-L328)）と `activateStructuredAgentSessionTab`（[structured-agent-session-tab-activation.ts#L32-L60](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/agent-session/structured-agent-session-tab-activation.ts#L32-L60)）を同じ `target` で呼び、後者には `flashPane: true` を渡す。
+8. **部品**: アクティビティ表示は、現在ある `SidebarActivitySection.tsx` を書き換え、`buildActivitySections` の区分を順に描く。`SidebarDoneBar` は削除する。区分の見出しは `sm`（28px）、`11px`・medium の 3 段目の文字色とする。状態のアイコンは現在ある `SidebarChatStatusGlyph.tsx` を ui-spec §3.2 の `16px` のアイコン（承認待ちの盾、入力待ちの疑問符、失敗の感嘆符、未読の完了のチェック、実行中の段階回転スピナー `1.3s`・`steps(26)`）に書き換える。現在は、承認待ちと入力待ちで文字ラベル（`.appr`）とアイコンを並べ、未読の完了にチェックのアイコン（`DoneStatusIcon`）、実行中に 3×3 の点の波（`WaveSpinner`、`1.2s`・`steps(24)`）を出す。プロジェクトの行は、実行中のチャットを含むと点字のスピナー（`BrailleSpinner`、`0.8s`・`steps(10)`）を出す。
+
+### 3.3 即座に書ける新規ドラフト、ピルの入力欄、単色アイコン付きモデル選択（`ModelProviderIcon.tsx`）
 
 #### ショートカット分岐・ドラフト・送信動作
 
-- **`Mod+N` vs `Mod+Shift+N`**: チャット画面における既定 `Mod+N` は新規チャットドラフト作成へ割り当て、`Mod+Shift+N` およびコマンドパレットからのワークスペース作成（[definitions-core-1.ts#L65-L72](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/keybindings/definitions-core-1.ts#L65-L72)）を残す。Electron 側のショートカット受信（[workspace-shortcut-ipc-bridge.ts#L31-L36](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/hooks/app-commands/workspace-shortcut-ipc-bridge.ts#L31-L36)）に画面分岐を置き、同時発火を防止する。
-- **即座に書ける状態**: `New Chat` 起動時は `draftId` 付きの `ThreadDraft` を中央に表示し、初回フレームで本文エディターへフォーカスする。カタログ取得完了を待たずに入力を開始でき、既存エディターの IME・添付・ドラフトストア契約（[native-chat-composer-types.ts#L49-L107](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/native-chat-composer-types.ts#L49-L107)）を共用する。
+- **`Mod+N` vs `Mod+Shift+N`**: チャット画面における既定 `Mod+N` は新規チャットドラフト作成へ割り当て、`Mod+Shift+N` およびコマンドパレットからのワークスペース作成（[definitions-core-1.ts#L65-L72](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/keybindings/definitions-core-1.ts#L65-L72)）を残す。上流の `workspace.create` は `Mod+N` と `Mod+Shift+N` の両方を既定の割り当てに持つ。Electron 側のショートカット受信（[workspace-shortcut-ipc-bridge.ts#L31-L36](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/hooks/app-commands/workspace-shortcut-ipc-bridge.ts#L31-L36)）に画面分岐を置き、同時発火を防止する。このファイルは数字キーでの移動（§3.6）とステータスバー（§2.3）のために現在すでに差し替えてあり、`onOpenNewWorkspace` は上流と同じく `openNewWorkspaceFromShortcut` を呼んでいる。
+- **実行先の決定**: `ThreadDraftTarget` は ui-spec §4.1 の順で決める。範囲のドロップダウン（§3.6）で 1 つのプロジェクトに絞り込んでいればそのプロジェクトのメインのワークスペース、そうでなければ直前に開いていたチャットのプロジェクトのメインのワークスペースとする。グループの見出しの `+` から開いた場合は、その見出しのプロジェクトかワークツリーとする。プロジェクトのメインのワークスペースを選ぶ処理は、現在ある `open-project-new-chat.ts` の `projectChatWorktree` を共通化して使う。決められない場合は `{ kind: 'unselected' }` とし、本文の入力は許して送信だけを止める。
+- **即座に書ける状態**: `New Chat` 起動時は `draftId` 付きの `ThreadDraft` を中央に表示し、初回フレームで本文エディターへフォーカスする。カタログ取得完了を待たずに入力を開始でき、既存エディターの IME・添付・ドラフトストア契約（[native-chat-composer-types.ts#L49-L112](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/native-chat-composer-types.ts#L49-L112)）を共用する。
 - **モデル初期値解決順位**: `resolveDraftModel` により **プロジェクト明示既定 → 開く直前のアクティブチャット → 最終使用設定 → 対象プロバイダ既定** の順に利用可能候補を解決する。モデルが無効な場合は次候補へフォールバックし、推論レベルだけが不適合な場合は同一モデルでレベル指定を省略する。カタログ遅延応答が利用者の明示選択を上書きしない。
-- **フォアグラウンド送信とバックグラウンド投入（`Mod+Enter`）**: 送信ごとに `requestId` と入力スナップショットを固定し、`mode: 'foreground'` は `activate: true`（[structured-agent-session-launch.ts#L172-L240](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/agent-session/launch/structured-agent-session-launch.ts#L172-L240)）で即座にセッションを開く。ドラフト上の `Mod+Enter`（`mode: 'background'`）は `activate: false` で投入して受信箱の `running` へ送りつつ、中央には同一ターゲットの新しい空ドラフトを残す。既存チャット上の送信キーとキュー操作（[use-native-chat-composer-keydown.ts#L72-L190](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/editor/use-native-chat-composer-keydown.ts#L72-L190)）は従来どおり維持する。
-- **推論レベル保持と `Shift+Tab`**: [NativeChatSessionOptionPickers.tsx#L218-L236](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickers.tsx#L218-L236) を拡張し、推論レベル変更時もモデル選択ポップオーバーを閉じない（`Esc` または外クリックで閉じた際に起点へフォーカス復帰）。キーボードでの `Shift+Tab` による推論レベル循環切替に対応する。
+- **フォアグラウンド送信とバックグラウンド投入（`Mod+Enter`）**: 送信ごとに `requestId` と入力スナップショットを固定し、`mode: 'foreground'` は `activate: true`（[structured-agent-session-launch.ts#L172-L240](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/agent-session/launch/structured-agent-session-launch.ts#L172-L240)）で即座にセッションを開く。ドラフト上の `Mod+Enter`（`mode: 'background'`）は `activate: false` で投入してアクティビティ表示の `優先` に実行中として載せつつ、中央には同一ターゲットの新しい空ドラフトを残す。既存チャット上の送信キーとキュー操作（[use-native-chat-composer-keydown.ts#L73-L214](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/editor/use-native-chat-composer-keydown.ts#L73-L214)）は従来どおり維持する。
+- **推論レベル保持と `Shift+Tab`**: [NativeChatSessionOptionPickers.tsx#L192-L210](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickers.tsx#L192-L210) を拡張し、推論レベル変更時もモデル選択ポップオーバーを閉じない（`Esc` または外クリックで閉じた際に起点へフォーカス復帰）。キーボードでの `Shift+Tab` による推論レベル循環切替に対応する。
 
 ```ts
 export type DraftModelSelection =
@@ -716,16 +904,36 @@ export function sendThreadDraft(input: {
 }): Promise<StructuredAgentLaunchResult>
 ```
 
+#### ピルの入力欄とピルの下の行
+
+ui-spec §4.4 は、モデル、アカウント、権限の選択をピルの中に置き、ピルの下の行を実行先と数値の指標だけに使う。上流の入力欄は次の構成である。
+
+- 入力欄の外枠は `NativeChatComposerField`（`composer/editor/NativeChatComposerField.tsx`）が描き、枠線つきの角丸 `rounded-xl` の箱にしている（[NativeChatComposerField.tsx#L252-L265](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx#L252-L265)）。
+- 箱の中の操作の行は `NativeChatComposerActions`（`composer/controls/NativeChatComposerActions.tsx`）が `left`（`attach`、`permissions`、`plan`、`goal` など）と `right`（`model`、`context`、`dictation` など）の 2 列として組み、`NativeChatComposerToolbar` に渡す（[NativeChatComposerActions.tsx#L222-L313](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx#L222-L313)）。コンテキストの使用量のリング（`NativeChatContextUsageRing`）は、この `right` の中にある。
+- 箱の下の行は `NativeChatComposerPane` が `NativeChatComposerDetails`（中身は `NativeChatComposerWorkspace`）として描く（[NativeChatComposerPane.tsx#L363-L365](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx#L363-L365)）。
+
+この構成に対して、次のファイルを `overrides/` に同名で置く（いずれも新規）。
+
+| ファイル                                                                       | 変更内容                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components/native-chat/composer/editor/NativeChatComposerField.tsx`           | 外枠をピルにする。最大幅 `700px`（左右の余白 `20px` を含む）で中央に置き、縁 `1px #c7d2de17`、面 `#08080826` にぼかし `16px`、角丸 `26px`、影なしにする。本文の欄は最小の高さ `76px`、余白は上と左右 `16px`・下 `4px`、`14px`・行の高さ `22px` とする                                                                                                                |
+| `components/native-chat/composer/controls/NativeChatComposerActions.tsx`       | 操作の行（高さ `42px`）を、添付の `+`、権限のチップ、余白、アカウントのチップ、モデルのチップ、マイク、送信の順に並べ直す。`context` の項目はこの行から外す。チップは `sm`・角丸 `8px`・`12px` medium の 3 段目の文字色とする。ピルの幅が `480px` 以下のときは権限のチップをアイコンだけにする                                                                       |
+| `components/native-chat/composer/controls/NativeChatComposerAccountChip.tsx`   | アカウントのチップ。選択中のエージェントにアカウントが 2 つ以上あるときだけ描く。アカウントの一覧を読む出所は §5 の未確認事項とする                                                                                                                                                                                                                                  |
+| `components/native-chat/composer/controls/NativeChatComposerDetails.tsx`       | ピルの下 `8px` の `sm` の行にする。左に実行先のチップ（`NativeChatComposerWorkspace` を使う）、右に `NativeChatContextUsageRing` を置く。使用量は、`NativeChatComposerPane` と同じく `useNativeChatContextUsageSummary(structuredTransport)` で読む（`structuredTransport` は上流でもこの部品へ渡されている）。リングの色は `75%` 以上で警告、`90%` 以上で危険とする |
+| `components/native-chat/composer/controls/native-chat-composer-placeholder.ts` | プレースホルダーを、新規ドラフトでは「Orca で何でも頼めます」、会話の途中では「追加の変更を頼む…」にする                                                                                                                                                                                                                                                             |
+
+承認を求められたときにピルの上部へ質問と対象のコマンドを出し、操作の行を `拒否`・`常に許可`・`許可` にする表示（ui-spec §4.4）は、承認の要求をどの上流の値から読むかを確認してから設計する（§5 の未確認事項）。
+
 #### モデル名横の単色プロバイダ／モデルアイコン設計（`ModelProviderIcon.tsx`）
 
 上流ソース調査で確認されたアイコン実装のギャップを解消し、モデル選択 UI と使用量メーターで統一された `currentColor` 単色グリフを提供する。
 
 **一次コードで確認済みのギャップ**
 
-- [NativeChatSessionOptionPickers.tsx#L1-L33](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickers.tsx#L1-L33) は `lucide-react` の `ChevronDown` と `SlidersHorizontal` のみを import し、プロバイダ／エージェントアイコンを持たない。同様に [NativeChatModelCombobox.tsx#L1-L28](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/session/options/controls/NativeChatModelCombobox.tsx#L1-L28) も `Check` のみでモデルアイコンを描画しない。
+- モデル選択のトリガー（[NativeChatSessionOptionPickerTrigger.tsx#L56-L62](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickerTrigger.tsx#L56-L62)）は、`agentIcon` が `TuiAgent` のときだけ、モデル名の左にエージェントのアイコン（`AgentVariantIcon`、`14px`）を出す。これはハーネスのアイコンで、モデルのファミリーを表さない。ポップオーバーのモデルの行（`NativeChatModelCombobox.tsx` が使う [AgentPickerModelRow.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/agent/AgentPickerModelRow.tsx)）は `lucide-react` の `Check` だけを import し、モデルのアイコンを描かない。
 - [ClaudeIcon](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/status-bar/accounts/provider-icons.tsx#L77-L99) は `fill="#D97757"` の固定色であり、タイポグラフィの `A\` マークは上流に存在しない。
 - Gemini エージェントは上流で廃止され（[bot-retired-agents.ts#L4-L8](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/bots/bot-retired-agents.ts#L4-L8)、後継は `antigravity`）、`provider-icons.tsx` と [AgentIcon.tsx#L16-L96](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/agent/icons/AgentIcon.tsx#L16-L96) には Gemini 用のアイコンがない。Antigravity などで Gemini 系モデルを選んだときのモデルアイコンは、`ModelProviderIcon` 側で新たに用意する。
-- `grok`, `cursor`, `antigravity`, `kimi`, `muse`, `zcode` は専用 SVG がなく [agent-favicon-assets.ts#L35-L68](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/agent/icons/agent-favicon-assets.ts#L35-L68) の PNG 画像で描画される（`currentColor` に追従しない）。
+- `grok`, `cursor`, `antigravity`, `kimi`, `muse`, `zcode` は専用 SVG がなく [agent-favicon-assets.ts#L36-L70](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/agent/icons/agent-favicon-assets.ts#L36-L70) の PNG 画像で描画される（`currentColor` に追従しない）。
 - 一方で [OpenAIIcon](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/status-bar/accounts/provider-icons.tsx#L4-L24)、[PiIcon](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/agent/icons/agent-icon-glyphs.tsx#L4-L28)、[OpenCodeIcon](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/agent/icons/agent-icon-glyphs.tsx#L138-L165) は既に `fill="currentColor"` の単色 SVG として実装されている。
 
 **型・解決関数・コンポーネント契約（`overrides/renderer/src/components/icons/ModelProviderIcon.tsx`）**
@@ -759,7 +967,7 @@ export function resolveModelVendorGlyph(
 
 export type ProviderMonochromeIconProps = Readonly<{
   glyph: ModelVendorGlyphId
-  size?: 14 | 16
+  size?: 12 | 14 | 16
   className?: string
 }>
 
@@ -768,17 +976,17 @@ export function ProviderMonochromeIcon(props: ProviderMonochromeIconProps): Reac
 
 **適用箇所**
 
-- コンポーザーフッターのモデル選択トリガ（`size={14}`）
+- ピルの中のモデルのチップ（`size={12}`）
 - `NativeChatSessionOptionPickers.tsx` / `NativeChatModelCombobox.tsx` のポップオーバー全行（お気に入りセクション・横断検索結果・プロバイダ別一覧のすべて）
 - `UsageMeterChip.tsx`（`size={14}`）および `UsageMeterPanel.tsx` の各プロバイダ行（`size={16}`）
 
 ### 3.4 会話末尾の送信待ちキューと一時停止状態
 
-[NativeChatStructuredSession.tsx#L328-L336](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx#L328-L336) ではキュー領域がコンポーザー直前に独立配置されているが、親の [NativeChatMessageList.tsx#L365-L426](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatMessageList.tsx#L365-L426) に `renderQueueTail` を追加し、`NativeChatWaitingTranscriptItems` 直後の同一 `NativeChatTranscriptColumn` 末尾へ統合する（子履歴ビューには渡さない）。
+[NativeChatStructuredSession.tsx#L367-L377](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx#L367-L377) ではキュー領域がコンポーザー直前に独立配置されているが、親の [NativeChatMessageList.tsx#L364-L427](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatMessageList.tsx#L364-L427) に `renderQueueTail` を追加し、`NativeChatWaitingTranscriptItems` 直後の同一 `NativeChatTranscriptColumn` 末尾へ統合する（子履歴ビューには渡さない）。
 
-- **同一スクロール列と末尾追従**: `NativeChatQueuedMessageList.tsx`（[NativeChatQueuedMessageList.tsx#L185-L270](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/queue/NativeChatQueuedMessageList.tsx#L185-L270)）の内側スクロールと折りたたみ・高さ上限を外し、通常メッセージと同幅の行として描画する。会話列（[NativeChatMessageList.tsx#L401-L419](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatMessageList.tsx#L401-L419)）の `contentRef` の高さ変化は `use-native-chat-transcript-resize.ts` が監視しているため、キュー行を同じ列の中に置いて高さ変化をこの監視に含め、末尾追従中の読者だけを末尾へ保ち、過去行を閲覧中の読者にはアンカーを維持する（[use-native-chat-transcript-window.ts#L206-L251](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/viewport/virtualization/use-native-chat-transcript-window.ts#L206-L251)）。
-- **行操作と重複防止**: 各カードのキーに `messageId` を用い、実送信の `submission.queuedMessageId`（[structured-agent-session-queued-cards.ts#L112-L191](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/agent-session/view/structured-agent-session-queued-cards.ts#L112-L191)）が見えた描画更新で待機行から通常行へ切り替える。hover・行内フォーカス時に `Steer` / `編集` / `取消` を表示し、コンテキストメニューからも操作できる。
-- **一時停止状態と再開導線**: [queued-message-pause.ts#L10-L60](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/native-chat/agent-session-journal/queued-messages/queued-message-pause.ts#L10-L60) が導出する停止理由（`stopped`, `failed`, `cleared`, `restarted`）および配信上限到達を観測した際は、末尾キューヘッダに **`送信待ちを一時停止中 · <理由>`** を表示し、「再開（`onResume`）」および「すべて削除（`onClearAll`）」導線を提供する。上流のキューヘッダ（[NativeChatQueueHeader.tsx#L8-L108](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/queue/NativeChatQueueHeader.tsx#L8-L108)）は `Paused` / `Queued` の表示と `Clear all`・`Resume` ボタンを持つが、停止理由は表示しないため、理由の表示を追加する。
+- **同一スクロール列と末尾追従**: `NativeChatQueuedMessageList.tsx`（[NativeChatQueuedMessageList.tsx#L185-L280](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/queue/NativeChatQueuedMessageList.tsx#L185-L280)）の内側スクロールと折りたたみ・高さ上限を外し、通常メッセージと同幅の行として描画する。会話列（[NativeChatMessageList.tsx#L401-L420](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatMessageList.tsx#L401-L420)）の `contentRef` の高さ変化は `use-native-chat-transcript-resize.ts` が監視しているため、キュー行を同じ列の中に置いて高さ変化をこの監視に含め、末尾追従中の読者だけを末尾へ保ち、過去行を閲覧中の読者にはアンカーを維持する（[use-native-chat-transcript-window.ts#L207-L253](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/viewport/virtualization/use-native-chat-transcript-window.ts#L207-L253)）。
+- **行操作と重複防止**: 各カードのキーに `messageId` を用い、実送信の `submission.queuedMessageId`（[structured-agent-session-queued-cards.ts#L112-L180](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/agent-session/view/structured-agent-session-queued-cards.ts#L112-L180)）が見えた描画更新で待機行から通常行へ切り替える。hover・行内フォーカス時に `Steer` / `編集` / `取消` を表示し、コンテキストメニューからも操作できる。
+- **一時停止状態と再開導線**: [queued-message-pause.ts#L12-L21](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/native-chat/agent-session-journal/queued-messages/queued-message-pause.ts#L12-L21) が導出する停止理由（`stopped`, `failed`, `cleared`, `restarted`）および配信上限到達を観測した際は、末尾キューヘッダに **`送信待ちを一時停止中 · <理由>`** を表示し、「再開（`onResume`）」および「すべて削除（`onClearAll`）」導線を提供する。上流のキューヘッダ（[NativeChatQueueHeader.tsx#L13-L147](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/queue/NativeChatQueueHeader.tsx#L13-L147)）は `Paused` / `Queued` の表示と `Clear all`・`Resume` ボタンを持つが、停止理由は表示しないため、理由の表示を追加する。
 
 ```ts
 export type QueueTailRender = (input: { readerAtEnd: boolean }) => React.ReactNode
@@ -800,9 +1008,9 @@ export type QueueTailProps = Pick<
 現在の [native-chat-open-subagent.ts#L1-L174](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/subagents/native-chat-open-subagent.ts#L1-L174) と [NativeChatSubagentTranscripts.tsx#L70-L217](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/subagents/NativeChatSubagentTranscripts.tsx#L70-L217) は、サブエージェントを親チャットの上に重ねるシートとして開く。親チャットはマウントされたまま残るが、シートを開いている間は [NativeChatSubagentSheetLayer.tsx#L129-L170](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/subagents/NativeChatSubagentSheetLayer.tsx#L129-L170) が親チャットの内容全体を `inert` にするため、親の会話・下書き・承認カードを操作できない。このシート表示を廃止し、親チャットを中央で操作できる状態に保ったまま、右ペインへサブエージェント・差分・端末を集約する。
 
 - **Shell 右ペイン配置**: [RightSidebar.tsx#L170-L186](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/right-sidebar/RightSidebar.tsx#L170-L186) の幅制御を流用した `ThreadRightPaneHost` を配置する。開閉状態・幅は Shell 側で管理し、タブ種別（`subagent` / `diff` / `terminal`）と各タブ選択対象はスレッド単位で保持する。初期状態は閉とし、ウィンドウ幅 `1080px` 未満の狭い画面では中央幅を確保するため非モーダルのオーバーレイ表示へ切り替える。
-- **親コンポーザーとスクロールの保護**: 親側の `NativeChatMessageList` へは `subagentView` の `agentId: null` を渡す。`NativeChatStructuredSession.tsx` はサブエージェントの状態を `useStructuredNativeChatSubagents` から受け取り（[NativeChatStructuredSession.tsx#L147-L149](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx#L147-L149)）、会話全体を `NativeChatSubagentSheetLayer` で包んでいる（[NativeChatStructuredSession.tsx#L236-L354](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx#L236-L354)）ため、この包みを外して `inert` を適用しない。`useStructuredNativeChatSubagents`（[use-structured-native-chat-subagents.tsx#L16-L113](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/subagents/use-structured-native-chat-subagents.tsx#L16-L113)）はシート用に `layer`・`promptSlot`・`chip`・`dock`・`pairedAsks` を返すので、子詳細はこれらを右ペインへポータル描画し、開閉時の横幅変化のみを親リストのスクロールアンカー再計測へ通知する。
+- **親コンポーザーとスクロールの保護**: 親側の `NativeChatMessageList` へは `subagentView` の `agentId: null` を渡す。`NativeChatStructuredSession.tsx` はサブエージェントの状態を `useStructuredNativeChatSubagents` から受け取り（[NativeChatStructuredSession.tsx#L152](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx#L152)）、会話全体を `NativeChatSubagentSheetLayer` で包んでいる（[NativeChatStructuredSession.tsx#L254-L399](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx#L254-L399)）ため、この包みを外して `inert` を適用しない。`useStructuredNativeChatSubagents`（[use-structured-native-chat-subagents.tsx#L16-L113](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/subagents/use-structured-native-chat-subagents.tsx#L16-L113)）はシート用に `layer`・`promptSlot`・`chip`・`dock`・`pairedAsks` を返すので、子詳細はこれらを右ペインへポータル描画し、開閉時の横幅変化のみを親リストのスクロールアンカー再計測へ通知する。
 - **画面外サブエージェント実行中浮動チップ**: 親スレッド内で実行中のサブエージェント行がスクロールによりビューポート外へ出た場合、`IntersectionObserver` で可視状態を監視し、右ペインが閉じているか別項目を開いている間だけ親画面隅に「サブエージェント実行中」浮動チップを表示してワンクリックで該当サブエージェントを右ペインへ開けるようにする。
-- **Diff と Terminal の統合**: [open-uncommitted-entry.ts#L6-L44](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/right-sidebar/source-control/listing/open-uncommitted-entry.ts#L6-L44) は右ペインの `diff` タブへ選択を送り、[runtime-git-diff-client.ts#L44-L71](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/runtime/source-control/git/runtime-git-diff-client.ts#L44-L71) で読み取り専用プレビューを表示する。端末は [TerminalLegacyTerminalPanes.tsx#L75-L108](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal/workbench/TerminalLegacyTerminalPanes.tsx#L75-L108) および [TerminalOverlaySlot.tsx#L58-L118](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal-pane/mounting/TerminalOverlaySlot.tsx#L58-L118) の配置ターゲットに右ペインスロットを追加し、単一 PTY マウントを破壊せずに移動する。
+- **Diff と Terminal の統合**: [open-uncommitted-entry.ts#L6-L44](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/right-sidebar/source-control/listing/open-uncommitted-entry.ts#L6-L44) は右ペインの `diff` タブへ選択を送り、[runtime-git-diff-client.ts#L64-L83](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/runtime/source-control/git/runtime-git-diff-client.ts#L64-L83) で読み取り専用プレビューを表示する。端末は [TerminalLegacyTerminalPanes.tsx#L75-L108](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal/workbench/TerminalLegacyTerminalPanes.tsx#L75-L108) および [TerminalOverlaySlot.tsx#L58-L118](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal-pane/mounting/TerminalOverlaySlot.tsx#L58-L118) の配置ターゲットに右ペインスロットを追加し、単一 PTY マウントを破壊せずに移動する。
 
 ```ts
 export type ThreadRightPaneTab =
@@ -833,16 +1041,37 @@ export function openThreadSubagent(input: {
 }): void
 ```
 
-### 3.6 プロジェクト別表示と表示の切り替え
+### 3.6 表示の切り替え、範囲、整理した表示、表示オプション、チャットの行
 
-受信箱（§3.2）とプロジェクト別表示は、同じチャットの行の配列から作る。行の配列を作る処理は 1 つだけとし、受信箱は優先順に並べ、プロジェクト別表示はプロジェクトごとにまとめる。2 つの表示が別々に行を作ると、状態の判定や検索の対象が食い違うためである。
+アクティビティ表示（§3.2）と整理した表示（[ui-spec.md](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/docs/ui-spec.md) §3.6）は、同じチャットの行の配列から作る。行の配列を作る処理は 1 つだけとし、アクティビティ表示は区分に、整理した表示はグループにまとめる。2 つの表示が別々に行を作ると、状態の判定や表示する項目が食い違うためである。チャットの行の形（ui-spec §3.10）も 2 つの表示で同じにする。
+
+現在のコード（`overrides/renderer/src/components/sidebar-chats/`）は、行の配列を `use-sidebar-chat-rows.ts` の `useSidebarChatRows` で 1 つだけ作っている。そのうえで、アクティビティ表示（`SidebarActivitySection.tsx`）とプロジェクト別表示（`SidebarProjectsSection.tsx`）を `SidebarChatList.tsx` が `view` の値（`'inbox'` か `'projects'`）で切り替える。表示の切り替えは、`SidebarHeader.tsx`（`components/sidebar/chrome/` の差し替え）の見出しの行にあるベル（`BellIcon`）のボタンで行い、注意の要る行があるとベルに点を出す。2 つの表示は別の行の部品を使う。
+
+- `SidebarActivityRow.tsx`: エージェントのマーク、タイトル、最新の返信（`reply`）、フォルダーのアイコンとプロジェクト名、ブランチを並べる。
+- `SidebarChatRow.tsx`: エージェントのマーク、タイトル、状態だけの 1 行である。
+
+どちらの行も、子セッション（サブエージェント）があると件数のチップ（`ChildrenChip`）を出し、押すと親の行の下に子の行を木の線でつないで並べる。子の行を押すと親のチャットを開く。ホバー中の操作（`RowActions`）は「完了にする」とピン留めの 2 つである。見た目はすべて `sidebar-mock.css` のクラスと固定の色で描いている。
+
+ui-spec は、ピン留めと子の行を持たない行を 2 つの表示で共通に使う。ピン留めと子の行の扱いは ui-spec の未確認事項であるため、本書でも決めず §5 に置く。決まるまでは、現在の `pinnedFirst`、`ChildrenChip`、子の行を残す。Phase 2 で次の形に書き換える。
 
 ```ts
-export type SidebarChatView = 'inbox' | 'projects'
+export type SidebarChatView = 'activity' | 'organized'
 
 export type SidebarProjectKey = Readonly<{
   hostId: ExecutionHostId
   repoId: Repo['id']
+}>
+
+export type SidebarChatRowPlace = Readonly<{
+  projectName: string | null
+  hostName: string | null
+  branch: string | null
+  folderPath: string | null
+}>
+
+export type SidebarChatRowPullRequest = Readonly<{
+  number: number
+  state: 'open' | 'merged' | 'closed' | 'draft'
 }>
 
 export type SidebarChatRow = Readonly<{
@@ -852,57 +1081,72 @@ export type SidebarChatRow = Readonly<{
   state: ThreadInboxState
   lastActivityAt: number
   project: SidebarProjectKey | null
+  agent: AgentType | null
+  runningSubagentCount: number
+  place: SidebarChatRowPlace
+  pullRequest: SidebarChatRowPullRequest | null
+  worktreeLabel: string | null
+  reply: string | null
+  children: readonly SidebarChatChild[]
 }>
 
-export type SidebarProject = Readonly<{
-  key: SidebarProjectKey
-  repo: Repo
-}>
-
-export type SidebarProjectGroup = Readonly<{
-  key: SidebarProjectKey
+export type SidebarChatGroup = Readonly<{
   id: string
-  repo: Repo
+  kind: 'project' | 'worktree' | 'status' | 'pr' | 'all'
+  label: string
   rows: readonly SidebarChatRow[]
-  collapsedState: Extract<ThreadInboxState, { kind: 'attention' } | { kind: 'running' }> | null
-}>
-
-export type SidebarProjectGroups = Readonly<{
-  projects: readonly SidebarProjectGroup[]
-  unassigned: readonly SidebarChatRow[]
+  children: readonly SidebarChatGroup[]
+  collapsedState: Exclude<ThreadInboxState, { kind: 'idle' }> | null
 }>
 
 export function buildSidebarChatRows(
-  sources: readonly SidebarChatRowSource[]
+  sources: readonly SidebarChatRowSource[],
+  openRowKey: string | null
 ): readonly SidebarChatRow[]
 
-export function orderInboxRows(rows: readonly SidebarChatRow[]): readonly SidebarChatRow[]
-
-export function groupRowsByProject(input: {
+export function groupSidebarChatRows(input: {
   rows: readonly SidebarChatRow[]
+  groupBy: WorkspaceGroupBy
+  splitByWorktree: boolean
   projects: readonly SidebarProject[]
-}): SidebarProjectGroups
+  projectOrder: ProjectOrderBy
+}): readonly SidebarChatGroup[]
 ```
 
-1. **行の作成**: `buildSidebarChatRows` は §3.2 の入力から行を作る。チャットの一覧は統合タブ目録の構造化セッションのタブ（`getStructuredAgentSessionTabs`）とし、状態・未読・最新活動時刻は Activity のスレッド（`useAllAgentPaneThreads`）から `chatPaneKey(sessionId)` で引く。構造化セッションの状態フィードは `agentStatusByPaneKey` を通して Activity のスレッドに入る。子セッションは `classifyChildAgents` で除く。`project` は、行のワークスペースが属するリポジトリとそのホストの組とする。所属を解決できない行は `project: null` とし、`unassigned` に入れてプロジェクト別表示の末尾の「その他」の下に置く。`folder:` のワークスペースは `Repo` を持たないため、現在は「その他」に入る。
-2. **純粋関数の分離**: `orderInboxRows` と `groupRowsByProject` は副作用を持たない関数とし、`overrides/renderer/src/components/sidebar-chats/sidebar-chat-rows.ts` に置く。`groupRowsByProject` はプロジェクトの順序を `projects` の並び（上流の `repos` の順から非表示のプロジェクトを除いたもの）、各プロジェクトの行を `lastActivityAt` の降順（同値は `StructuredThreadAddress` キー順）で決める。チャットのないリポジトリも空の `rows` で返す。
-3. **表示の状態**: 選んだ表示、プロジェクトの開閉、プロジェクトごとの追加表示の件数は次の型で持つ。表示と開閉は `localStorage` の `orca.overrides.sidebarChats.view` と `orca.overrides.sidebarChats.collapsed` に保存し、追加表示の件数は保存しない。`localStorage` の読み書きは、使用量メーターの [use-usage-meter.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/renderer/src/components/usage-meter/use-usage-meter.ts#L12-L40) にある `readStored` / `writeStored` / `usePersistedState` を共通の `overrides/renderer/src/lib/local-preference.ts` へ移して両方から使う。
+`SidebarProjectKey`、`SidebarProject`、`SidebarChatChild`、`buildSidebarChatRows`、`SidebarChatRowSource` は現在の `sidebar-chat-rows.ts` にある。`SidebarChatView` は現在 `'inbox' | 'projects'` で、`'activity' | 'organized'` に変える。現在の `SidebarChatRow` は、`project` の後ろに `agent`（`AgentType | null`）、`branch`、`worktreeLabel`、`reply`、`children` を持つ。`runningSubagentCount`、`place`、`pullRequest` は新しく足す項目で、`branch` は `place.branch` へ移す。`SidebarChatRowSource` も同じように変える。`worktreeLabel` と `reply` はホバーカード（10.）だけが使う。`children` は §5 で子の行の扱いが決まるまで残し、`runningSubagentCount` は `children` のうち実行中のものから数える。`groupSidebarChatRows` と `SidebarChatGroup` は新規で `sidebar-chat-projections.ts` に置き、現在 `sidebar-chat-rows.ts` にある `groupRowsByProject`、`SidebarProjectGroup`、`SidebarProjectGroups`、`UNASSIGNED_PROJECT_ID` を置き換える。`WorkspaceGroupBy` は [workspace-view-options.ts#L10](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-view/workspace-view-options.ts#L10)、`ProjectOrderBy` は `@shared/ui-chrome/ui-chrome-types` の上流の型である。
 
-```ts
-export type SidebarProjectsViewState = Readonly<{
-  view: SidebarChatView
-  collapsed: ReadonlySet<string>
-  extraPages: ReadonlyMap<string, number>
-}>
+1. **行の作成**: `buildSidebarChatRows` は §3.2 の入力から行を作る。現在の `use-sidebar-chat-rows.ts` の `toRowSources` は、チャットの一覧を統合タブ目録の構造化セッションのタブ（`getStructuredAgentSessionTabs`）とし、状態・未読・最新活動時刻を Activity のスレッド（`useAllAgentPaneThreads({ inbox: true })`）から `structuredTabPaneKey(tab)` で引く。子セッションは `classifyChildAgents` で親の行から外し、親の行の `children` に入れる。エージェントはスレッドの `agentType`（なければタブの `agentSessionAgent`）、ブランチはワークツリーの `branch`、`worktreeLabel` はワークツリーの表示名（メインのワークツリーでは「プロジェクト名 (main)」）、`reply` はスレッドの `responsePreview` から読む。この処理に、場所（プロジェクト名、リモートホスト名、フォルダーのパス）と PR の番号と状態を読む処理を足す。これらの値と、ホバーカードに足す値を上流のどこから読むかは §5 の未確認事項とする。
+2. **プロジェクトの単位**: `project` は、行のワークスペースが属するリポジトリとそのホストの組とする（現在の `projectOf` と同じ）。ui-spec §3.6 は Git で管理していないフォルダーワークスペースも 1 つのプロジェクトとして扱う。上流のフォルダーワークスペースは `kind: 'folder'` の `Repo`（`@shared/repository/repo-kind` の `isFolderRepo`）で、そのワークスペースの ID は `<リポジトリ ID>::<パス>` の形である（`@shared/worktree/id` の `composeWorktreeId`）。現在の `resolveRepo` はこの ID の先頭のリポジトリ ID（`getRepoIdFromWorktreeId`）で `repos` を引くため、フォルダーワークスペースの行もその `Repo` に解決されるとコードからは読める（実機では未確認）。リポジトリを解決できない行は `project: null` になり、プロジェクト別表示の末尾の「Other」のグループ（`UnassignedProjectRow`）に入る。ui-spec の整理した表示には「その他」のグループがないため、この行の置き場所は §5 の未確認事項とする。
+3. **表示の切り替え**: 絞り込みの行の右端に、受信箱のアイコン（lucide の `Inbox`）の `sm` のアイコンボタンを置き、アクティビティ表示の間は `aria-pressed="true"` と `bg-surface-selected` にする。選んだ表示は現在と同じ `localStorage` の `orca.overrides.sidebarChats.view` に保存する。保存値の解釈は `'inbox'` を `'activity'`、`'projects'` を `'organized'` として読み替え、初期値を `'activity'` にする（現在の `useSidebarChatView` の初期値は `'projects'`）。上流の `sidebarBody`（[ui-slice-contract-preferences.ts#L37](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/ui/ui-slice-contract-preferences.ts#L37)）は保存されず、ワークスペースの表示（[worktree-activation.ts#L134](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/workspace/activation/worktree-activation.ts#L134)）でも書き換わるため、`SidebarChatView` は `sidebarBody` に対応させない。
+4. **範囲のドロップダウン**: `SidebarScopeDropdown.tsx`（新規）とする。選んだプロジェクトとホストは、上流のワークスペースの絞り込みと同じ `filterRepoIds` と `visibleWorkspaceHostIds` に保存する（対応は [workspace-row-filters.ts#L22-L32](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-view/workspace-row-filters.ts#L22-L32) の `WORKSPACE_ROW_FILTER_UI_FIELDS`）。ポップオーバーは幅 `232px` で、開くとプロジェクトの検索欄にフォーカスする。リモートホストがあるときだけ `ホスト` の見出しとチェック項目を出す。プロジェクトを 1 つに絞り込んでいる間は、行の 2 行目からプロジェクト名を省く（8.）。
+5. **表示オプション**: `SidebarViewOptionsMenu.tsx`（新規）とし、「…」の `sm` のアイコンボタンで幅 `232px` のメニューを開く。各項目の保存先は次の表のとおりとする。`並べ替え` と `プロジェクトの順` の項目を選んだときだけメニューを閉じる。
 
-export const SIDEBAR_PROJECT_THREAD_PAGE_SIZE = 5
-```
+   | ui-spec のグループ | 保存先                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+   | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | 整理               | 上流の `groupBy`（`repo`、`workspace-status`、`pr-status`、`none`。[workspace-view-options.ts#L19-L24](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-view/workspace-view-options.ts#L19-L24)）。`ワークツリーで分ける` は上流に対応する値がないため、`localStorage` の `orca.overrides.sidebarChats.splitByWorktree`（新規）に保存する。アクティビティ表示の間は無効にする                                                                                                 |
+   | 期間の区分         | §3.2 の `orca.overrides.sidebarChats.periods`。アクティビティ表示の間だけ有効にする                                                                                                                                                                                                                                                                                                                                                                                                               |
+   | 並べ替え           | 上流の `sortBy` の `recent`・`name`・`manual`（[#L26-L40](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-view/workspace-view-options.ts#L26-L40)）と、`groupBy` が `repo` のときだけ出す `projectOrderBy` の `manual`・`recent`（[#L42-L45](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-view/workspace-view-options.ts#L42-L45)）                                                                                                                  |
+   | 表示               | ui-spec は上流の `VIEW_OPTIONS` を対応先に挙げるが、上流の `WORKSPACE_VIEW_OPTIONS` はメニューの項目の一覧であり、行に出す項目は `worktreeCardProperties` が持つ（候補の値は `WORKSPACE_CARD_DISPLAY_CHOICES` の `branch`・`inline-agents`・`host` と `WORKSPACE_CARD_PROPERTY_CHOICES` の `pr`）。対応先は §5 の未確認事項とする                                                                                                                                                                 |
+   | その他             | `隠すワークスペース` は `WorkspaceRowFilters` の各項目（[workspace-row-filters.ts#L11-L19](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-view/workspace-row-filters.ts#L11-L19)）に保存し、行の絞り込みは上流の `filterWorkspaceRows` で行う。`ボットで作成` に対応する項目は上流にない（§5）。`コンパクト` は上流の設定 `compactWorktreeCards`（[#L47-L51](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/workspace-view/workspace-view-options.ts#L47-L51)） |
 
-4. **上流の状態との関係**: 上流の `sidebarBody`（[ui-slice-contract-preferences.ts#L36](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/ui/ui-slice-contract-preferences.ts#L36)）は保存されず、ワークスペースの表示（[worktree-activation.ts#L134](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/workspace/activation/worktree-activation.ts#L134)）でも書き換わる。そのため `SidebarChatView` は `sidebarBody` に対応させず、`overrides/` 側の保存値だけで決める。上流の `SidebarHeader.tsx` のベルのボタン（[SidebarHeader.tsx#L136](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/chrome/SidebarHeader.tsx#L136)）は、`チャット` の一覧を表示している間は `SidebarChatView` を切り替える。
-5. **部品の構成**: `overrides/renderer/src/components/sidebar-chats/` に `SidebarProjectsView.tsx`（見出し行と一覧）、`SidebarProjectRow.tsx`（プロジェクトの行）、`SidebarChatRow.tsx`（チャットの行、受信箱と共用）、`ProjectGlyph.tsx`（プロジェクトアイコン）を置く。行の高さと字下げは `28px` と `32px` の定数として `sidebar-chat-row-styles.ts` に置き、受信箱も同じ定数を使う。
-6. **差し込み位置**: 受信箱とプロジェクト別表示を上流の `WorktreeList`（[index.tsx#L280-L289](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L280-L289)）の位置に表示する。上流の `worktree-list/listing/WorktreeList.tsx` と `chrome/SidebarHeader.tsx` を同名で差し替え、`index.tsx` は差し替えない。
+   1 種類以上を隠している間は、絞り込みの行の下に隠している種類を示す 1 行と `すべて表示` を出す。隠している種類は上流の `activeWorkspaceRowFilterKeys` で求める。
+
+6. **グループの作り方**: `groupSidebarChatRows` は副作用を持たない関数とし、完了の行（§3.2）を除いた行をグループにまとめる。整理した表示は、グループの後ろに §3.2 と同じ `完了` の区分を置く。
+   - `repo`: プロジェクトの順は、`projectOrder` が `manual` なら現在の `useSidebarProjects` の並び（上流の `repos` の順から非表示のプロジェクトを除いたもの）、`recent` なら最新活動日時の新しい順とする。`splitByWorktree` がオンのときは、プロジェクトの下に `address.workspaceId` ごとの `worktree` のグループを作る。フォルダーワークスペースだけのプロジェクトは分けない。
+   - `workspace-status`: ワークスペースのステータス（Todo、In progress、In review、Done）ごとにまとめる。
+   - `pr-status`: 行の `pullRequest.state` ごとにまとめる。
+   - `none`: `チャット` の見出しの `all` のグループ 1 つにする。
+   - グループの中の行は `sortBy` の順に並べる。行が 0 件のグループは返さない。現在の `groupRowsByProject` はチャットのないリポジトリも空の `rows` で返すため、この点を変える。
+   - `collapsedState` は、グループの中の行が持つ状態のうち §3.2 の優先順位で最も高いものとする。閉じたグループでは、この状態の色の `8px` の点をアイコンの右上に重ねる。現在の `SidebarProjectGroup` は状態を持たず、実行中の行があるかどうか（`running`）だけを持ち、`SidebarProjectRow.tsx` はそのとき開閉にかかわらずアイコンの位置に点字のスピナーを出す。
+7. **件数の上限と開閉**: 1 つのグループの表示は、現在の `pageProjectRows` と `SIDEBAR_PROJECT_THREAD_PAGE_SIZE = 5` を使う。現在の `pageProjectRows` は上限を超えても開いているチャットの行だけを残し、「Show more」で 5 件ずつ増やし、「Show less」で戻す（ページ数は保存しない）。ui-spec に合わせ、状態を持つ行も残し、`さらに N 件を表示` で全件を表示する。グループの開閉は現在の `useSidebarProjectCollapse`（`orca.overrides.sidebarChats.collapsed`）で保存し、キーを `SidebarChatGroup['id']` にする。開閉では、現在の `ExpandRegion`（`sidebar-mock.css` の `.pexpand`、`grid-template-rows` と `opacity` を `0.15s` の `ease-out` で変える）を ui-spec §1.5 の開閉のモーション（`200ms`、`cubic-bezier(0.25, 1, 0.5, 1)`）にする。
+8. **チャットの行**: 現在の `SidebarChatRow.tsx` を ui-spec §3.10 の 2 行の行に書き換え、アクティビティ表示もこの部品を使う。`SidebarActivityRow.tsx` は削除する。行の下に出している最新の返信は、ホバーカード（10.）だけに出す。2 行目に何を出すかは、行と表示の文脈から決める副作用のない関数 `sidebarChatRowLines`（新規、`sidebar-chat-rows.ts`）で決める。文脈は、範囲を 1 つのプロジェクトに絞り込んでいるか、`groupBy`、ワークツリーの見出しの下か、`表示` で外した項目、`コンパクト` の 5 つとする。2 行目に何も残らない行と、`コンパクト` がオンのときは `md`（32px）の 1 行の行にする。行の色はホバー中 `bg-surface-hover`、押下中 `bg-surface-pressed`、中央で開いている行 `bg-surface-selected` とする。はみ出す文字は省略記号を使わず、はみ出したときだけ右端 `24px` を `mask-image` でフェードさせる。
+9. **数字キーでの移動**: 現在ある。上流の `workspace.selectByIndex`（既定 `Mod+1`、1〜9 のどれでも発火する。[definitions-core-1.ts#L147-L166](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/keybindings/definitions-core-1.ts#L147-L166)）は、`workspace-shortcut-ipc-bridge.ts` が `window.api.ui.onJumpToWorktreeIndex` で受け取る（[workspace-shortcut-ipc-bridge.ts#L80](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/hooks/app-commands/workspace-shortcut-ipc-bridge.ts#L80)）。差し替えたこのファイルは、チャット画面（`activeView === 'terminal'`）で `visible-chat-order.ts` の `openVisibleChatAt(index)` を呼び、ワークスペースではなく一覧の上から N 番目のチャットを開く。一覧の並びは `SidebarChatList.tsx` が `visibleChatOrder` で作って `publishVisibleChatOrder` で渡し、開いている子の行も 1 つと数える。`Ctrl` を押している間に行の右端へ `Ctrl+1`〜`Ctrl+9`（`JumpBadge`）を出す表示は、`use-ctrl-held.ts` が `window` の `keydown`・`keyup`・`blur` を見て切り替える。Phase 2 では、並びを新しい区分とグループの順に合わせる。
+10. **ホバーカード**: 現在ある `SidebarChatHoverCard.tsx` を使う。現在のカードは `components/ui/hover-card.tsx` ではなく、`document.body` へのポータルで、行の `data-hc` の要素に `mouseover` かフォーカスが入るとすぐに出る。幅は `248px`、`pointer-events: none` で、タイトル、相対時刻、状態、プロジェクト、ブランチ、ワークツリー、サブエージェントの件数を出す。ui-spec §3.10 に合わせ、表示まで `350ms` 待つようにし、幅を `284px` にし、最新の返信と、ui-spec が挙げる残りの項目を足す。
+11. **部品の構成と差し込み位置**: 一覧は、現在と同じく上流の `WorktreeList`（[index.tsx#L278-L287](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L278-L287)）の位置に、差し替えた `worktree-list/listing/WorktreeList.tsx` から `SidebarChatList` を描く。差し替えた `chrome/SidebarHeader.tsx` は、現在の見出しの行（「Activity」か「By project」の文字、検索のアイコンボタン、ベルのボタン）を外し、上段の 2 行（§2.3）の下に ui-spec §3.1 の絞り込みの行（範囲のドロップダウン、表示の切り替え、表示オプション）を置く。全グループを開閉するキーの操作（`useCollapseAllShortcut`）は ui-spec に定めがないため残す。`SidebarChatList.tsx` は `SidebarActivitySection.tsx` と `SidebarProjectsSection.tsx` を切り替え、後者を整理した表示に書き換える。グループの見出しは現在の `SidebarProjectRow.tsx` を書き換えて使い、右クリックメニュー（`ProjectMenuLeadingItems`、`ProjectMenuTrailingItems`）、キーボードでのメニュー位置（`menuPointFor`）、`+` の処理（`openProjectNewChat`）を残す。見出しは `md`（32px）とし、左の `30px` の枠に `18px` のアイコンを置き、木の線（`--tree-line`）をアイコンの中心から下ろす。行と見出しの高さは `CONTROL_HEIGHT`（§2.2）を使い、色は 8. の行の色と `FOCUS_RING_CLASS` にする。すべての部品が `sidebar-mock.css` のクラスを使わなくなったら、このファイルを削除する（§2.1）。`index.tsx` は差し替えない。
 
 ### 3.7 プロジェクトの編集（名前とアイコン）
+
+この節の内容は現在の `overrides/` にある（`components/project-edit/`、`components/project-menu/project-menu-items.tsx`、`components/repo/repo-icon.tsx`、`components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx`、`components/sidebar/SidebarModalHost.tsx`）。Phase 2 では、§2.2 の部品の書き直しに合わせて見た目だけを ui-spec §3.7 に合わせる。
 
 上流の `Repo` はすでに `displayName`、`repoIcon`、`badgeColor` を持つ（[repo-types.ts#L44-L49](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/repository/repo-types.ts#L44-L49)）。保存は上流の `updateRepo`（[repo-update.ts#L113-L160](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/repos/repo-update.ts#L113-L160)）を使い、ローカルのリポジトリは `window.api.repos.update`、リモートホストのリポジトリは `repo.update` の RPC で保存する。保存形式は変えず、新しい永続データは作らない。
 
@@ -916,27 +1160,61 @@ Synara の `ProjectAppearance`（[projectAppearance.ts#L400-L402](file:///C:/dev
 | ローカル名の空欄                | `displayName` をフォルダー名（`path` の末尾の名前）に戻す         |
 
 ```ts
+export type ProjectBadgeColor = (typeof REPO_COLORS)[number]
+
+export type ProjectEditIcon =
+  | Extract<RepoIcon, { type: 'lucide' } | { type: 'emoji' }>
+  | Readonly<{ type: 'keep' }>
+
 export type ProjectEditDraft = Readonly<{
   displayName: string
-  icon: Extract<RepoIcon, { type: 'lucide' } | { type: 'emoji' }> | Readonly<{ type: 'keep' }>
-  badgeColor: (typeof REPO_COLORS)[number]
+  icon: ProjectEditIcon
+  badgeColor: ProjectBadgeColor
 }>
 
-export type ProjectIconOption = Readonly<{
-  name: string
-  label: string
-  keywords: string
-  icon: LucideIcon
-}>
+export function draftFromRepo(repo: Repo): ProjectEditDraft
 
 export function toRepoUpdate(repo: Repo, draft: ProjectEditDraft): RepoUpdate
 ```
 
+上の型と関数は `project-edit/project-edit-draft.ts` にある。
+
 1. **画像と頭文字のアイコン**: 上流で設定した `image` と `letters` のアイコンは、ダイアログでは `{ type: 'keep' }` として保持し、保存しても変更しない。
 2. **アイコンの候補**: 上流の [repo-icon.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/repo/repo-icon.tsx#L33-L134) を `overrides/` で同名に差し替え、`getRepoLucideIconOptions` の候補を Synara の 48 種に対応する lucide アイコンへ広げる。上流の 20 種の `name` はすべて残す。`getRepoLucideIcon` は候補にない名前をフォルダーとして描くため、候補を広げないと新しいアイコンが表示されない。各候補には Synara と同じ検索用キーワードを持たせる。
 3. **絵文字の候補**: Synara の [projectEmoji.ts](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/lib/projectEmoji.ts) を `overrides/renderer/src/components/project-edit/project-emoji-options.ts` に移す。Synara は MIT ライセンスのため、ファイルの著作権表示を保持する。
-4. **部品の構成**: `overrides/renderer/src/components/project-edit/` に `EditProjectDialog.tsx`、`ProjectAppearancePicker.tsx`、`project-edit-draft.ts`（`toRepoUpdate` と検索の一致判定）を置く。ダイアログは `components/ui` の `Dialog`、`Popover`、`Input`、`Button` を使う。格子の矢印キー操作は Synara の [radioGridKeyboard.ts](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/lib/radioGridKeyboard.ts) と同じ動作を `project-edit/radio-grid-keyboard.ts` に置く。
-5. **メニューへの追加**: 上流の [RepoHeaderProjectActionsMenuContent.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx#L89-L98) を同名で差し替え、「Change Project Icon」の項目を「プロジェクトを編集…」に置き換える。§3.6 のプロジェクトの行も同じメニュー内容を使う。
+4. **部品の構成**: `overrides/renderer/src/components/project-edit/` に `EditProjectDialog.tsx`、`ProjectAppearancePicker.tsx`、`project-edit-draft.ts`（`toRepoUpdate` と検索の一致判定）、`project-edit-request.ts`（開くプロジェクトを持つ小さなストア）を置く。ダイアログは `components/ui` の `Dialog`、`Popover`、`Input`、`Button` を使う。格子の矢印キー操作は Synara の [radioGridKeyboard.ts](file:///C:/devs/github.com/Emanuele-web04/synara/apps/web/src/lib/radioGridKeyboard.ts) と同じ動作を `project-edit/radio-grid-keyboard.ts` に置く。ダイアログは、差し替えた `SidebarModalHost.tsx` が `useRequestedProjectEdit()` の値があるときに描く。
+5. **メニューへの追加**: 上流の [RepoHeaderProjectActionsMenuContent.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx#L89-L98) を同名で差し替え、「Change Project Icon」の項目を「プロジェクトを編集…」に置き換える。§3.6 のプロジェクトの見出し（`SidebarProjectRow.tsx`）も、`overrides/renderer/src/components/project-menu/project-menu-items.tsx` の同じメニュー内容を使う。「プロジェクトを編集…」の項目は `openProjectEdit(repo)` を呼ぶ。
+
+### 3.8 サイドバーの幅
+
+上流の `components/sidebar/index.tsx` は、`useSidebarResize`（`@/hooks/useSidebarResize`）でサイドバーの幅を変え、範囲をモジュール内の定数 `MIN_WIDTH = 220` と `MAX_WIDTH = 500` で決めている（[index.tsx#L63-L64](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L63-L64)、[#L190-L198](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L190-L198)）。つかむ要素は `onMouseDown` だけを持つ `div` である（[#L364-L380](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L364-L380)）。幅は上流の `sidebarWidth`（[persisted-ui-state-types.ts#L51](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/orca-profiles/persisted-ui-state-types.ts#L51)）に保存される。
+
+ui-spec §3.8 のとおり、`index.tsx` は差し替えない。差し替えると、上流が `index.tsx` を変えるたびに `sync-upstream.mjs` の変更検知に掛かり、手作業で追従する必要が生じるためである。幅の範囲、既定値（[ui-slice-agent-actions.ts#L66](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/ui/ui-slice-agent-actions.ts#L66) の `280`）、つかむ要素、保存は上流のまま使う。
+
+- **線の色**: 上流の線は、つかむ要素（`data-sidebar-resize-handle`、`peer` クラス）の隣の要素で、`peer-hover:bg-ring/50` と `peer-active:bg-ring` で色を付けている（[index.tsx#L79-L85](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L79-L85)）。`overrides/renderer/src/assets/main.css` に、`[data-sidebar-resize-handle]:hover + div` と `[data-sidebar-resize-handle]:active + div` の背景を `#ffffff2e` にする規則を加える。ドラッグ中は、線の要素に `bg-ring`、つかむ要素に `bg-ring/10` が `isResizing` で付く（[index.tsx#L364-L380](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L364-L380)）。ドラッグ中の色もこの規則で上書きできるかは、ui-spec の未確認事項と同じく §5 で実機で確かめる。現在の `overrides/` の CSS には、この規則はまだない。
+- **採用しない操作**: ダブルクリックでの復帰とキーボードでの幅の変更は、上流のつかむ要素が `onMouseDown` しか持たないため実装しない。
+
+### 3.9 コマンドパレット
+
+`検索` の行と `Ctrl+K`（`worktree.palette`）は、モーダル `'worktree-palette'` を開く。上流ではこのモーダルが `WorktreeJumpPalette`（`components/worktree-jump/WorktreeJumpPalette.tsx`）を描き（[AppRootSurfaces.tsx#L254-L259](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/AppRootSurfaces.tsx#L254-L259)）、ワークスペース、ブラウザーのタブ、ボットなどを検索する。ui-spec §3.9 のパレットは範囲が `すべて`・`チャット`・`コマンド`・`設定` で、構成も違うため、`WorktreeJumpPalette.tsx` を同名で差し替える（新規）。
+
+- **項目の出所**: チャットは §3.6 と同じ `useSidebarChatRows` の行を使う。コマンドは、現在ある差し替えの `overrides/renderer/src/components/cmd-j/quick-actions.ts` の `getCmdJQuickActions`（上流の項目、二次画面 9 種、ステータスバーの切り替え）を使う。設定は上流の `buildCmdJSettingsResults`（[palette-results.ts#L136](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/cmd-j/palette-results.ts#L136)）を使う。上流は検索語が 2 文字以上のときだけコマンドを出すが（[palette-results.ts#L272](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/cmd-j/palette-results.ts#L272)）、新しいパレットは ui-spec のとおり検索語がなくてもコマンドと設定を出す。
+- **検索と並べ方**: 検索語を空白で区切り、すべての語を含む項目を残す副作用のない関数を `overrides/renderer/src/components/worktree-jump/command-palette-model.ts`（新規）に置く。チャットはタイトル、プロジェクト名、ブランチ名を対象にする。検索語がないときは `最近` の 6 件、続けてコマンドと設定を並べ、検索語があるときは `すべて` でチャットを 5 件までにする。
+- **見た目**: 幅 `640px`、ウィンドウの上から `88px` に置き、`FLOATING_SURFACE_CLASS` の面を `180ms` で拡大しながら表示する。検索欄は `lg`（40px）、範囲のボタンは `sm`、コマンドの行は `md`、チャットの行は高さ `52px` の 2 行とする。一致した部分はアクセントの `34%` の背景で示す。
+
+### 3.10 会話の見た目
+
+ui-spec §5.1 と §5.3 の見た目は、上流の次の部品を同名で差し替えて作る（いずれも `overrides/` では新規）。
+
+| 上流の部品                                                                      | 現在の上流の形                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 変更内容                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `native-chat/appearance/native-chat-appearance-style.ts`                        | 会話の列（`NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS`）と入力欄が同じ `--chat-content-max-width` を使い、既定 `46rem`（736px）、`wide` `60rem`、`full` で制限なし（[native-chat-appearance-style.ts#L31-L32](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/appearance/native-chat-appearance-style.ts#L31-L32)、[#L213](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/appearance/native-chat-appearance-style.ts#L213)）                                | 会話の列を最大幅 `684px`・左右の余白 `20px` にし、入力欄のピル（最大幅 `700px`、§3.3）とは別の値にする。上流の幅の設定（`wide`、`full`）との関係は §5 の未確認事項とする                                                                                                                                                                                      |
+| `native-chat/messages/rows/NativeChatUserBubble.tsx`                            | ユーザーの発言の吹き出し                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 右寄せ、最大幅 `80%`、余白は上下 `10px`・左右 `16px`、角丸 `16px`、面 `bg-surface-filled`、枠線なし、`15px` にする。吹き出しの下の高さ `36px` の行に、ホバー中とフォーカス中だけ時刻と `コピー` を出す                                                                                                                                                        |
+| `native-chat/tools/runs/NativeChatToolRun.tsx`、`native-chat-tool-run-label.ts` | ツール呼び出しのまとまり（`NativeChatToolRun`）と、その見出しの文（`nativeChatToolRunSentence`。種類を「, 」と「and」でつなぐ）                                                                                                                                                                                                                                                                                                                                                                                                       | 見出しを `sm`・`12px` の補助文字色にし、種類ごとの件数を `·` でつなぐ文に変える。行を高さ `28px` にし、左から `8.5px` の木の線と角丸 `6px` の曲がり角で `16px` のアイコンへつなぐ。開閉の状態は上流の `useNativeChatDisclosure`（`messages/disclosure/native-chat-disclosure-store`）でチャットごとに持つ                                                     |
+| `native-chat/tools/diffs/NativeChatTurnDiffRollup.tsx`                          | 「{{count}} changed files」の見出し、`DiffLineCounts`、ファイルの行、非表示のボタン（`NativeChatCardHideButton`）を持つ枠つきのカード。表示件数は `NATIVE_CHAT_TURN_DIFF_FILE_LIMIT = 20` で畳む（[NativeChatTurnDiffRollup.tsx#L95-L147](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/tools/diffs/NativeChatTurnDiffRollup.tsx#L95-L147)、[native-chat-turn-diffs.ts#L130](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/native-chat/tools/native-chat-turn-diffs.ts#L130)） | Synara の変更ファイルのカードにする。外枠と行の区切りは ui-spec §1.3 の値、角丸 `10px`、見出しの面 `#ffffff08`。見出しの右に `元に戻す`、`レビュー`、開閉の矢印を置く。ファイルの行は `md` とし、5 件を超えたら畳む。件数は `visibleWithOverflow` に `5` を渡して変え、共有の定数は変えない。ファイルを開く処理は上流の `useNativeChatChangedFileOpen` を使う |
+| `native-chat/conversation/turns/NativeChatWorkingStatus.tsx`                    | 作業中の表示                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | 作業中の行（`sm`、`13px`）にする。`16px` の 8 本の破線のリング（`4.8s` の周期のうち `3.9s` で 2 回転）、`7s` ごとに切り替わる言葉、1 秒ごとに更新する経過時間を並べる                                                                                                                                                                                         |
+
+会話の領域の上端と下端は、常に `24px` を `mask-image` でフェードさせる。`元に戻す` が何を元に戻すか、非表示のボタンを残すか、作業中の言葉の一覧は §5 の未確認事項とする。
 
 ---
 
@@ -944,7 +1222,7 @@ export function toRepoUpdate(repo: Repo, draft: ProjectEditDraft): RepoUpdate
 
 ### 4.1 `src/main/acp/acp-dialects/` のプロバイダ別連携課題
 
-`src/main/acp/acp-dialects/` が扱うのは ACP 接続プロバイダのみであり（[acp-launch-registry.ts#L172-L192](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/launch/acp-launch-registry.ts#L172-L192)）、Claude（`src/main/claude/`）・Codex（`src/main/codex/structured/`）・Pi（`src/main/pi/`）はそれぞれ独立した構造化アダプターを持つ（[structured-agent-runtime-metadata.ts#L161-L207](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/runtime/agent-session/installation/structured-agent-runtime-metadata.ts#L161-L207)）。
+`src/main/acp/acp-dialects/` が扱うのは ACP 接続プロバイダのみであり（[acp-launch-registry.ts#L176-L197](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/launch/acp-launch-registry.ts#L176-L197)）、Claude（`src/main/claude/`）・Codex（`src/main/codex/structured/`）・Pi（`src/main/pi/`）はそれぞれ独立した構造化アダプターを持つ（[structured-agent-runtime-metadata.ts#L161-L207](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/runtime/agent-session/installation/structured-agent-runtime-metadata.ts#L161-L207)）。
 
 **サブエージェントイベント粒度と直接 Steer の現状ギャップ**
 
@@ -952,7 +1230,7 @@ export function toRepoUpdate(repo: Repo, draft: ProjectEditDraft): RepoUpdate
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | OpenCode / OpenCode2          | `OPENCODE_CHILD_SESSION_CAPABILITY` により状態・親子・逐次本文・思考・ツール行を取得（[opencode-child-sessions.ts#L11-L103](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/acp-dialects/opencode-child-sessions.ts#L11-L103)）                                                                                                                                                                                                                                                                                                                              | 停止のみ接続済み（[acp-structured-child-stop.ts#L94-L124](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/turns/acp-structured-child-stop.ts#L94-L124)）。ACP 子入力能力を確認できた場合のみ有効化 |
 | Grok                          | spawn・progress・finished とツール由来結果を取得、逐次本文・ツール中継は未接続（[grok-subagents.ts#L92-L183](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/acp-dialects/grok-subagents.ts#L92-L183)）                                                                                                                                                                                                                                                                                                                                                      | 停止は `grok-subagent-stop.ts` で接続済み。`AcpChildSessionReport` への逐次正規化を追加後、子入力 API 有無を実機確認                                                                                            |
-| Antigravity                   | 親自発ターン再開・失敗通知のみ、ACP 子の識別・本文は未接続（[antigravity-dialect.ts#L275-L336](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/acp-dialects/antigravity-dialect.ts#L275-L336)）                                                                                                                                                                                                                                                                                                                                                              | 実機 ACP 通知を採取し `AcpChildSessionReport` へ正規化。子入力 API は未確認                                                                                                                                     |
+| Antigravity                   | 親自発ターン再開・失敗通知のみ、ACP 子の識別・本文は未接続（[antigravity-dialect.ts#L229-L304](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/acp-dialects/antigravity-dialect.ts#L229-L304)）                                                                                                                                                                                                                                                                                                                                                              | 実機 ACP 通知を採取し `AcpChildSessionReport` へ正規化。子入力 API は未確認                                                                                                                                     |
 | Kilo / MiMo / OMP / 他 10 ACP | Kilo・MiMo は OpenCode dialect 流用、OMP と他 10 種は個別子マッパーなし（[acp-child-sessions.ts#L30-L90](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/timeline/acp-child-sessions.ts#L30-L90)）                                                                                                                                                                                                                                                                                                                                                           | 各配布版の通知仕様確認後に段階接続                                                                                                                                                                              |
 | Claude / Codex / Pi           | Claude は `parent_tool_use_id`、Codex は `subAgentActivity`、Pi は管理拡張 `setStatus/orca-subagents`（[claude-subagent-linkage.ts#L44-L110](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/claude/subagents/claude-subagent-linkage.ts#L44-L110)、[codex-subagent-activity.ts#L13-L110](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/codex/structured/background-work/codex-subagent-activity.ts#L13-L110)、[rpc-child-work-roster.ts#L27-L65](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/pi/rpc/rpc-child-work-roster.ts#L27-L65)） | 現状 `src/shared/rpc-contract/` に子 `agentId` 宛先 RPC なし。`agentSession.subagentSteer` を新設し、Codex 子 thread への `turn/steer` 等を検証済み接続先から段階広告                                           |
 
@@ -988,28 +1266,61 @@ export function steerSubagent(request: SubagentSteerRequest): Promise<SubagentSt
 renderer の i18n カタログは [i18n.ts#L27-L69](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/i18n/i18n.ts#L27-L69) で `locales/ja.json?url` を非同期 fetch して読み込んでいる。日本語訳の保守負荷と上流乖離を最小化するため、以下の二層管理を適用する。
 
 - **汎用訳（上流 PR 層）**: 既存 UI 文言の自然な日本語化や翻訳漏れ修正などの汎用改善は `stablyai/orca` への上流 PR として統合し、`overrides/` 側に `ja.json` 全体の複製を持たない。
-- **個人固有訳（ビルド時 JSON キーマージ層）**: 個人カスタム項目（`Ctrl+K` ページ遷移項目や個人用語調整）だけを `overrides/i18n/ja.overrides.json` にキー単位の差分 JSON として保持し、ビルド／プラグイン層で `locales/ja.json` 読み込み時にキー単位マージする。
+- **個人固有訳（実行時のキーマージ層）**: 個人カスタム項目（`Ctrl+K` ページ遷移項目や個人用語調整）だけを `overrides/renderer/src/i18n/ja.overrides.json` にキー単位の差分 JSON として保持する。この層は実装済みである。`overrides/renderer/src/i18n/ja-overrides-catalog.ts` は、renderer の実行時に `ja.overrides.json` を `i18n.addResources` で `ja` の `translation` に足す。上流の `ja.json` があとから読み込まれたときは、i18n の store の `added` イベントで同じマージをやり直す。このモジュールは、`overrides/` の部品（`SidebarHeader.tsx`、`SidebarToolbar.tsx`、`quick-actions.ts`、`sidebar-chats/` の各部品など）が副作用 import で読み込む。
 
 ### 4.3 補助プロセスの Rust 軽量化トラック
 
-セッション履歴インデックス構築を担当する `session-scanner`（[session-scanner-service-spawn.ts#L58-L74](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/ai-vault/scan-service/session-scanner-service-spawn.ts#L58-L74)）およびファイル監視を担う `@parcel/watcher`（[package.json#L242](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L242)、[parcel-watcher-process-entry.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/ipc/filesystem/watcher-process/parcel-watcher-process-entry.ts)）は独立した補助プロセス境界で動作している。これらを Rust 製バイナリへ差し替える軽量化作業は、Phase 0〜2 の基盤および UI 変更が安定した後に別トラックとして切り出し、Phase 0〜2 のリリースや上流追従サイクルと結合させない。
+セッション履歴インデックス構築を担当する `session-scanner`（[session-scanner-service-spawn.ts#L59-L79](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/ai-vault/scan-service/session-scanner-service-spawn.ts#L59-L79)）およびファイル監視を担う `@parcel/watcher`（[package.json#L244](file:///C:/devs/github.com/hoshimiyacelica/orca/package.json#L244)、[parcel-watcher-process-entry.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/ipc/filesystem/watcher-process/parcel-watcher-process-entry.ts)）は独立した補助プロセス境界で動作している。これらを Rust 製バイナリへ差し替える軽量化作業は、Phase 0〜2 の基盤および UI 変更が安定した後に別トラックとして切り出し、Phase 0〜2 のリリースや上流追従サイクルと結合させない。
 
 ---
 
 ## 5. 未確認事項と実機検証項目
 
-| Phase   | 未確認項目                                          | 実機検証手順・確認基準                                                                                                                                                                                                           |
-| ------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 | dev（`bundledDev`）での差し替え                     | 本番ビルド（`build:electron-vite`）では、`@/` と相対 import の双方で差し替えが効くことを `v1.4.287` で確認済み。`pnpm dev` でも差し替えが効くか、dev 実行中に override を追加・削除したときに再読み込みされるかは未確認          |
-| Phase 0 | `build:win` 署名なし動作と `--dir` フォールバック   | 署名用環境変数なしで `pnpm run build:win` を試行し、NSIS インストーラー生成が失敗する場合は `electron-builder --config config/electron-builder.config.cjs --win --dir` で実行可能出力を確認する                                  |
-| Phase 1 | リンクのない上流コードの記述                        | 本書の `file:///` リンクは `v1.4.287` で検査済みだが、リンクを付けていない記述（`components/ui` 差し替え表の各ファイルの固定色や影の値など）は `v1.4.287` で照合していない。各ファイルを差し替える前に上流の現行コードと照合する |
-| Phase 1 | Tailwind v4 `@source` 検出範囲                      | `overrides/renderer/src` 配下のみに書かれたユーティリティクラスが生成 CSS に含まれるかを実ビルド出力で確認する                                                                                                                   |
-| Phase 1 | 端末配色追従設定時のトークン優先順位                | `.native-chat-appearance` の `--chat-source-*` が有効な設定で `charcoal-tokens.css` の面色が適用されるか実機確認する                                                                                                             |
-| Phase 1 | 古いキーバインドプロファイルでの `Ctrl+K`           | 既存プロファイル環境で `Ctrl+K` が `worktree.palette` と `terminal.clear` のどちらに割り当たるか確認する                                                                                                                         |
-| Phase 1 | アカウント切替・ログアウト時の使用量 push 通知      | アカウント切替・サインアウト・期限切れ発生時に `rateLimits:update` の push が発火し、`UsageMeterChip` / `UsageMeterPanel` が即座に更新されるか確認する                                                                           |
-| Phase 1 | Antigravity の実ウィンドウ表示値と OpenCode Go 対応 | 実機 `RateLimitState` の `antigravity.buckets` における `group` 名（`Gemini ` プレフィックス有無）および `opencodeGo` の実表示値を確認する                                                                                       |
-| Phase 2 | プロバイダカタログ初回取得時間とリモート添付転送    | 各配布版プロバイダでのドラフト開始時カタログ取得遅延と、リモートホスト向け添付ファイル転送の成否を実機で確認する                                                                                                                 |
-| Phase 2 | 単色 `A\` SVG の 14px 視認性                        | `ModelProviderIcon` の `A\` グリフを `size={14}` でモデルピッカー全行・フッタートリガ・使用量チップへ描画し、高 DPI / 標準 DPI で文字潰れがないか目視確認する                                                                    |
-| Phase 2 | 右ペイン移動時の端末 xterm 再フィット・出力保持     | `TerminalLegacyTerminalPanes` / `TerminalOverlaySlot` で右ペインへ端末スロットを移動した際、文字サイズ再計算・フォーカス・既存出力が維持されるか確認する                                                                         |
-| Phase 2 | 旧ホスト再接続時の同一テキスト再送識別              | 旧ホスト環境で再接続中に完了した同一テキスト応答の活動判定が誤解除を起こさないか確認する                                                                                                                                         |
-| Phase 3 | 各配布版の子通知粒度と直接 `Steer` 受理             | Codex 子 thread への `turn/steer`、Claude SDK・OpenCode・Grok・Antigravity・Pi 管理拡張それぞれで子セッション宛て入力と逐次イベントが受理されるか実機検証する                                                                    |
+### 5.1 ui-spec で決まっていない点
+
+次の点は ui-spec.md が決めていないため、本書でも決めない。ui-spec を更新してから設計に反映する。
+
+| Phase   | 項目                                       | 決める内容                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Phase 1 | 一般の入力欄と select のトリガー           | ui-spec §1.3 と §1.4 は、入力欄（ui-spec §4.4）の縁とコマンドパレットの検索欄の高さだけを決めている。ダイアログなどの入力欄と select のトリガーの面の色、`input` の高さを決める                                                                                                                                                                                                                  |
+| Phase 1 | ダイアログとシートの本体                   | ui-spec §1.2 の浮動面の一覧にダイアログとシートが入っていない。本体の面の色、ぼかし、影を決める                                                                                                                                                                                                                                                                                                  |
+| Phase 1 | 本文の行の中のボタン                       | `button.tsx` の `chip`、`chip-padded`、`chip-flush`（いずれも `h-4`、`16px`）と `xs-compact`（`h-5`、`20px`）を 3 段階の高さに含めるかを決める（[button.tsx#L112-L113](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/ui/button.tsx#L112-L113)、[#L147-L153](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/ui/button.tsx#L147-L153)） |
+| Phase 2 | 期間の区分の境界                           | `今日` と `昨日` を暦日で区切るか経過時間で区切るか、`過去 7 日間` が `今日` と `昨日` を含むかを決める                                                                                                                                                                                                                                                                                          |
+| Phase 2 | 失敗の状態の終わり                         | 失敗の行が `優先` から外れる条件（チャットを開いたとき、次のターンが成功したときなど）を決める                                                                                                                                                                                                                                                                                                   |
+| Phase 2 | プロジェクトを解決できない行               | ui-spec の整理した表示には「その他」のグループがない。プロジェクトを解決できない行をどこに置くかを決める                                                                                                                                                                                                                                                                                         |
+| Phase 2 | 表示オプションの `表示` の保存先           | ui-spec §3.6 の対応先 `VIEW_OPTIONS` は上流の構造と合わない（本書 §3.6 の 5.）。`worktreeCardProperties` を使うか新しい UI 設定にするかを決める。`場所 (プロジェクトとホスト)` のプロジェクトには上流に対応する値がない                                                                                                                                                                          |
+| Phase 2 | `ボットで作成` の絞り込み                  | 上流の `WorkspaceRowFilters` に対応する項目がない。新しい UI 設定にするか、項目を外すかを決める                                                                                                                                                                                                                                                                                                  |
+| Phase 2 | 並べ替えの `手動`                          | 上流の `manual` はワークスペースをドラッグで並べ替える設定である。チャットの行をドラッグで並べ替えられるようにするかを決める                                                                                                                                                                                                                                                                     |
+| Phase 2 | パレットのワークスペースとブラウザーのタブ | ui-spec §3.9 の範囲にワークスペースとブラウザーのタブがない。ui-spec §2.3 はワークスペースの機能をコマンドパレット経由で使えるようにするとしているため、その導線を決める                                                                                                                                                                                                                         |
+| Phase 2 | 会話の列の幅と文字の大きさ                 | ui-spec §5.1 は列の最大幅 `684px` と本文 `15px` を決めている。上流の幅の設定（既定、`wide`、`full`）と文字の大きさの設定を残すかを決める                                                                                                                                                                                                                                                         |
+| Phase 2 | 変更ファイルのカード                       | `元に戻す` がターンのファイルの変更を戻すのか、上流の巻き戻し（`NativeChatRewindAction`）を使うのかを決める。上流のカードにある非表示のボタン（設定 `nativeChatTurnDiffSummary`）を残すかも決める                                                                                                                                                                                                |
+| Phase 2 | 作業中の言葉                               | ui-spec §5.3 は「考えています」「読み進めています」を例に挙げるだけである。言葉の一覧と順序を決める                                                                                                                                                                                                                                                                                              |
+| Phase 2 | 行のピン留め                               | ui-spec の未確認事項のとおり、参照用モックには行のピン留めがない。現在のコードは、`RowActions` のピンのボタン、ピンの印、`activitySections` の `pinnedFirst` でピン留めした行を先頭に置く（§3.2）。新しい設計で残すか外すかを決める。決まるまでは現在の動きを残す                                                                                                                                |
+| Phase 2 | サブエージェントの子の行                   | ui-spec の未確認事項のとおり、参照用モックはサブエージェントを 1 行目の件数だけで表す。現在のコードは、`ChildrenChip` で親の行の下に子の行を開く（§3.6）。件数だけにするか、子の行を残すかを決める。決まるまでは現在の動きを残す                                                                                                                                                                 |
+| Phase 2 | リサイズハンドルの線の色                   | ui-spec の未確認事項のとおり、`index.tsx` を差し替えずに `overrides/` の CSS だけで線の色を変えられるかが決まっていない。§3.8 の方法で足りない場合の扱いを決める                                                                                                                                                                                                                                 |
+| Phase 2 | ui-spec の「未確認事項」のほかの 4 点      | セッション履歴を開く導線、タッチとモバイルでのホバー表示、参照用モックの会話ペインのヘッダーとタイトルバーの関係、チャットの途中でのアカウントの切り替えは、それぞれ `AiVaultPanel`（§2.5）、ホバー中だけの操作（§3.2、§3.6）、`AppWorkspaceShell`（§3.1）、アカウントのチップ（§3.3）の設計に影響する                                                                                           |
+
+### 5.2 実機検証項目
+
+| Phase   | 未確認項目                                          | 実機検証手順・確認基準                                                                                                                                                                                                                                                                                                                                                |
+| ------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phase 0 | dev（`bundledDev`）での差し替え                     | 本番ビルド（`build:electron-vite`）では、`@/` と相対 import の双方で差し替えが効くことを以前の基準（`v1.4.287`）で確認した。現在の基準コミット（`upstream-base.txt`）では再確認していない。`pnpm dev` でも差し替えが効くか、dev 実行中に override を追加・削除したときに再読み込みされるかは未確認                                                                    |
+| Phase 0 | `build:win` 署名なし動作と `--dir` フォールバック   | 署名用環境変数なしで `pnpm run build:win` を試行し、NSIS インストーラー生成が失敗する場合は `electron-builder --config config/electron-builder.config.cjs --win --dir` で実行可能出力を確認する                                                                                                                                                                       |
+| Phase 1 | リンクのない上流コードの記述                        | 本書の `file:///` リンクは、`upstream-base.txt` の基準コミットを土台にした作業ツリーで、リンク先のファイルと行の範囲があることを検査した。リンクを付けていない記述（`components/ui` 差し替え表の各ファイルの固定色や影の値など）は、この基準で照合していない。各ファイルを差し替える前に上流の現行コードと照合する                                                    |
+| Phase 1 | Tailwind v4 `@source` 検出範囲                      | `overrides/renderer/src` 配下のみに書かれたユーティリティクラスが生成 CSS に含まれるかを実ビルド出力で確認する                                                                                                                                                                                                                                                        |
+| Phase 1 | 端末配色追従設定時のトークン優先順位                | `.native-chat-appearance` の `--chat-source-*` が有効な設定で `charcoal-tokens.css` の面色が適用されるか実機確認する                                                                                                                                                                                                                                                  |
+| Phase 1 | 古いキーバインドプロファイルでの `Ctrl+K`           | 既存プロファイル環境で `Ctrl+K` が `worktree.palette` と `terminal.clear` のどちらに割り当たるか確認する                                                                                                                                                                                                                                                              |
+| Phase 1 | アカウント切替・ログアウト時の使用量 push 通知      | アカウント切替・サインアウト・期限切れ発生時に `rateLimits:update` の push が発火し、`UsageMeterChip` / `UsageMeterPanel` が即座に更新されるか確認する                                                                                                                                                                                                                |
+| Phase 1 | Antigravity の実ウィンドウ表示値と OpenCode Go 対応 | 実機 `RateLimitState` の `antigravity.buckets` における `group` 名（`Gemini ` プレフィックス有無）および `opencodeGo` の実表示値を確認する                                                                                                                                                                                                                            |
+| Phase 1 | 会話ペインのカードの色                              | `--chat-canvas-mix: 3.5%` の会話ペインが、`rgba(237, 237, 239, 0.035)` を `#0e0e10` に重ねた色と一致するかを、CDP のスクリーンショットで色を測って確認する                                                                                                                                                                                                            |
+| Phase 1 | メニューのホバーとキーボード選択の区別              | Radix のメニューの行が、ポインターのホバーとキーボードでの移動を区別できる属性を持つかを確認する（未確認）。区別できない場合、`ROW_HIGHLIGHT_CLASS` の 2 色（`#ffffff0d` と `#ebebeb17`）を分けられない                                                                                                                                                               |
+| Phase 2 | プロバイダカタログ初回取得時間とリモート添付転送    | 各配布版プロバイダでのドラフト開始時カタログ取得遅延と、リモートホスト向け添付ファイル転送の成否を実機で確認する                                                                                                                                                                                                                                                      |
+| Phase 2 | 単色 `A\` SVG の 12px と 14px の視認性              | `ModelProviderIcon` の `A\` グリフを、モデルのチップ（`size={12}`）、モデル選択ポップオーバーの全行、使用量チップ（`size={14}`）へ描画し、高 DPI / 標準 DPI で文字潰れがないか目視確認する                                                                                                                                                                            |
+| Phase 2 | 実行中の判定の出所                                  | 起動中、停止処理中、実行中の子セッションを、`AgentListStatus` か Activity のスレッドのどの値で読めるかを確認する                                                                                                                                                                                                                                                      |
+| Phase 2 | チャットの行とホバーカードの値の出所                | エージェント、実行中のサブエージェントの件数、ブランチかフォルダーのパス、リモートホスト名、PR の番号と状態、ホバーカードの値（ワークスペースのステータス、スリープ中、Issue、ポート、メモ、作成元）を、`toRowSources` の入力（構造化セッションのタブ、Activity のスレッド、`repos`）と上流の store から読めるかを確認する                                            |
+| Phase 2 | フォルダーワークスペースのプロジェクト              | 現在のコードでは、`resolveRepo` が `getRepoIdFromWorktreeId` でワークスペースの ID から `Repo` を引く。フォルダーワークスペースの ID も `repoId::path` の形のため、行は `kind: 'folder'` の `Repo` へ解決されるとコードから読める（§3.6 の 2.）。フォルダーワークスペースでチャットを開き、プロジェクト別表示でそのフォルダーの見出しの下に行が出るかを実機で確認する |
+| Phase 2 | アカウントのチップと承認のピルの入力                | 選択中のエージェントのアカウントの一覧と、承認の要求（質問と対象のコマンド）を、入力欄の部品へ渡せる上流の値を確認する                                                                                                                                                                                                                                                |
+| Phase 2 | リサイズハンドルの線の色                            | §3.8 の CSS を `overrides/renderer/src/assets/main.css` に加えたビルドで、つかむ要素のホバー中、押下中、ドラッグ中（`isResizing`）の線の色が `#ffffff2e` になるかを、CDP のスクリーンショットで色を測って確認する。ドラッグ中のつかむ要素に付く `bg-ring/10` の面が残るかも確認する                                                                                   |
+| Phase 2 | 右ペイン移動時の端末 xterm 再フィット・出力保持     | `TerminalLegacyTerminalPanes` / `TerminalOverlaySlot` で右ペインへ端末スロットを移動した際、文字サイズ再計算・フォーカス・既存出力が維持されるか確認する                                                                                                                                                                                                              |
+| Phase 2 | 旧ホスト再接続時の同一テキスト再送識別              | 旧ホスト環境で再接続中に完了した同一テキスト応答の活動判定が誤解除を起こさないか確認する                                                                                                                                                                                                                                                                              |
+| Phase 3 | 各配布版の子通知粒度と直接 `Steer` 受理             | Codex 子 thread への `turn/steer`、Claude SDK・OpenCode・Grok・Antigravity・Pi 管理拡張それぞれで子セッション宛て入力と逐次イベントが受理されるか実機検証する                                                                                                                                                                                                         |
