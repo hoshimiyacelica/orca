@@ -53,15 +53,26 @@ git -C orca remote add origin https://github.com/hoshimiyacelica/orca.git
 
 #### モジュール解決規則と禁止事項
 
-Vite 8 の組み込み alias が `enforce: 'pre'` プラグインより先に動く実測事実に合わせ、プラグインが `config` フックで `resolve.alias` から `@` と `@renderer` を取り除き、`resolveId` で全経路を一元解決する。
+プラグインは、上流ルートと overrides ルートの組（ルート対応表）を受け取る。ビルド対象ごとの対応表は次のとおりである。
 
-| import 形式           | 記述場所                     | 解決先                                                                                                                                                   |
-| --------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@/x` / `@renderer/x` | 任意                         | `overrides/renderer/src/x` を優先し、無ければ `src/renderer/src/x`                                                                                       |
-| `./x` / `../x`        | 上流 `src/renderer/src` 配下 | 通常解決先と同相対パス・同拡張子が `overrides/renderer/src` に存在すれば差し替え、無ければ `null` を返して Vite 既定解決（`?worker`・`?url` 含む）へ委譲 |
-| `@upstream/x`         | `overrides/` 配下            | 常に `src/renderer/src/x`（元ファイルの再輸出・ラッパー用、再差し替えしない）                                                                            |
-| `@shared/x`           | `overrides/` 配下            | 常に `src/shared/x`                                                                                                                                      |
-| `./x` / `../x`        | `overrides/` 配下            | **ビルドエラー**（TypeScript `paths` は相対 import に代替先を持てず解決先が乖離するため禁止）                                                            |
+| ビルド対象                        | ルート対応表（上流 → overrides）                                                 | 差し替え優先のエイリアス    | 上流固定のエイリアス                    |
+| --------------------------------- | -------------------------------------------------------------------------------- | --------------------------- | --------------------------------------- |
+| renderer と renderer ワーカー     | `src/renderer/src` → `overrides/renderer/src`、`src/shared` → `overrides/shared` | `@`・`@renderer`、`@shared` | `@upstream`、`@upstream-shared`         |
+| main                              | `src/main` → `overrides/main`、`src/shared` → `overrides/shared`                 | `@main`、`@shared`          | `@upstream-main`、`@upstream-shared`    |
+| preload（`out/preload/index.js`） | `src/preload` → `overrides/preload`、`src/shared` → `overrides/shared`           | `@preload`、`@shared`       | `@upstream-preload`、`@upstream-shared` |
+
+Vite 8 の組み込み alias が `enforce: 'pre'` プラグインより先に動く実測事実に合わせ、プラグインが `config` フックで `resolve.alias` から差し替え優先のエイリアスを取り除き、`resolveId` で全経路を一元解決する。
+
+| import 形式              | 記述場所                         | 解決先                                                                                                                                                                                                |
+| ------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 差し替え優先のエイリアス | 任意                             | 対応する overrides ルートの `x` を優先し、無ければ上流ルートの `x`                                                                                                                                    |
+| `./x` / `../x`           | 対応表のいずれかの上流ルート配下 | 通常解決先がどの上流ルートに属するかで組を選び、その組の overrides ルートに同相対パス・同拡張子のファイルがあれば差し替え、無ければ `null` を返して Vite 既定解決（`?worker`・`?url` 含む）へ委譲する |
+| 上流固定のエイリアス     | `overrides/` 配下                | 常に上流ルートの `x`（元ファイルの再輸出・ラッパー用、再差し替えしない）                                                                                                                              |
+| `./x` / `../x`           | `overrides/` 配下                | **ビルドエラー**（TypeScript `paths` は相対 import に代替先を持てず解決先が乖離するため禁止）                                                                                                         |
+
+たとえば `src/main` のファイルが `../shared/file-watch/watcher-ignore-dirs` を相対 import すると、解決先は `src/shared` に属するため、`overrides/shared/file-watch/watcher-ignore-dirs.ts` があればそれに差し替わる。Rollup の入口ファイル（`main-build-entry-points.ts` の全入口と preload の `index.ts`）は importer なしで解決されるため差し替えられない。入口が import する下位モジュールを差し替える。
+
+`overrides/shared` の差し替えは main・preload・renderer のビルドに反映されるが、CLI（`tsc` で `src/shared` を直接コンパイル）、guest preload 6 本（`configFile: false` の独立ビルド）、Vitest には反映されない。
 
 #### プラグインの実装
 
@@ -69,12 +80,13 @@ Vite 8 の組み込み alias が `enforce: 'pre'` プラグインより先に動
 
 #### 上流ファイルを変更しない登録
 
-ルートの [electron.vite.config.js](file:///C:/devs/github.com/hoshimiyacelica/orca/electron.vite.config.js) は、上流の `electron.vite.config.ts` の既定エクスポートを読み込み、[electron-vite-overrides-config.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/build/electron-vite-overrides-config.ts) の `withUpstreamOverrides` で包んで返す。`withUpstreamOverrides` は、上流の設定の renderer `plugins` と `worker.plugins` の先頭に解決プラグインを追加する。ワーカーにも追加するのは、プラグインが `resolve.alias` から `@` と `@renderer` を取り除くため、ワーカー側のビルドでも `@/` を解決する必要があるからである。
+ルートの [electron.vite.config.js](file:///C:/devs/github.com/hoshimiyacelica/orca/electron.vite.config.js) は、上流の `electron.vite.config.ts` の既定エクスポートを読み込み、[electron-vite-overrides-config.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/build/electron-vite-overrides-config.ts) の `withUpstreamOverrides` で包んで返す。`withUpstreamOverrides` は、上流の設定の main `plugins`、preload `plugins`、renderer `plugins` と `worker.plugins` の先頭に解決プラグインを追加する。main では上流の Sucrase プラグインより前に置かれるが、解決プラグインは `resolveId` だけを持つため `transform` の順序は変わらない。renderer のワーカーにも追加するのは、プラグインが `resolve.alias` から `@` と `@renderer` を取り除くため、ワーカー側のビルドでも `@/` を解決する必要があるからである。差し替えファイルが 1 つも無いとき、`out/main`・`out/preload`・`out/renderer` は解決プラグインを追加する前のビルドとバイト単位で一致する。
 
 electron-vite は設定ファイルを `electron.vite.config.js`、`.ts`、`.mjs`、`.cjs`、`.mts`、`.cts` の順に探し、最初に見つかったファイルを使う（[lib-DoUt4oMD.js#L1510-L1518](file:///C:/devs/github.com/hoshimiyacelica/orca/node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js#L1510-L1518)）。このため、上流の `build:win`・`build:electron-vite`・`dev` は、上流のスクリプトを変更しなくても `electron.vite.config.js` を使う。
 
 - 上流の `.gitignore` は `/electron.vite.config.js` を無視対象にしている。このファイルは追跡済みなので無視の影響を受けないが、新しく追加し直すときは `git add -f` が必要である。
-- 並列ビルド用の [electron-vite-target.config.cts#L1-L15](file:///C:/devs/github.com/hoshimiyacelica/orca/config/electron-vite-target.config.cts#L1-L15) は `--config` で指定され、上流の `electronViteConfig` を直接読み込むため、差し替えが適用されない。`build:release:javascript:parallel` と `build:release-overlap:app` はこの経路を使うので、個人用ビルドでは使わない。
+- 並列ビルド用の [electron-vite-target.config.cts#L1-L15](file:///C:/devs/github.com/hoshimiyacelica/orca/config/electron-vite-target.config.cts#L1-L15) は `--config` で指定され、上流の `electronViteConfig` を直接読み込むため、差し替えが適用されない。`build:electron-vite:parallel`・`build:release:javascript:parallel`・`build:release:parallel`・`build:release-overlap:app` はこの経路を使うので、個人用ビルドでは使わず、`--config` を付けない `pnpm build:electron-vite` を使う。
+- ビルド後に `node overrides/scripts/verify-fork-build.mjs` を実行すると、`out/renderer/.vite/manifest.json` が `overrides/renderer/src` のモジュールを含むかどうかで、`out/` が `electron.vite.config.js` を通ったビルドかを判定する。含まなければ終了コード `1` を返す。この判定は renderer の出力だけを見るため、main と preload を別経路で作り直した場合は検出できない。
 
 ### 1.3 TypeScript 検査・エクスポート契約・上流差分検知・自動追従スクリプト
 
@@ -82,21 +94,27 @@ electron-vite は設定ファイルを `electron.vite.config.js`、`.ts`、`.mjs
 
 `config/tsconfig.tc.web.json` を `extends` し、`composite: false`・`noEmit: true` のもとで `paths` と `include` を定義する。
 
-| 設定キー                                     | 値・優先順                                                                                                                                                                            | 役割                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `extends`                                    | `../config/tsconfig.tc.web.json`                                                                                                                                                      | 上流の厳格型チェック・DOM/ES 設定を継承                               |
-| `compilerOptions.paths`（`@` / `@renderer`） | `["./renderer/src/*", "../src/renderer/src/*"]`                                                                                                                                       | `overrides` 側を先頭に置き、Vite 解決順序と一致させる                 |
-| `compilerOptions.paths`（`@upstream`）       | `["../src/renderer/src/*"]`                                                                                                                                                           | 元モジュールの型参照専用                                              |
-| `compilerOptions.paths`（`@shared`）         | `["../src/shared/*"]`                                                                                                                                                                 | 共有契約の直接参照専用                                                |
-| `include`                                    | `../src/renderer/src/env.d.ts`, `../src/renderer/src/**/*`, `../src/preload/api-types.ts`, `../src/preload/api/**/*`, `../src/shared/**/*`, `./renderer/src/**/*`, `./contracts/**/*` | 上流呼び出し元・override 本体・契約生成物を単一プロジェクトとして検査 |
+| 設定キー                                      | 値・優先順                                                                                                                                                                                                                | 役割                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `extends`                                     | `../config/tsconfig.tc.web.json`                                                                                                                                                                                          | 上流の厳格型チェック・DOM/ES 設定を継承                               |
+| `compilerOptions.paths`（`@` / `@renderer`）  | `["./renderer/src/*", "../src/renderer/src/*"]`                                                                                                                                                                           | `overrides` 側を先頭に置き、Vite 解決順序と一致させる                 |
+| `compilerOptions.paths`（`@upstream`）        | `["../src/renderer/src/*"]`                                                                                                                                                                                               | 元モジュールの型参照専用                                              |
+| `compilerOptions.paths`（`@shared`）          | `["./shared/*", "../src/shared/*"]`                                                                                                                                                                                       | `overrides` 側を先頭に置き、Vite 解決順序と一致させる                 |
+| `compilerOptions.paths`（`@upstream-shared`） | `["../src/shared/*"]`                                                                                                                                                                                                     | 元の共有モジュールの型参照専用                                        |
+| `include`                                     | `../src/renderer/src/env.d.ts`, `../src/renderer/src/**/*`, `../src/preload/api-types.ts`, `../src/preload/api/**/*`, `../src/shared/**/*`, `./renderer/src/**/*`, `./contracts/renderer/**/*`, `./contracts/shared/**/*` | 上流呼び出し元・override 本体・契約生成物を単一プロジェクトとして検査 |
 
-`overrides/build/` の TypeScript は、`config/tsconfig.node.json` を `extends` する `overrides/tsconfig.node.json` で検査する。
+`config/tsconfig.node.json` を `extends` する 2 つのプロジェクトが、renderer 以外を検査する。どちらも `include` に `../src/main/**/*` のような上流ディレクトリ全体を入れず、上流の型は import をたどって読み込む。
+
+| プロジェクト                      | `include`                                                                                             | `paths`                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `overrides/tsconfig.node.json`    | `./build/**/*.ts`, `./main/**/*`, `./shared/**/*`, `./contracts/main/**/*`, `./contracts/shared/**/*` | `@main`・`@shared`（overrides 側が先頭）、`@upstream-main`・`@upstream-shared`       |
+| `overrides/tsconfig.preload.json` | `./preload/**/*`, `./contracts/preload/**/*`                                                          | `@preload`・`@shared`（overrides 側が先頭）、`@upstream-preload`・`@upstream-shared` |
 
 #### エクスポート契約検査（`overrides/scripts/check-overrides.mjs`）
 
-上流ファイルが相対パスで対象モジュールを import している場合、TypeScript 単体では上流の型だけを見てしまう。そのため、[generate-override-contracts.mjs](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/scripts/generate-override-contracts.mjs) が、上流に同名ファイルが存在する `.ts` / `.tsx` override ごとに `overrides/contracts/` 配下へ契約ファイルを生成する。契約ファイルは、override の値のエクスポートが上流の値のエクスポートをすべて含み、型が互換であることを表す。上流の文字列・数値・真偽値の定数はリテラル型なので、値の違いで失敗しないように上流側を `string`・`number`・`boolean` へ広げて比較する。型だけのエクスポート（`type`・`interface`）は契約に含まれない。
+上流ファイルが相対パスで対象モジュールを import している場合、TypeScript 単体では上流の型だけを見てしまう。そのため、[generate-override-contracts.mjs](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/scripts/generate-override-contracts.mjs) が、renderer・main・preload・shared の各領域で、上流に同名ファイルが存在する `.ts` / `.tsx` override ごとに `overrides/contracts/<領域>/` 配下へ契約ファイルを生成する。契約ファイルは、override の値のエクスポートが上流の値のエクスポートをすべて含み、型が互換であることを表す。上流の文字列・数値・真偽値の定数はリテラル型なので、値の違いで失敗しないように上流側を `string`・`number`・`boolean` へ広げて比較する。型だけのエクスポート（`type`・`interface`）は契約に含まれない。
 
-[check-overrides.mjs](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/scripts/check-overrides.mjs) は、契約の生成、`overrides/renderer/src` 内の相対 import の検出、`overrides/tsconfig.node.json` と `overrides/tsconfig.web.json` の型検査を順に実行し、1 つでも失敗すれば終了コード `1` を返す。`overrides/contracts/` は生成物なので `overrides/.gitignore` で追跡対象から外す。
+[check-overrides.mjs](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/scripts/check-overrides.mjs) は、契約の生成、全領域の overrides ルート内の相対 import の検出、`overrides/renderer/src` の CSS 属性検査、`overrides/tsconfig.node.json`・`overrides/tsconfig.web.json`・`overrides/tsconfig.preload.json` の型検査を順に実行し、1 つでも失敗すれば終了コード `1` を返す。`overrides/preload` にファイルが無いときは、入力が無いと `tsc` が TS18003 で失敗するため、`overrides/tsconfig.preload.json` の型検査を省略する。`overrides/contracts/` は生成物なので `overrides/.gitignore` で追跡対象から外す。
 
 ```powershell
 node overrides/scripts/check-overrides.mjs

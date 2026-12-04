@@ -6,24 +6,30 @@ import { findStaleCssHooks } from './find-stale-css-hooks.mjs'
 import {
   generateOverrideContracts,
   listFiles,
-  overrideRoots
+  overrideScopes
 } from './generate-override-contracts.mjs'
 
 const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]*)['"]/g
 const SOURCE_FILE = /\.(ts|tsx|mts|js|jsx|mjs)$/
-const TYPECHECK_PROJECTS = ['overrides/tsconfig.node.json', 'overrides/tsconfig.web.json']
+const TYPECHECK_PROJECTS = [
+  { project: 'overrides/tsconfig.node.json', requiredSource: null },
+  { project: 'overrides/tsconfig.web.json', requiredSource: null },
+  { project: 'overrides/tsconfig.preload.json', requiredSource: 'overrides/preload' }
+]
 const TSC_HEAP_MB = 8192
 
 export function findRelativeImports(repoRoot) {
-  const { overridesSource } = overrideRoots(repoRoot)
-  return listFiles(overridesSource)
-    .filter((file) => SOURCE_FILE.test(file))
-    .flatMap((file) =>
-      [...readFileSync(file, 'utf8').matchAll(RELATIVE_IMPORT)].map((match) => ({
-        file: relative(repoRoot, file),
-        specifier: match[1]
-      }))
-    )
+  return overrideScopes(repoRoot).flatMap((scope) =>
+    listFiles(scope.overridesSource)
+      .filter((file) => SOURCE_FILE.test(file))
+      .flatMap((file) =>
+        [...readFileSync(file, 'utf8').matchAll(RELATIVE_IMPORT)].map((match) => ({
+          file: relative(repoRoot, file),
+          specifier: match[1],
+          hint: `${scope.alias}/ or ${scope.upstreamAlias}/`
+        }))
+      )
+  )
 }
 
 function typescriptCompiler(repoRoot) {
@@ -33,24 +39,32 @@ function typescriptCompiler(repoRoot) {
   return join(dirname(manifestPath), typeof bin === 'string' ? bin : bin.tsc)
 }
 
+function hasInputs(repoRoot, requiredSource) {
+  return requiredSource === null || listFiles(join(repoRoot, requiredSource)).length > 0
+}
+
 export function typecheckOverrides(repoRoot) {
   const compiler = typescriptCompiler(repoRoot)
-  return TYPECHECK_PROJECTS.filter((project) => {
+  return TYPECHECK_PROJECTS.filter(({ project, requiredSource }) => {
+    if (!hasInputs(repoRoot, requiredSource)) {
+      console.log(`typecheck skipped: ${project} (no files in ${requiredSource})`)
+      return false
+    }
     const result = spawnSync(
       process.execPath,
       [`--max-old-space-size=${TSC_HEAP_MB}`, compiler, '--noEmit', '-p', project],
       { cwd: repoRoot, stdio: 'inherit' }
     )
     return result.status !== 0
-  })
+  }).map(({ project }) => project)
 }
 
 export function runOverrideChecks(repoRoot) {
   const twins = generateOverrideContracts(repoRoot)
   console.log(`override contracts: ${twins.length}`)
   const relativeImports = findRelativeImports(repoRoot)
-  for (const { file, specifier } of relativeImports) {
-    console.error(`relative import "${specifier}" in ${file}: use @/ or @upstream/`)
+  for (const { file, specifier, hint } of relativeImports) {
+    console.error(`relative import "${specifier}" in ${file}: use ${hint}`)
   }
   const staleHooks = findStaleCssHooks(repoRoot)
   for (const { file, selector } of staleHooks) {

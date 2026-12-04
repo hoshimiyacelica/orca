@@ -1,8 +1,20 @@
 {
   "extends": "../config/tsconfig.node.json",
-  "include": ["./build/**/*.ts"],
+  "include": [
+    "./build/**/*.ts",
+    "./main/**/*",
+    "./shared/**/*",
+    "./contracts/main/**/*",
+    "./contracts/shared/**/*"
+  ],
   "compilerOptions": {
     "composite": false,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@main/*": ["./main/*", "../src/main/*"],
+      "@upstream-main/*": ["../src/main/*"],
+      "@shared/*": ["./shared/*", "../src/shared/*"],
+      "@upstream-shared/*": ["../src/shared/*"]
+    }
   }
 }
