@@ -5,7 +5,8 @@
     "./main/**/*",
     "./shared/**/*",
     "./contracts/main/**/*",
-    "./contracts/shared/**/*"
+    "./contracts/shared/**/*",
+    "../src/types/build-constants.d.ts"
   ],
   "compilerOptions": {
     "composite": false,
