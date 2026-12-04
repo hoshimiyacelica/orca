@@ -2,3 +2,7 @@
 @import './charcoal-tokens.css';
 @import './sidebar-mock.css';
 @source '../';
+
+.titlebar-logo {
+  display: none;
+}
