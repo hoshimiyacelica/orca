@@ -88,7 +88,7 @@ export function SessionOpenActions({
             </DropdownMenuItem>
           ) : null}
           {hasTargetItems ? <DropdownMenuSeparator /> : null}
-          <SessionActionMenuItems {...menuProps} />
+          <SessionActionMenuItems {...menuProps} resumeHidden />
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
