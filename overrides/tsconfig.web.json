@@ -8,7 +8,8 @@
     "../src/shared/**/*",
     "./renderer/src/**/*",
     "./contracts/renderer/**/*",
-    "./contracts/shared/**/*"
+    "./contracts/shared/**/*",
+    "../src/types/build-constants.d.ts"
   ],
   "compilerOptions": {
     "composite": false,
@@ -17,6 +18,7 @@
       "@/*": ["./renderer/src/*", "../src/renderer/src/*"],
       "@renderer/*": ["./renderer/src/*", "../src/renderer/src/*"],
       "@upstream/*": ["../src/renderer/src/*"],
+      "@main/*": ["./main/*", "../src/main/*"],
       "@shared/*": ["./shared/*", "../src/shared/*"],
       "@upstream-shared/*": ["../src/shared/*"]
     }
