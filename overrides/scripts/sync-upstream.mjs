@@ -1,16 +1,20 @@
 import { spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { listFiles, overrideRoots } from './generate-override-contracts.mjs'
 import { runOverrideChecks } from './check-overrides.mjs'
 
 const COMMIT_SHA = /^[0-9a-f]{40}$/
 const UPSTREAM_BRANCH = 'refs/heads/main'
+const UPSTREAM_REPOSITORY = 'stablyai/orca'
+const FORK_REMOTE = 'origin'
 const BASE_FILE = 'overrides/upstream-base.txt'
+const OVERRIDDEN_RENDERER_ROOT = 'overrides/renderer/src'
+const UPSTREAM_RENDERER_ROOT = 'src/renderer/src'
 const ROOT_FILES_OUTSIDE_OVERRIDES = ['electron.vite.config.js']
+const GITHUB_REMOTE_URL = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/
 const EXIT_FAILURE = 1
-const EXIT_DRIFT = 2
 
 class SyncError extends Error {
   constructor(message, exitCode = EXIT_FAILURE) {
@@ -44,8 +48,9 @@ export function parseSyncArgs(argv, cwd) {
     options: {
       commit: { type: 'string' },
       remote: { type: 'string', default: 'upstream' },
-      'accept-drift': { type: 'boolean', default: false },
+      base: { type: 'string', default: 'main' },
       'skip-install': { type: 'boolean', default: false },
+      'no-pr': { type: 'boolean', default: false },
       build: { type: 'boolean', default: false }
     }
   })
@@ -53,8 +58,9 @@ export function parseSyncArgs(argv, cwd) {
     repoRoot: cwd,
     commit: values.commit ?? null,
     remote: values.remote,
-    acceptDrift: values['accept-drift'],
+    base: values.base,
     skipInstall: values['skip-install'],
+    openPr: !values['no-pr'],
     build: values.build
   }
 }
@@ -70,38 +76,49 @@ function shortSha(sha) {
   return sha.slice(0, 10)
 }
 
-export function readUpstreamMainCommit(repoRoot, remote) {
-  const line = git(repoRoot, ['ls-remote', remote, UPSTREAM_BRANCH]).stdout
-  return assertCommitSha(line.split('\t')[0])
+function mergeTitle(latestBase) {
+  return `chore(overrides): merge upstream main ${shortSha(latestBase)}`
 }
 
-export function readCurrentBase(repoRoot) {
-  return assertCommitSha(readFileSync(join(repoRoot, BASE_FILE), 'utf8').trim())
-}
-
-export function assertCleanWorktree(repoRoot) {
+function assertCleanWorktree(repoRoot) {
   const status = git(repoRoot, ['status', '--porcelain']).stdout
   if (status !== '') {
     throw new SyncError(`working tree is not clean:\n${status}`)
   }
-  const branch = git(repoRoot, ['branch', '--show-current']).stdout
-  if (branch !== 'main') {
-    throw new SyncError(`run on main, not ${branch || 'a detached HEAD'}`)
-  }
 }
 
-export function fetchCommit(repoRoot, remote, sha) {
-  git(repoRoot, ['fetch', '--depth=1', '--no-tags', remote, sha])
+function readUpstreamMainCommit(repoRoot, remote) {
+  const line = git(repoRoot, ['ls-remote', remote, UPSTREAM_BRANCH]).stdout
+  return assertCommitSha(line.split('\t')[0])
 }
 
-export function findOverrideDrift(repoRoot, currentBase, latestBase) {
-  const { overridesSource } = overrideRoots(repoRoot)
-  const upstreamPaths = listFiles(overridesSource).map(
-    (file) => `src/renderer/src/${relative(overridesSource, file).split('\\').join('/')}`
+function fetchForkHead(repoRoot, base) {
+  git(repoRoot, ['fetch', '--no-tags', FORK_REMOTE, base])
+  return assertCommitSha(git(repoRoot, ['rev-parse', 'FETCH_HEAD']).stdout)
+}
+
+function readBaseAt(repoRoot, forkHead) {
+  return assertCommitSha(git(repoRoot, ['show', `${forkHead}:${BASE_FILE}`]).stdout)
+}
+
+function fetchUpstreamCommit(repoRoot, remote, sha) {
+  git(repoRoot, ['fetch', '--no-tags', remote, sha])
+}
+
+function findOverrideDrift(repoRoot, forkHead, currentBase, latestBase) {
+  const overriddenPaths = git(repoRoot, [
+    'ls-tree',
+    '-r',
+    '--name-only',
+    '-z',
+    forkHead,
+    OVERRIDDEN_RENDERER_ROOT
+  ])
+    .stdout.split('\0')
+    .filter(Boolean)
+  const upstreamPaths = new Set(
+    overriddenPaths.map((path) => path.replace(OVERRIDDEN_RENDERER_ROOT, UPSTREAM_RENDERER_ROOT))
   )
-  if (upstreamPaths.length === 0) {
-    return []
-  }
   const changed = git(repoRoot, [
     'diff',
     '--name-status',
@@ -109,7 +126,7 @@ export function findOverrideDrift(repoRoot, currentBase, latestBase) {
     currentBase,
     latestBase,
     '--',
-    ...upstreamPaths
+    UPSTREAM_RENDERER_ROOT
   ]).stdout
   return changed
     .split('\n')
@@ -118,89 +135,183 @@ export function findOverrideDrift(repoRoot, currentBase, latestBase) {
       const [status, path] = line.split('\t')
       return { status, upstreamPath: path }
     })
+    .filter(({ upstreamPath }) => upstreamPaths.has(upstreamPath))
 }
 
-function rebaseOnto(repoRoot, syncBranch, currentBase, latestBase) {
-  git(repoRoot, ['switch', '-c', syncBranch])
-  const rebase = git(repoRoot, ['rebase', '--onto', latestBase, currentBase, syncBranch], {
+function readStartingPoint(repoRoot) {
+  const branch = git(repoRoot, ['branch', '--show-current']).stdout
+  return branch === ''
+    ? { switchArgs: ['--detach', git(repoRoot, ['rev-parse', 'HEAD']).stdout] }
+    : { switchArgs: [branch] }
+}
+
+function assertBranchIsFree(repoRoot, syncBranch) {
+  const local = git(repoRoot, ['rev-parse', '--verify', '--quiet', `refs/heads/${syncBranch}`], {
     allowFailure: true
   })
-  if (!rebase.ok) {
-    git(repoRoot, ['rebase', '--abort'], { allowFailure: true })
-    git(repoRoot, ['switch', 'main'])
-    git(repoRoot, ['branch', '-D', syncBranch])
-    throw new SyncError(`rebase onto ${shortSha(latestBase)} conflicted; main is unchanged`)
+  if (local.ok) {
+    throw new SyncError(`branch ${syncBranch} already exists locally; delete it or merge its PR`)
+  }
+  const remote = git(repoRoot, ['ls-remote', '--heads', FORK_REMOTE, syncBranch]).stdout
+  if (remote !== '') {
+    throw new SyncError(
+      `branch ${syncBranch} already exists on ${FORK_REMOTE}; merge or close its PR`
+    )
   }
 }
 
-export function assertUpstreamTouchAllowlist(repoRoot, latestBase) {
-  const touched = git(repoRoot, ['diff', '--name-only', latestBase, 'HEAD'])
+function abandonSyncBranch(repoRoot, syncBranch, startingPoint) {
+  git(repoRoot, ['merge', '--abort'], { allowFailure: true })
+  git(repoRoot, ['reset', '--hard'], { allowFailure: true })
+  git(repoRoot, ['switch', ...startingPoint.switchArgs], { allowFailure: true })
+  git(repoRoot, ['branch', '-D', syncBranch], { allowFailure: true })
+}
+
+function assertUpstreamTouchAllowlist(repoRoot, latestBase) {
+  const touched = git(repoRoot, ['diff', '--cached', '--name-only', latestBase])
     .stdout.split('\n')
     .filter(Boolean)
   const outside = touched.filter(
     (path) => !path.startsWith('overrides/') && !ROOT_FILES_OUTSIDE_OVERRIDES.includes(path)
   )
   if (outside.length > 0) {
-    throw new SyncError(`personal commits touch upstream files:\n${outside.join('\n')}`)
+    throw new SyncError(`merge result touches upstream files:\n${outside.join('\n')}`)
   }
 }
 
-function abandonSyncBranch(repoRoot, syncBranch) {
-  git(repoRoot, ['reset', '--hard'], { allowFailure: true })
-  git(repoRoot, ['switch', 'main'], { allowFailure: true })
-  git(repoRoot, ['branch', '-D', syncBranch], { allowFailure: true })
+function startMerge(repoRoot, syncBranch, forkHead, latestBase, startingPoint) {
+  git(repoRoot, ['switch', '-c', syncBranch, forkHead])
+  const merge = git(repoRoot, ['merge', '--no-ff', '--no-commit', latestBase], {
+    allowFailure: true
+  })
+  if (!merge.ok) {
+    abandonSyncBranch(repoRoot, syncBranch, startingPoint)
+    throw new SyncError(
+      `merging ${shortSha(latestBase)} into ${shortSha(forkHead)} conflicted; nothing was changed`
+    )
+  }
+  try {
+    assertUpstreamTouchAllowlist(repoRoot, latestBase)
+  } catch (error) {
+    abandonSyncBranch(repoRoot, syncBranch, startingPoint)
+    throw error
+  }
 }
 
-function commitBase(repoRoot, latestBase) {
+function commitMerge(repoRoot, latestBase) {
   writeFileSync(join(repoRoot, BASE_FILE), `${latestBase}\n`)
   git(repoRoot, ['add', BASE_FILE])
-  git(repoRoot, ['commit', '-m', `chore(overrides): sync to upstream main ${shortSha(latestBase)}`])
+  git(repoRoot, ['commit', '-m', mergeTitle(latestBase)])
 }
 
-function moveMainToSyncBranch(repoRoot, syncBranch, currentBase) {
-  const backupBranch = `backup/main-${shortSha(currentBase)}`
-  git(repoRoot, ['branch', '-f', backupBranch, 'main'])
-  git(repoRoot, ['branch', '-f', 'main', syncBranch])
-  git(repoRoot, ['switch', 'main'])
-  git(repoRoot, ['branch', '-D', syncBranch])
-  return backupBranch
+function readForkRepository(repoRoot) {
+  const url = git(repoRoot, ['remote', 'get-url', FORK_REMOTE]).stdout
+  const match = GITHUB_REMOTE_URL.exec(url)
+  if (!match) {
+    throw new SyncError(`cannot read owner/repo from ${FORK_REMOTE} URL: ${url}`)
+  }
+  return match[1]
+}
+
+function buildPullRequestBody(currentBase, latestBase, drifts) {
+  const driftSection =
+    drifts.length === 0
+      ? '差し替え元の上流ファイルに変更はない。'
+      : [
+          '差し替え元の上流ファイルが変わった。上流の変更を読み、必要なら override に取り込む。',
+          '',
+          ...drifts.map(({ status, upstreamPath }) => `- [ ] \`${status}\` \`${upstreamPath}\``)
+        ].join('\n')
+  return [
+    '## 上流の取り込み',
+    '',
+    `- 旧基準コミット: \`${currentBase}\``,
+    `- 新基準コミット: \`${latestBase}\``,
+    `- 比較: https://github.com/${UPSTREAM_REPOSITORY}/compare/${currentBase}...${latestBase}`,
+    '',
+    '## 差し替え元の変更',
+    '',
+    driftSection,
+    '',
+    '## マージ方法',
+    '',
+    'このPRは「Create a merge commit」でマージする。squash や rebase でマージすると上流の履歴とつながらなくなり、次の取り込みで競合する。',
+    '',
+    '## Performance',
+    '',
+    '実行時の挙動は変わらない。',
+    ''
+  ].join('\n')
+}
+
+function openPullRequest(repoRoot, syncBranch, base, currentBase, latestBase, drifts) {
+  const repository = readForkRepository(repoRoot)
+  git(repoRoot, ['push', '-u', FORK_REMOTE, syncBranch])
+  const bodyDirectory = mkdtempSync(join(tmpdir(), 'sync-upstream-'))
+  try {
+    const bodyFile = join(bodyDirectory, 'body.md')
+    writeFileSync(bodyFile, buildPullRequestBody(currentBase, latestBase, drifts))
+    return run(repoRoot, 'gh', [
+      'pr',
+      'create',
+      '--repo',
+      repository,
+      '--base',
+      base,
+      '--head',
+      syncBranch,
+      '--title',
+      mergeTitle(latestBase),
+      '--body-file',
+      bodyFile
+    ]).stdout
+  } finally {
+    rmSync(bodyDirectory, { recursive: true, force: true })
+  }
 }
 
 export function runSync(options) {
   const { repoRoot } = options
   assertCleanWorktree(repoRoot)
-  const currentBase = readCurrentBase(repoRoot)
   const latestBase = options.commit
     ? assertCommitSha(options.commit)
     : readUpstreamMainCommit(repoRoot, options.remote)
+  const forkHead = fetchForkHead(repoRoot, options.base)
+  const currentBase = readBaseAt(repoRoot, forkHead)
   if (currentBase === latestBase) {
     return { status: 'up-to-date', currentBase }
   }
-  fetchCommit(repoRoot, options.remote, latestBase)
-  const drifts = findOverrideDrift(repoRoot, currentBase, latestBase)
-  if (drifts.length > 0 && !options.acceptDrift) {
-    return { status: 'drift-detected', currentBase, latestBase, drifts }
-  }
+  fetchUpstreamCommit(repoRoot, options.remote, latestBase)
+  const drifts = findOverrideDrift(repoRoot, forkHead, currentBase, latestBase)
   const syncBranch = `sync/${shortSha(latestBase)}`
-  rebaseOnto(repoRoot, syncBranch, currentBase, latestBase)
-  try {
-    assertUpstreamTouchAllowlist(repoRoot, latestBase)
-    commitBase(repoRoot, latestBase)
-    if (!options.skipInstall) {
-      runInherited(repoRoot, 'pnpm', ['install', '--frozen-lockfile'])
-    }
-    if (!runOverrideChecks(repoRoot)) {
-      throw new SyncError('override checks failed')
-    }
-  } catch (error) {
-    abandonSyncBranch(repoRoot, syncBranch)
-    throw error
+  assertBranchIsFree(repoRoot, syncBranch)
+  startMerge(repoRoot, syncBranch, forkHead, latestBase, readStartingPoint(repoRoot))
+  commitMerge(repoRoot, latestBase)
+  if (!options.skipInstall) {
+    runInherited(repoRoot, 'pnpm', ['install', '--frozen-lockfile'])
   }
-  const backupBranch = moveMainToSyncBranch(repoRoot, syncBranch, currentBase)
+  if (!runOverrideChecks(repoRoot)) {
+    return { status: 'checks-failed', branch: syncBranch, latestBase, drifts }
+  }
+  const result = options.openPr
+    ? {
+        status: 'pr-opened',
+        branch: syncBranch,
+        latestBase,
+        drifts,
+        prUrl: openPullRequest(repoRoot, syncBranch, options.base, currentBase, latestBase, drifts)
+      }
+    : { status: 'branch-ready', branch: syncBranch, latestBase, drifts }
   if (options.build) {
     runInherited(repoRoot, 'pnpm', ['run', 'build:win'])
   }
-  return { status: 'synced', currentBase, latestBase, backupBranch, drifts, built: options.build }
+  return result
+}
+
+function printDrifts(drifts) {
+  for (const { status, upstreamPath } of drifts) {
+    console.log(`  ${status}\t${upstreamPath}`)
+  }
 }
 
 function report(result) {
@@ -208,19 +319,23 @@ function report(result) {
     console.log(`up to date with upstream main ${shortSha(result.currentBase)}`)
     return 0
   }
-  if (result.status === 'drift-detected') {
+  if (result.status === 'checks-failed') {
     console.error(
-      `upstream changed overridden files between ${shortSha(result.currentBase)} and ${shortSha(result.latestBase)}:`
+      `override checks failed on ${result.branch} (merged upstream ${shortSha(result.latestBase)}).\n` +
+        'fix the overrides on that branch, push it, and open the PR; merge it with "Create a merge commit".'
     )
-    for (const { status, upstreamPath } of result.drifts) {
-      console.error(`  ${status}\t${upstreamPath}`)
-    }
-    console.error('update the overrides, commit them, and rerun with --accept-drift')
-    return EXIT_DRIFT
+    printDrifts(result.drifts)
+    return EXIT_FAILURE
   }
-  console.log(
-    `synced ${shortSha(result.currentBase)} -> ${shortSha(result.latestBase)}; previous main kept as ${result.backupBranch}`
-  )
+  if (result.drifts.length > 0) {
+    console.log('upstream changed overridden files:')
+    printDrifts(result.drifts)
+  }
+  if (result.status === 'branch-ready') {
+    console.log(`branch ${result.branch} is ready with upstream ${shortSha(result.latestBase)}`)
+    return 0
+  }
+  console.log(`opened ${result.prUrl} for ${result.branch}; merge it with "Create a merge commit"`)
   return 0
 }
 
