@@ -39,6 +39,8 @@ function parseCaptureArgs(argv) {
       eval: { type: 'string', multiple: true, default: [] },
       rightClick: { type: 'string', multiple: true, default: [] },
       probe: { type: 'string', multiple: true, default: [] },
+      probeAll: { type: 'string', multiple: true, default: [] },
+      read: { type: 'string', multiple: true, default: [] },
       headerSelector: { type: 'string', default: '[data-shell-header]' }
     }
   })
@@ -54,6 +56,8 @@ function parseCaptureArgs(argv) {
     evalFiles: values.eval,
     rightClickSelectors: values.rightClick,
     probeSelectors: values.probe,
+    probeAllSelectors: values.probeAll,
+    readFiles: values.read,
     headerSelector: values.headerSelector
   }
 }
@@ -116,9 +120,9 @@ async function readTokens(page) {
   )
 }
 
-async function readProbes(page, selectors, headerSelector) {
+async function readProbes(page, selectors, allSelectors, headerSelector) {
   return page.evaluate(
-    ({ probeSelectors, header }) => {
+    ({ probeSelectors, allSelectors: everySelectors, header }) => {
       const describe = (element) => {
         const rect = element.getBoundingClientRect()
         const computed = getComputedStyle(element)
@@ -155,6 +159,29 @@ async function readProbes(page, selectors, headerSelector) {
           return [selector, element ? describe(element) : null]
         })
       )
+      const probeAll = Object.fromEntries(
+        everySelectors.map((selector) => [
+          selector,
+          [...document.querySelectorAll(selector)].map((element) => ({
+            ...describe(element),
+            visible:
+              element.getClientRects().length > 0 &&
+              getComputedStyle(element).visibility !== 'hidden'
+          }))
+        ])
+      )
+      const dragDescendants = Object.fromEntries(
+        probeSelectors.map((selector) => {
+          const element = document.querySelector(selector)
+          const count = element
+            ? [...element.querySelectorAll('*')].filter(
+                (child) =>
+                  getComputedStyle(child).getPropertyValue('-webkit-app-region').trim() === 'drag'
+              ).length
+            : null
+          return [selector, count]
+        })
+      )
       const headerElement = document.querySelector(header)
       const headerButtons = headerElement
         ? [...headerElement.querySelectorAll('button')].map((button) => ({
@@ -163,9 +190,15 @@ async function readProbes(page, selectors, headerSelector) {
             appRegion: getComputedStyle(button).getPropertyValue('-webkit-app-region').trim()
           }))
         : []
-      return { devicePixelRatio: window.devicePixelRatio, probes, headerButtons }
+      return {
+        devicePixelRatio: window.devicePixelRatio,
+        probes,
+        probeAll,
+        dragDescendants,
+        headerButtons
+      }
     },
-    { probeSelectors: selectors, header: headerSelector }
+    { probeSelectors: selectors, allSelectors, header: headerSelector }
   )
 }
 
@@ -204,9 +237,19 @@ async function capture(options) {
     }
     const screenshotPath = join(options.outDir, `${options.name}.png`)
     await page.screenshot({ path: screenshotPath })
+    const reads = {}
+    for (const file of options.readFiles) {
+      reads[file] = await page.evaluate(readFileSync(resolve(file), 'utf8'))
+    }
     const tokens = {
+      reads,
       ...(await readTokens(page)),
-      ...(await readProbes(page, options.probeSelectors, options.headerSelector))
+      ...(await readProbes(
+        page,
+        options.probeSelectors,
+        options.probeAllSelectors,
+        options.headerSelector
+      ))
     }
     writeFileSync(
       join(options.outDir, `${options.name}.json`),
