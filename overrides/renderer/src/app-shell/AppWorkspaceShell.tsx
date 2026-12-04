@@ -204,7 +204,7 @@ export function AppWorkspaceShell(props: {
           <main
             data-shell-conversation-card=""
             data-workspace-shell-content=""
-            className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-border bg-chat-canvas"
+            className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip rounded-[12px] border border-border bg-chat-canvas"
           >
             <div
               ref={pageColumnRef}
