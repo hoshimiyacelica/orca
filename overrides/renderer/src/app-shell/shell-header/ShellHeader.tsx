@@ -110,7 +110,7 @@ function RightSidebarButton(): React.JSX.Element {
       {needsYouLabel ? (
         <span
           aria-hidden
-          className="absolute -right-0.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-agent-question px-1 text-3xs font-semibold leading-none text-white tabular-nums ring-2 ring-background"
+          className="absolute -right-0.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-agent-question px-1 text-3xs font-semibold leading-none text-primary-foreground tabular-nums ring-2 ring-background"
         >
           {needsYou}
         </span>
