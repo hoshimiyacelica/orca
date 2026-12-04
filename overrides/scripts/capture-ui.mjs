@@ -3,12 +3,12 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
   connectToApp,
-  launchDevApp,
   pickFreePort,
   stopDevApp,
   waitForStoreReady
 } from '../../config/scripts/windows-apphang-repro/electron-dev-session.mjs'
 import { createCompletedOnboardingProfile } from '../../config/scripts/windows-apphang-repro/wsl-workspace-fixture.mjs'
+import { assertPageBelongsToLaunch, launchIsolatedDevApp } from './launch-isolated-dev-app.mjs'
 
 const PROBED_TOKENS = [
   '--background',
@@ -37,7 +37,9 @@ function parseCaptureArgs(argv) {
       hover: { type: 'string' },
       key: { type: 'string', multiple: true, default: [] },
       eval: { type: 'string', multiple: true, default: [] },
-      rightClick: { type: 'string', multiple: true, default: [] }
+      rightClick: { type: 'string', multiple: true, default: [] },
+      probe: { type: 'string', multiple: true, default: [] },
+      headerSelector: { type: 'string', default: '[data-shell-header]' }
     }
   })
   return {
@@ -50,7 +52,9 @@ function parseCaptureArgs(argv) {
     hoverSelector: values.hover,
     keySteps: values.key,
     evalFiles: values.eval,
-    rightClickSelectors: values.rightClick
+    rightClickSelectors: values.rightClick,
+    probeSelectors: values.probe,
+    headerSelector: values.headerSelector
   }
 }
 
@@ -59,7 +63,11 @@ function createProfile(outDir, theme) {
   createCompletedOnboardingProfile(userDataDir)
   const profilePath = join(userDataDir, 'orca-data.json')
   const profile = JSON.parse(readFileSync(profilePath, 'utf8'))
-  profile.settings = { ...profile.settings, theme }
+  profile.settings = {
+    ...profile.settings,
+    theme,
+    workspaceDir: join(userDataDir, 'workspaces')
+  }
   writeFileSync(profilePath, `${JSON.stringify(profile, null, 2)}\n`)
   return userDataDir
 }
@@ -108,15 +116,68 @@ async function readTokens(page) {
   )
 }
 
+async function readProbes(page, selectors, headerSelector) {
+  return page.evaluate(
+    ({ probeSelectors, header }) => {
+      const describe = (element) => {
+        const rect = element.getBoundingClientRect()
+        const computed = getComputedStyle(element)
+        return {
+          rect: {
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom,
+            left: rect.left,
+            width: rect.width,
+            height: rect.height
+          },
+          borderRadius: computed.borderRadius,
+          backgroundColor: computed.backgroundColor,
+          borderWidths: {
+            top: computed.borderTopWidth,
+            right: computed.borderRightWidth,
+            bottom: computed.borderBottomWidth,
+            left: computed.borderLeftWidth
+          },
+          borderColors: {
+            top: computed.borderTopColor,
+            right: computed.borderRightColor,
+            bottom: computed.borderBottomColor,
+            left: computed.borderLeftColor
+          },
+          appRegion: computed.getPropertyValue('-webkit-app-region').trim(),
+          height: computed.height
+        }
+      }
+      const probes = Object.fromEntries(
+        probeSelectors.map((selector) => {
+          const element = document.querySelector(selector)
+          return [selector, element ? describe(element) : null]
+        })
+      )
+      const headerElement = document.querySelector(header)
+      const headerButtons = headerElement
+        ? [...headerElement.querySelectorAll('button')].map((button) => ({
+            label: button.getAttribute('aria-label'),
+            height: button.getBoundingClientRect().height,
+            appRegion: getComputedStyle(button).getPropertyValue('-webkit-app-region').trim()
+          }))
+        : []
+      return { probes, headerButtons }
+    },
+    { probeSelectors: selectors, header: headerSelector }
+  )
+}
+
 async function capture(options) {
   mkdirSync(options.outDir, { recursive: true })
-  process.env.ORCA_BACKGROUND_LAUNCH = '1'
   const cdpPort = await pickFreePort()
   const userDataDir = createProfile(options.outDir, options.theme)
-  const { child } = launchDevApp({ cdpPort, userDataDir })
+  const child = launchIsolatedDevApp({ cdpPort, userDataDir })
   try {
     const { browser, page } = await connectToApp(cdpPort)
     await waitForStoreReady(page)
+    await assertPageBelongsToLaunch(page, userDataDir)
     await page.setViewportSize(options.viewport)
     await page.waitForTimeout(options.settleMs)
     for (const file of options.evalFiles) {
@@ -143,7 +204,10 @@ async function capture(options) {
     }
     const screenshotPath = join(options.outDir, `${options.name}.png`)
     await page.screenshot({ path: screenshotPath })
-    const tokens = await readTokens(page)
+    const tokens = {
+      ...(await readTokens(page)),
+      ...(await readProbes(page, options.probeSelectors, options.headerSelector))
+    }
     writeFileSync(
       join(options.outDir, `${options.name}.json`),
       `${JSON.stringify(tokens, null, 2)}\n`
