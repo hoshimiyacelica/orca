@@ -163,7 +163,7 @@ async function readProbes(page, selectors, headerSelector) {
             appRegion: getComputedStyle(button).getPropertyValue('-webkit-app-region').trim()
           }))
         : []
-      return { probes, headerButtons }
+      return { devicePixelRatio: window.devicePixelRatio, probes, headerButtons }
     },
     { probeSelectors: selectors, header: headerSelector }
   )
