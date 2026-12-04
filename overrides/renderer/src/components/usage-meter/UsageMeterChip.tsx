@@ -175,7 +175,7 @@ export function UsageMeterChip(): React.JSX.Element | null {
                     className={cn(
                       FOCUS_RING_CLASS,
                       CONTROL_HEIGHT.md,
-                      'flex w-full min-w-0 items-center gap-3 rounded-md px-2 text-left text-[11px] leading-4 text-foreground-tertiary hover:bg-surface-hover active:bg-surface-pressed data-[state=open]:bg-surface-hover'
+                      'flex w-full min-w-0 items-center gap-3 rounded-[6px] px-2 text-left text-[11px] leading-4 text-foreground-tertiary hover:bg-surface-hover active:bg-surface-pressed aria-expanded:bg-surface-hover'
                     )}
                   >
                     <span

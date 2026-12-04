@@ -19,7 +19,7 @@ const SidebarToolbar = React.memo(function SidebarToolbar(_props: SidebarToolbar
   const settingsShortcut = useShortcutKeyDetails('app.settings')
   const settingsLabel = t('overrides.sidebarChats.settings', 'Settings')
   return (
-    <div className="ob mt-auto shrink-0">
+    <div className="mt-auto shrink-0">
       <div className="flex flex-col items-start gap-0.5 border-t border-border px-2 pt-1 pb-2">
         <UsageMeterChip />
         <Tooltip>
@@ -29,7 +29,7 @@ const SidebarToolbar = React.memo(function SidebarToolbar(_props: SidebarToolbar
               variant="ghost-muted"
               size="icon"
               aria-label={settingsLabel}
-              className="ml-px"
+              className="ml-px rounded-[6px]"
               onClick={() => {
                 if (activeView !== 'settings') {
                   openSettingsPage()
