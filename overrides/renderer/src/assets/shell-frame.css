@@ -33,16 +33,12 @@
   --sidebar-border: transparent;
 }
 
-[data-shell-right-card] :is(.right-sidebar-header-inset, .right-sidebar-header-side-inset) {
-  padding-right: 0;
+[data-shell-cards] {
+  --window-controls-width: 0px;
+  --window-controls-height: 0px;
 }
 
-[data-shell-right-card] .side-activity-bar-windows-inset {
-  padding-top: 0;
-}
-
-[data-shell-cards] .workspace-tab-drag-handle,
-[data-shell-cards] [data-tab-group-strip-id] [style*='--window-controls-width'] {
+[data-shell-cards] .workspace-tab-drag-handle {
   display: none;
 }
 
