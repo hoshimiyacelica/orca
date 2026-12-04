@@ -57,5 +57,9 @@ export function deriveShellCrumb(input: ShellCrumbInput): ShellCrumb {
   }
   return input.centerMode === 'chat'
     ? { kind: 'chat', project: input.project, thread: input.thread }
-    : { kind: 'workspace', project: input.project, worktreeLabel: input.worktreeLabel }
+    : {
+        kind: 'workspace',
+        project: input.project,
+        worktreeLabel: input.worktreeLabel === input.project?.name ? null : input.worktreeLabel
+      }
 }
