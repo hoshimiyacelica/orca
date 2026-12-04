@@ -73,19 +73,17 @@ export function ShellBreadcrumb({ layout }: { layout: AppChromeLayout }): React.
       </span>
     ) : null
   }
+  const trailing =
+    crumb.kind === 'chat' ? (
+      <ThreadPill thread={crumb.thread} />
+    ) : crumb.worktreeLabel ? (
+      <FadingText className="text-[13px] text-foreground">{crumb.worktreeLabel}</FadingText>
+    ) : null
   return (
     <div data-shell-no-drag="" className="flex min-w-0 items-center gap-2 pl-1">
-      {crumb.project ? (
-        <>
-          <ProjectCrumb project={crumb.project} />
-          <Separator />
-        </>
-      ) : null}
-      {crumb.kind === 'chat' ? (
-        <ThreadPill thread={crumb.thread} />
-      ) : crumb.worktreeLabel ? (
-        <FadingText className="text-[13px] text-foreground">{crumb.worktreeLabel}</FadingText>
-      ) : null}
+      {crumb.project ? <ProjectCrumb project={crumb.project} /> : null}
+      {crumb.project && trailing ? <Separator /> : null}
+      {trailing}
     </div>
   )
 }
