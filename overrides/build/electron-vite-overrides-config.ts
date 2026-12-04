@@ -52,7 +52,8 @@ function withOverridesPlugin(config: UserConfig): UserConfig {
     },
     preload: {
       ...preload,
-      plugins: [createUpstreamOverridesPlugin(PRELOAD_ROOT_PAIRS), ...(preload.plugins ?? [])]
+      plugins: [createUpstreamOverridesPlugin(PRELOAD_ROOT_PAIRS), ...(preload.plugins ?? [])],
+      build: { ...preload.build, minify: 'oxc' }
     },
     renderer: {
       ...renderer,
