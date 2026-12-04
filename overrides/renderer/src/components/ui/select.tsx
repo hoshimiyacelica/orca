@@ -12,7 +12,8 @@ import {
   FIELD_SURFACE_CLASS,
   FLOATING_SURFACE_CLASS,
   FOCUS_RING_CLASS,
-  INVALID_CLASS
+  INVALID_CLASS,
+  ROW_HIGHLIGHT_CLASS
 } from '@/components/ui/flat-surface-classes'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import { OverlayFocusScope, useOverlayFocusScope } from '@/components/ui/use-overlay-focus-scope'
@@ -141,7 +142,9 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-[13px] leading-4 outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex w-full cursor-default items-center gap-2 rounded-md pr-8 pl-2 text-[13px] leading-4 outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        ROW_HIGHLIGHT_CLASS,
+        description ? 'py-1.5' : `${CONTROL_HEIGHT.sm} py-0`,
         className
       )}
       {...props}

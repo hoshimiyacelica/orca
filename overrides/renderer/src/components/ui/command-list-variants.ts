@@ -1,4 +1,5 @@
 import { cva } from 'class-variance-authority'
+import { CONTROL_HEIGHT } from '@/components/ui/flat-surface-classes'
 import { menuSeparatorVariants } from '@/components/ui/menu-item'
 
 export const commandGroupVariants = cva(
@@ -15,26 +16,25 @@ export const commandGroupVariants = cva(
   }
 )
 
-export const COMMAND_ITEM_BASE_CLASS =
-  'relative flex cursor-default gap-2 select-none items-center rounded-md px-2 py-1.5 text-sm outline-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4'
+export const COMMAND_ITEM_BASE_CLASS = `${CONTROL_HEIGHT.md} relative flex cursor-default gap-2 select-none items-center rounded-md px-2 py-0 text-sm outline-none data-[selected=true]:bg-menu-selected data-[selected=true]:text-accent-foreground data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4`
 
 export const commandItemVariants = cva('', {
   variants: {
     selection: {
       default: '',
       palette: 'jump-palette-item',
-      menu: 'data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground'
+      menu: 'data-[selected=true]:bg-menu-selected data-[selected=true]:text-accent-foreground'
     },
     density: {
       default: '',
-      workspace: 'px-3 py-2 text-xs',
-      flush: 'p-0',
-      menu: 'rounded-md px-2.5 py-1.5 text-[13px] leading-4'
+      workspace: 'h-auto px-3 py-2 text-xs',
+      flush: 'h-auto p-0',
+      menu: `${CONTROL_HEIGHT.sm} rounded-md px-2.5 py-0 text-[13px] leading-4`
     },
     shape: {
       default: '',
       'palette-row':
-        'group mx-0.5 flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left transition-colors data-[selected=true]:bg-accent data-[selected=true]:text-foreground'
+        'group mx-0.5 flex h-auto cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left transition-colors data-[selected=true]:bg-menu-selected data-[selected=true]:text-foreground'
     },
     emphasis: { default: '', pinned: 'bg-muted/35' }
   },
