@@ -46,8 +46,8 @@ const SidebarToolbar = React.memo(function SidebarToolbar(_props: SidebarToolbar
                 keys={settingsShortcut.keys}
                 doubleTap={settingsShortcut.doubleTap}
                 className="gap-0.5"
-                keyCapClassName="min-w-0 border-background/20 bg-background/10 px-1 py-0 text-[10px] text-background shadow-none"
-                separatorClassName="text-[10px] text-background/70"
+                keyCapClassName="min-w-0 border-0 bg-transparent p-0 text-[11px] text-foreground-tertiary shadow-none"
+                separatorClassName="text-[11px] text-foreground-tertiary"
               />
             ) : null}
           </TooltipContent>
