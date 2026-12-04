@@ -47,3 +47,16 @@ export const commandSeparatorVariants = cva('', {
   },
   defaultVariants: { variant: 'default' }
 })
+
+export const commandInputVariants = cva('flex items-center bg-transparent px-3 py-1', {
+  variants: {
+    variant: {
+      default: 'border-b border-border',
+      framed: 'rounded-md border border-input',
+      menu: 'h-8 border-b border-border bg-transparent px-2.5 py-0',
+      palette:
+        'rounded-lg border border-border/55 bg-muted/28 px-3 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
+    }
+  },
+  defaultVariants: { variant: 'default' }
+})
