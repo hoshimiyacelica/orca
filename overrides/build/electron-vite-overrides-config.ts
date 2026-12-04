@@ -5,36 +5,62 @@ import type {
   UserConfig
 } from 'electron-vite'
 import type { ConfigEnv, PluginOption } from 'vite'
-import {
-  createUpstreamOverridesPlugin,
-  type UpstreamOverridesOptions
-} from './upstream-overrides-plugin'
+import { createUpstreamOverridesPlugin, type OverrideRootPair } from './upstream-overrides-plugin'
 
 const repoRoot = resolve(__dirname, '..', '..')
 
-export const UPSTREAM_OVERRIDES_OPTIONS: UpstreamOverridesOptions = {
-  upstreamRoot: resolve(repoRoot, 'src/renderer/src'),
-  overridesRoot: resolve(repoRoot, 'overrides/renderer/src'),
-  sourceAliases: ['@', '@renderer'],
-  upstreamAlias: '@upstream',
-  passthroughAliases: { '@shared': resolve(repoRoot, 'src/shared') }
+function rootPair(
+  sourceDir: string,
+  aliases: readonly string[],
+  upstreamAlias: string
+): OverrideRootPair {
+  return {
+    upstreamRoot: resolve(repoRoot, 'src', sourceDir),
+    overridesRoot: resolve(repoRoot, 'overrides', sourceDir),
+    aliases,
+    upstreamAlias
+  }
 }
 
+const SHARED_ROOT_PAIR = rootPair('shared', ['@shared'], '@upstream-shared')
+
+const RENDERER_ROOT_PAIRS: readonly OverrideRootPair[] = [
+  rootPair('renderer/src', ['@', '@renderer'], '@upstream'),
+  SHARED_ROOT_PAIR
+]
+
+const MAIN_ROOT_PAIRS: readonly OverrideRootPair[] = [
+  rootPair('main', ['@main'], '@upstream-main'),
+  SHARED_ROOT_PAIR
+]
+
+const PRELOAD_ROOT_PAIRS: readonly OverrideRootPair[] = [
+  rootPair('preload', ['@preload'], '@upstream-preload'),
+  SHARED_ROOT_PAIR
+]
+
 function withOverridesPlugin(config: UserConfig): UserConfig {
+  const main = config.main ?? {}
+  const preload = config.preload ?? {}
   const renderer = config.renderer ?? {}
   const upstreamWorkerPlugins = renderer.worker?.plugins
   return {
     ...config,
+    main: {
+      ...main,
+      plugins: [createUpstreamOverridesPlugin(MAIN_ROOT_PAIRS), ...(main.plugins ?? [])]
+    },
+    preload: {
+      ...preload,
+      plugins: [createUpstreamOverridesPlugin(PRELOAD_ROOT_PAIRS), ...(preload.plugins ?? [])]
+    },
     renderer: {
       ...renderer,
-      plugins: [
-        createUpstreamOverridesPlugin(UPSTREAM_OVERRIDES_OPTIONS),
-        ...(renderer.plugins ?? [])
-      ],
+      plugins: [createUpstreamOverridesPlugin(RENDERER_ROOT_PAIRS), ...(renderer.plugins ?? [])],
       worker: {
         ...renderer.worker,
         plugins: (): PluginOption[] => [
-          createUpstreamOverridesPlugin(UPSTREAM_OVERRIDES_OPTIONS),
+          createUpstreamOverridesPlugin(RENDERER_ROOT_PAIRS),
           ...(upstreamWorkerPlugins?.() ?? [])
         ]
       }

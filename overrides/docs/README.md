@@ -25,8 +25,9 @@
 ### Phase 0: 土台と追従機構
 
 - **リポジトリ構成**: 上流 `stablyai/orca` を基準コミットで浅く clone し、`upstream`（上流）と `origin`（個人用フォーク `hoshimiyacelica/orca`）の 2 つのリモートを設定する。基準コミットは上流 `main` のコミットとする。`main` は基準コミットの上に個人用のコミットを積んだブランチとし、基準コミットの SHA を `overrides/upstream-base.txt` に記録する。
-- **Vite モジュール解決プラグイン**: `overrides/build/upstream-overrides-plugin.ts` を、ルートの `electron.vite.config.js` からレンダラーとレンダラー内ワーカーのプラグイン先頭へ登録する。electron-vite は `electron.vite.config.js` を `electron.vite.config.ts` より先に読み込むため、上流のビルドスクリプトを変更せずに登録できる。`@/`・`@renderer/` および上流モジュールからの相対インポートに対し `overrides/renderer/src/` 側を優先解決し、差し替え先から元モジュールや共有型を参照するための `@upstream/`・`@shared/` エイリアスを提供する。`overrides/` 内での相対インポートはビルドエラーとする。
-- **TypeScript パスとエクスポート契約検査**: `overrides/tsconfig.web.json` の `paths` で `overrides/` を優先解決する。`overrides/scripts/check-overrides.mjs` は、上流と同名ファイルごとのエクスポート契約を `overrides/contracts/` に生成し、相対インポートの有無と型を検査する。
+- **Vite モジュール解決プラグイン**: `overrides/build/upstream-overrides-plugin.ts` を、ルートの `electron.vite.config.js` から main、preload、レンダラー、レンダラー内ワーカーのプラグイン先頭へ登録する。electron-vite は `electron.vite.config.js` を `electron.vite.config.ts` より先に読み込むため、上流のビルドスクリプトを変更せずに登録できる。`src/renderer/src`・`src/main`・`src/preload`・`src/shared` と `overrides/` の同名ディレクトリを組にしたルート対応表を持ち、エイリアス（`@/`・`@renderer/`・`@main/`・`@preload/`・`@shared/`）と上流モジュールからの相対インポートに対し `overrides/` 側を優先解決する。相対インポートは解決先が属する上流ルートの組で差し替えるため、`src/main` から `src/shared` への相対インポートも `overrides/shared/` に差し替わる。差し替え先から元モジュールを参照するための `@upstream/`・`@upstream-main/`・`@upstream-preload/`・`@upstream-shared/` エイリアスを提供する。`overrides/` 内での相対インポートはビルドエラーとする。
+- **TypeScript パスとエクスポート契約検査**: `overrides/tsconfig.web.json`・`overrides/tsconfig.node.json`・`overrides/tsconfig.preload.json` の `paths` で `overrides/` を優先解決する。`overrides/scripts/check-overrides.mjs` は、上流と同名ファイルごとのエクスポート契約を `overrides/contracts/<領域>/` に生成し、相対インポートの有無と型を検査する。
+- **fork ビルドの判定**: `node overrides/scripts/verify-fork-build.mjs` は、`out/renderer` が `electron.vite.config.js` を通ったビルドかを判定する。上流の `:parallel` 系スクリプトは `--config` で上流設定を直接読み込み差し替えを迂回するため、個人用ビルドには `--config` を付けない `pnpm build:electron-vite` を使う。
 - **自動追従スクリプト**: `overrides/scripts/sync-upstream.mjs` により、`stablyai/orca` の `main` の最新コミット取得、`git rebase --onto` による載せ替え、上流ファイルを変更していないことの検査、および差し替え元の上流ファイルが旧基準コミットと新基準コミットの間で変わったかどうかの検知を実行する。最初は手元の PC で実行し、CI への移行は後で判断する。
 
 **完了条件**（達成済み）:

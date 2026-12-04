@@ -1,0 +1,14 @@
+{
+  "extends": "../config/tsconfig.node.json",
+  "include": ["./preload/**/*", "./contracts/preload/**/*"],
+  "compilerOptions": {
+    "composite": false,
+    "noEmit": true,
+    "paths": {
+      "@preload/*": ["./preload/*", "../src/preload/*"],
+      "@upstream-preload/*": ["../src/preload/*"],
+      "@shared/*": ["./shared/*", "../src/shared/*"],
+      "@upstream-shared/*": ["../src/shared/*"]
+    }
+  }
+}
