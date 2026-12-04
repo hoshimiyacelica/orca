@@ -1,0 +1,64 @@
+.dark {
+  --background: #141414;
+  --foreground: #eaeaea;
+  --editor-surface: #141414;
+  --card: #191919;
+  --card-foreground: #eaeaea;
+  --popover: #191919;
+  --popover-foreground: #eaeaea;
+  --floating-surface: rgb(25 25 25 / 0.97);
+  --dialog-surface: rgb(25 25 25 / 0.98);
+  --primary: #eaeaea;
+  --primary-foreground: #141414;
+  --secondary: #222222;
+  --secondary-foreground: #eaeaea;
+  --muted: #222222;
+  --muted-foreground: #a0a0a0;
+  --accent: #222222;
+  --accent-foreground: #eaeaea;
+  --border: rgb(255 255 255 / 0.06);
+  --input: var(--surface-border);
+  --ring: #5c5c5c;
+  --surface-border: rgb(255 255 255 / 0.1);
+  --app-surface-divider: rgb(255 255 255 / 0.06);
+  --floating-border-default: var(--surface-border);
+  --menu-border-default: var(--surface-border);
+  --menu-separator-default: var(--app-surface-divider);
+  --sidebar: #191919;
+  --sidebar-foreground: #eaeaea;
+  --sidebar-primary: #eaeaea;
+  --sidebar-primary-foreground: #141414;
+  --sidebar-accent: #222222;
+  --sidebar-accent-foreground: #eaeaea;
+  --sidebar-border: var(--app-surface-divider);
+  --sidebar-ring: #5c5c5c;
+  --worktree-sidebar: #191919;
+  --worktree-sidebar-foreground: #eaeaea;
+  --worktree-sidebar-accent: #222222;
+  --worktree-sidebar-accent-foreground: #eaeaea;
+  --worktree-sidebar-border: var(--app-surface-divider);
+  --worktree-sidebar-ring: #5c5c5c;
+  --chat-canvas-mix: 0%;
+  --chat-user-message: #191919;
+  --chat-user-border-mix: 0%;
+  --chat-composer-mix: 0%;
+  --chat-composer-base: #222222;
+  --chat-muted-foreground: #949494;
+  --tab-bar: #141414;
+  --split-divider: #2a2a2a;
+  --split-divider-hover: #3a3a3a;
+  --unread: #eaeaea;
+  --ai-action-accent: #eaeaea;
+  --terminal-pane-locate: #a0a0a0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
