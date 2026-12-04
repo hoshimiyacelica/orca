@@ -41,6 +41,7 @@ function parseCaptureArgs(argv) {
       probe: { type: 'string', multiple: true, default: [] },
       probeAll: { type: 'string', multiple: true, default: [] },
       read: { type: 'string', multiple: true, default: [] },
+      evalAfter: { type: 'string', multiple: true, default: [] },
       headerSelector: { type: 'string', default: '[data-shell-header]' }
     }
   })
@@ -58,6 +59,7 @@ function parseCaptureArgs(argv) {
     probeSelectors: values.probe,
     probeAllSelectors: values.probeAll,
     readFiles: values.read,
+    evalAfterFiles: values.evalAfter,
     headerSelector: values.headerSelector
   }
 }
@@ -229,6 +231,10 @@ async function capture(options) {
       await (step.startsWith('type:')
         ? page.keyboard.insertText(step.slice('type:'.length))
         : page.keyboard.press(step))
+      await page.waitForTimeout(options.settleMs)
+    }
+    for (const file of options.evalAfterFiles) {
+      await page.evaluate(readFileSync(resolve(file), 'utf8'))
       await page.waitForTimeout(options.settleMs)
     }
     if (options.hoverSelector) {

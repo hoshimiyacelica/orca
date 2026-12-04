@@ -13,6 +13,7 @@ import { useAppStore } from '@/store/index'
 import { selectActiveTerminalChromeState } from '@/app-shell/chrome/active-terminal-chrome-selector'
 import { hasCustomTitleBar, hasMacTrafficLights } from '@/app-shell/chrome/app-window-chrome'
 import type { AppChromeLayout } from '@/app-shell/chrome/use-app-chrome-layout'
+import { ShellBreadcrumb } from '@/app-shell/shell-header/ShellBreadcrumb'
 import '@/i18n/ja-overrides-catalog'
 
 function ShellBarIconButton(props: {
@@ -169,7 +170,10 @@ export function ShellHeader({ layout }: { layout: AppChromeLayout }): React.JSX.
       {layout.activeView === 'activity' ? (
         <ActivityTitlebarControls />
       ) : (
-        <div className="min-w-0 flex-1 self-stretch" />
+        <>
+          <ShellBreadcrumb layout={layout} />
+          <div className="min-w-0 flex-1 self-stretch" />
+        </>
       )}
       {layout.showTitlebarExpandButton ? (
         <CollapsePaneButton canExpand={layout.activeTabCanExpand} />
