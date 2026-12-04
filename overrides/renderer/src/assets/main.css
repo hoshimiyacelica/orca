@@ -2,3 +2,13 @@
 @import './charcoal-tokens.css';
 @import './sidebar-mock.css';
 @source '../';
+
+@theme inline {
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-pressed: var(--surface-pressed);
+  --color-surface-filled: var(--surface-filled);
+  --color-surface-selected: var(--surface-selected);
+  --color-menu-selected: var(--menu-selected);
+  --color-foreground-tertiary: var(--foreground-tertiary);
+  --color-foreground-quaternary: var(--foreground-quaternary);
+}

@@ -1,55 +1,98 @@
+:root {
+  --surface-hover: var(--accent);
+  --surface-pressed: var(--accent);
+  --surface-filled: var(--secondary);
+  --surface-filled-hover: var(--secondary);
+  --surface-filled-pressed: var(--secondary);
+  --surface-selected: var(--accent);
+  --menu-selected: var(--accent);
+  --bar-icon: var(--muted-foreground);
+  --bar-icon-hover: var(--accent);
+  --bar-icon-pressed: var(--accent);
+  --foreground-tertiary: var(--muted-foreground);
+  --foreground-quaternary: var(--muted-foreground);
+  --tree-line: var(--border);
+  --brand-accent: var(--ring);
+  --chat-state-approval: var(--status-warning);
+  --chat-state-question: var(--callout-note);
+  --chat-state-unread: var(--status-success);
+  --chat-state-failed: var(--destructive);
+  --pr-open: var(--status-success);
+  --pr-merged: var(--callout-important);
+  --pr-closed: var(--destructive);
+  --pr-draft: var(--muted-foreground);
+}
+
 .dark {
-  --background: #141414;
-  --foreground: #eaeaea;
-  --editor-surface: #141414;
-  --card: #191919;
-  --card-foreground: #eaeaea;
-  --popover: #191919;
-  --popover-foreground: #eaeaea;
-  --floating-surface: rgb(25 25 25 / 0.97);
-  --dialog-surface: rgb(25 25 25 / 0.98);
-  --primary: #eaeaea;
-  --primary-foreground: #141414;
-  --secondary: #222222;
-  --secondary-foreground: #eaeaea;
-  --muted: #222222;
-  --muted-foreground: #a0a0a0;
-  --accent: #222222;
-  --accent-foreground: #eaeaea;
-  --border: rgb(255 255 255 / 0.06);
-  --input: var(--surface-border);
-  --ring: #5c5c5c;
-  --surface-border: rgb(255 255 255 / 0.1);
-  --app-surface-divider: rgb(255 255 255 / 0.06);
-  --floating-border-default: var(--surface-border);
-  --menu-border-default: var(--surface-border);
-  --menu-separator-default: var(--app-surface-divider);
-  --sidebar: #191919;
-  --sidebar-foreground: #eaeaea;
-  --sidebar-primary: #eaeaea;
-  --sidebar-primary-foreground: #141414;
-  --sidebar-accent: #222222;
-  --sidebar-accent-foreground: #eaeaea;
-  --sidebar-border: var(--app-surface-divider);
-  --sidebar-ring: #5c5c5c;
-  --worktree-sidebar: #191919;
-  --worktree-sidebar-foreground: #eaeaea;
-  --worktree-sidebar-accent: #222222;
-  --worktree-sidebar-accent-foreground: #eaeaea;
-  --worktree-sidebar-border: var(--app-surface-divider);
-  --worktree-sidebar-ring: #5c5c5c;
-  --chat-canvas-mix: 0%;
-  --chat-user-message: #191919;
+  --background: #0e0e10;
+  --editor-surface: #0e0e10;
+  --tab-bar: #0e0e10;
+  --foreground: #ededef;
+  --card-foreground: #ededef;
+  --popover: #1b1b1ee0;
+  --popover-foreground: #ededef;
+  --floating-surface: #1b1b1ee0;
+  --floating-border-default: #ffffff0d;
+  --menu-border-default: #ffffff0d;
+  --menu-separator-default: #ffffff0a;
+  --secondary: #ffffff14;
+  --secondary-foreground: #ededef;
+  --muted-foreground: rgb(237 237 239 / 0.6);
+  --accent: #ffffff0d;
+  --accent-foreground: #ededef;
+  --border: #ffffff0a;
+  --app-surface-divider: #ffffff0a;
+  --ring: rgb(146 119 176 / 0.6);
+  --sidebar: #19191a;
+  --sidebar-foreground: #ededef;
+  --sidebar-accent: #ffffff0d;
+  --sidebar-ring: rgb(146 119 176 / 0.6);
+  --worktree-sidebar: #19191a;
+  --worktree-sidebar-foreground: #ededef;
+  --worktree-sidebar-accent: #ffffff0d;
+  --worktree-sidebar-ring: rgb(146 119 176 / 0.6);
+  --surface-hover: #ffffff0d;
+  --surface-pressed: #ffffff17;
+  --surface-filled: #ffffff14;
+  --surface-filled-hover: #ffffff1f;
+  --surface-filled-pressed: #ffffff29;
+  --surface-selected: #ebebeb24;
+  --menu-selected: #ebebeb17;
+  --bar-icon: #949496;
+  --bar-icon-hover: #ebebeb1c;
+  --bar-icon-pressed: #ebebeb29;
+  --foreground-tertiary: rgb(237 237 239 / 0.42);
+  --foreground-quaternary: rgb(237 237 239 / 0.28);
+  --tree-line: rgb(237 237 239 / 0.12);
+  --brand-accent: #9277b0;
+  --chat-state-approval: #e9a64b;
+  --chat-state-question: #93a3fe;
+  --chat-state-unread: #5dc496;
+  --chat-state-failed: #f9837b;
+  --pr-open: #73c580;
+  --pr-merged: #ad98fe;
+  --pr-closed: #f9837b;
+  --pr-draft: #aaaab0;
+  --status-warning: #facc15;
+  --destructive: #f87171;
+  --chat-canvas-mix: 3.5%;
+  --chat-user-message: #ffffff14;
   --chat-user-border-mix: 0%;
   --chat-composer-mix: 0%;
-  --chat-composer-base: #222222;
-  --chat-muted-foreground: #949494;
-  --tab-bar: #141414;
-  --split-divider: #2a2a2a;
-  --split-divider-hover: #3a3a3a;
-  --unread: #eaeaea;
-  --ai-action-accent: #eaeaea;
-  --terminal-pane-locate: #a0a0a0;
+  --chat-composer-base: #08080826;
+  --chat-muted-foreground: rgb(237 237 239 / 0.6);
+}
+
+[data-sonner-toaster],
+.notification-card-stack,
+[data-worktree-cards-intro] {
+  --surface-hover: var(--accent);
+  --surface-pressed: var(--accent);
+}
+
+.dark,
+.dark .native-chat-appearance {
+  --chat-composer-border: #c7d2de17;
 }
 
 @media (prefers-reduced-motion: reduce) {

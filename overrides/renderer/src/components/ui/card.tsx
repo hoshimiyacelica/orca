@@ -3,20 +3,17 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/class-names'
 
-const cardVariants = cva(
-  'flex flex-col rounded-xl border border-border bg-card text-card-foreground shadow-none',
-  {
-    variants: {
-      size: {
-        default: 'gap-6 py-6',
-        sm: 'gap-3 py-2.5',
-        list: 'gap-6 py-1',
-        notice: 'gap-0 border-(--notice-border) bg-(--notice-surface) py-0'
-      }
-    },
-    defaultVariants: { size: 'default' }
-  }
-)
+const cardVariants = cva('flex flex-col rounded-xl bg-card text-card-foreground shadow-none', {
+  variants: {
+    size: {
+      default: 'gap-6 py-6',
+      sm: 'gap-3 py-2.5',
+      list: 'gap-6 py-1',
+      notice: 'gap-0 border border-(--notice-border) bg-(--notice-surface) py-0'
+    }
+  },
+  defaultVariants: { size: 'default' }
+})
 
 function Card({
   className,

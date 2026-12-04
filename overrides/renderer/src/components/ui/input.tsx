@@ -3,6 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/class-names'
 import {
+  CONTROL_HEIGHT,
   FIELD_SURFACE_CLASS,
   FOCUS_RING_CLASS,
   INVALID_CLASS
@@ -27,7 +28,7 @@ const inputVariants = cva('', {
     },
     density: {
       default: '',
-      compact: 'h-7 pr-2 pl-2 text-xs md:text-xs',
+      compact: `${CONTROL_HEIGHT.sm} pr-2 pl-2 text-xs md:text-xs`,
       row: 'text-settings-detail md:text-settings-detail'
     },
     inset: {
@@ -44,8 +45,8 @@ const inputVariants = cva('', {
     },
     focusFeedback: {
       default: '',
-      border: 'focus-visible:border-ring/70 focus-visible:ring-0',
-      quiet: 'focus-visible:border-border focus-visible:ring-0'
+      border: 'focus-visible:ring-1 focus-visible:ring-ring',
+      quiet: 'focus-visible:ring-0'
     }
   },
   defaultVariants: {
@@ -72,7 +73,7 @@ const Input = React.forwardRef<
         type={type}
         data-slot="input"
         className={cn(
-          'h-8 w-full min-w-0 appearance-none rounded-md px-3 py-1 text-base transition-colors selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
+          `${CONTROL_HEIGHT.md} w-full min-w-0 appearance-none rounded-md px-3 py-1 text-base transition-colors selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm`,
           FIELD_SURFACE_CLASS,
           FOCUS_RING_CLASS,
           INVALID_CLASS,
