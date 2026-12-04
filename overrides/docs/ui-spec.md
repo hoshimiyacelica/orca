@@ -74,6 +74,7 @@ OS 標準のウィンドウ操作ボタン領域とタイトルバーのドラ�
 
 - **固定アイコンレールの廃止**: 左端の `AppRail` は、[app-rail-layout.ts](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-layout.ts#L12-L14) の `selectAppRailVisible` により、設定の `experimentalAppRail` が有効なときだけ表示される。この設定を有効にせず、レイルを表示しない。
 - **ヘッダミックスドタブバーの廃止**: チャット画面では [TerminalTitlebarTabs.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal/workbench/TerminalTitlebarTabs.tsx#L66-L118) によるタイトルバーへのタブ列ポータルおよび分割グループのタブ列表示を抑止し、中央領域には選択中の親チャット（または新規ドラフト）1 件だけを表示する。
+- **タイトルバーの Orca ロゴを隠す**: Windows と Linux のカスタムタイトルバーが左サイドバーの上端に表示する Orca のロゴ（`.titlebar-logo`）を表示しない。アプリケーションメニューのボタンと左サイドバー開閉ボタンは残す。
 - **ステータスバーを既定で隠す**: ウィンドウ下端のステータスバーは既定で表示しない。この変更を入れた版を初めて起動したとき、UI 設定の `statusBarVisible` を 1 回だけ `false` にし、そのことを端末単位の UI 設定（`localStorage`）に記録する。その後は、「表示」メニューの「Show Status Bar」、設定の外観の切り替え、`Ctrl+K` の「ステータスバーの表示を切り替える」で表示と非表示を切り替えられる。ステータスバーを表示しているときも、使用量は左サイドバーの下端（§3.5）だけに表示する。ステータスバーを隠している間、フローティング端末はフローティングボタンから開く。
 - **二次画面 9 種の統合**: サイドバー上段の常設ナビゲーション行を廃し、二次画面 9 種（Tasks・Automations・Artifacts・Skills・Plugins・Mobile・Space・Activity・Settings）は `Ctrl+K`（`worktree.palette`）のコマンドパレットから開く。既存のワークスペース機能（ファイル編集、ブラウザー、端末分割）もコマンドパレット経由の導線を維持する。
 
