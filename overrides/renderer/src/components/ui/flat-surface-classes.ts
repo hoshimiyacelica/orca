@@ -25,3 +25,5 @@ export const CONTROL_HEIGHT = {
 export const ICON_CONTROL_SIZE = {
   sm: 'size-7'
 } as const
+
+export const BAR_ICON_BUTTON_CLASS = `${ICON_CONTROL_SIZE.sm} inline-flex shrink-0 items-center justify-center rounded-[8px] text-(--bar-icon) hover:bg-(--bar-icon-hover) active:bg-(--bar-icon-pressed) disabled:pointer-events-none disabled:opacity-50 ${FOCUS_RING_CLASS}`

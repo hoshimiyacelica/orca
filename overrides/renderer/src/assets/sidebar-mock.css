@@ -401,12 +401,6 @@
 .ob .i-input {
   color: var(--s-input);
 }
-.ob .i-fail {
-  color: var(--s-fail);
-}
-.ob .i-work {
-  color: var(--s-work);
-}
 .ob-wave {
   position: relative;
   display: block;
@@ -889,9 +883,6 @@
 }
 .ob-hc .i-input {
   color: var(--s-input);
-}
-.ob-hc .i-work {
-  color: var(--s-work);
 }
 .ob-hc .ob-wave {
   width: 11px;

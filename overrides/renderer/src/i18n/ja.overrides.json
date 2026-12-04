@@ -57,6 +57,7 @@
   "overrides.projectEdit.color.teal": "ティール",
   "overrides.projectEdit.color.purple": "紫",
   "overrides.projectEdit.color.pink": "ピンク",
+  "overrides.shellHeader.newChat": "新しいチャット",
   "overrides.sidebarChats.inboxTitle": "アクティビティ",
   "overrides.sidebarChats.projectsTitle": "プロジェクト別",
   "overrides.sidebarChats.switchToProjects": "プロジェクト別表示に切り替え",

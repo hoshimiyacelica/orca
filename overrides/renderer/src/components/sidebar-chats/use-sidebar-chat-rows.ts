@@ -69,15 +69,23 @@ function selectOpenChat(state: AppState): string | null {
   return tab?.contentType === 'agent-session' ? JSON.stringify([worktreeId, tab.id]) : null
 }
 
-function resolveRepo(
-  tab: StructuredTab,
+export function groupReposById(repos: readonly Repo[]): ReadonlyMap<string, readonly Repo[]> {
+  const reposById = new Map<string, Repo[]>()
+  for (const repo of repos) {
+    reposById.set(repo.id, [...(reposById.get(repo.id) ?? []), repo])
+  }
+  return reposById
+}
+
+export function resolveRepo(
+  worktreeId: string,
   owner: string | null,
   threadRepo: Repo | null | undefined,
   reposById: ReadonlyMap<string, readonly Repo[]>
 ): Repo | null {
   const candidates = threadRepo
     ? [threadRepo]
-    : (reposById.get(getRepoIdFromWorktreeId(tab.worktreeId)) ?? [])
+    : (reposById.get(getRepoIdFromWorktreeId(worktreeId)) ?? [])
   return (
     candidates.find((repo) => getRepoExecutionHostId(repo) === owner) ??
     (candidates.length === 1 ? candidates[0] : null)
@@ -148,10 +156,7 @@ function toRowSources(input: {
     }
   }
   const tabsByPaneKey = new Map(input.tabs.map((tab) => [structuredTabPaneKey(tab), tab]))
-  const reposById = new Map<string, Repo[]>()
-  for (const repo of input.repos) {
-    reposById.set(repo.id, [...(reposById.get(repo.id) ?? []), repo])
-  }
+  const reposById = groupReposById(input.repos)
   const sources: SidebarChatRowSource[] = []
   for (const tab of input.tabs) {
     const paneKey = structuredTabPaneKey(tab)
@@ -160,7 +165,7 @@ function toRowSources(input: {
     }
     const thread = threadsByPaneKey.get(paneKey)
     const owner = input.names.get(tab)?.owner ?? structuredAgentSessionOwnerForTab(input.state, tab)
-    const repo = resolveRepo(tab, owner, thread?.repo, reposById)
+    const repo = resolveRepo(tab.worktreeId, owner, thread?.repo, reposById)
     const worktree = worktreeOf(tab, thread, input.worktreesByRepo)
     if (repo?.hiddenAt !== undefined) {
       continue

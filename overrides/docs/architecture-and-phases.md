@@ -164,14 +164,28 @@ overrides/
     README.md
     ui-spec.md
     architecture-and-phases.md
+  main/
+    window/
+      main-window/
+        main-window-visual-lifecycle.ts
   renderer/
     src/
       app-shell/
-        AppWorkspaceShell.tsx  # 新規
+        AppWorkspaceShell.tsx
+        shell-center-mode.ts
+        shell-header/
+          ShellBreadcrumb.tsx
+          ShellHeader.tsx
+          shell-header-model.ts
+          use-shell-crumb.ts
+          use-text-clipped.ts
       assets/
         charcoal-tokens.css
         main.css
+        shell-frame.css
       components/
+        app-rail/
+          app-rail-layout.ts
         cmd-j/
           quick-actions.ts
         icons/
@@ -196,9 +210,6 @@ overrides/
           messages/
             rows/
               NativeChatUserBubble.tsx
-          pane/
-            routing/
-              StructuredAgentSessionPaneOverlayLayer.tsx
           queue/
             NativeChatQueuedMessageList.tsx
           session/
@@ -288,14 +299,11 @@ overrides/
         status-bar/
           StatusBarUsageArea.tsx
           status-bar-hidden-by-default.ts
-        tab-group/  # 配下はすべて新規
-          TabGroupPanel.tsx
-          retained-pane/
-            RetainedPaneHost.tsx
+        tab-group/
+          TabGroupSplitLayout.tsx
         terminal/  # 配下はすべて新規
           workbench/
             TerminalLegacyTerminalPanes.tsx
-            TerminalTitlebarTabs.tsx
         terminal-pane/  # 配下はすべて新規
           mounting/
             TerminalOverlaySlot.tsx
@@ -350,6 +358,7 @@ overrides/
     check-overrides.mjs
     find-stale-css-hooks.mjs
     generate-override-contracts.mjs
+    launch-isolated-dev-app.mjs
     sync-upstream.mjs
     verify-fork-build.mjs
   .gitattributes
@@ -559,7 +568,7 @@ Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file://
 
 [AppWorkspaceShell.tsx#L141-L171](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/AppWorkspaceShell.tsx#L141-L171) が描画する二次画面（`settings`, `skills`, `plugins`, `artifacts`, `tasks`, `automations`, `activity`, `space`, `mobile`）を維持しつつ、サイドバー上部の常設画面ボタンを非表示化し、`Ctrl+K`（`worktree.palette`、[definitions-core-1.ts#L35-L42](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/keybindings/definitions-core-1.ts#L35-L42)）へ遷移導線を集約する。
 
-左端レイル（`AppRail`）は、上流の [app-rail-layout.ts#L4-L14](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-layout.ts#L4-L14) の `selectAppRailVisible` が `settings.experimentalAppRail === true` のときだけ表示する実験機能である。既定ではレイルが表示されないため、`app-rail-layout.ts` は差し替えず、設定の `experimentalAppRail` を有効にしない運用で非表示を保つ。
+左端レイル（`AppRail`）は、上流の [app-rail-layout.ts#L4-L14](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-layout.ts#L4-L14) の `selectAppRailVisible` が `settings.experimentalAppRail === true` のときだけ表示する実験機能である。差し替えたシェルは `AppRail` を描かない。設定の `experimentalAppRail` が有効でもレイルのページで左の一覧が消えて戻せなくならないように、`overrides/renderer/src/components/app-rail/app-rail-layout.ts` で `selectAppRailVisible` を常に `false` にする。レイルの有無に依存する `selectAppRailWidth`、`selectRailPageHidesWorkspaceList`、`selectWorkspaceListOpen` も同じファイルで、レイルなしの値を返す。ほかのエクスポートは `@upstream/` から名前を明示して再 export する。
 
 | 差し替えファイル                           | 内容                                                                                                                                                                                                                                                                       |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -781,15 +790,22 @@ export function sessionRowTitle(title: string): string
 
 ### 3.1 パンくずヘッダと中央スレッド表示保持
 
-[AppWorkspaceShell.tsx#L173-L341](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/AppWorkspaceShell.tsx#L173-L341) のエクスポート契約を保ったまま、チャット画面モードでは 1 行のタイトルバー（左トグル・`Project / Thread` パンくずピル・`Ctrl+K` ボタン・件数バッジ付きサブエージェント開閉・右トグル）と 3 カラム構造（左サイドバー・中央 1 スレッド・右ペイン）を構成する。ui-spec §1.2 に合わせ、ウィンドウの地（`#0e0e10`）の上に左サイドバーのカード（`#19191a`）と会話ペインのカード（縁 `1px #ffffff0a`）を角丸 `12px`・間隔 `12px` で並べる。既存のワークスペース画面はコマンドパレットから開ける状態を維持する。
+[AppWorkspaceShell.tsx#L173-L341](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/AppWorkspaceShell.tsx#L173-L341) のエクスポート契約を保ったまま、タイトルバーの行を 1 行の 44px ヘッダ（`ShellHeader`）に置き換える。ヘッダは左端のウィンドウ領域、左トグル、`Project / Thread` パンくず、ページの操作、`Ctrl+K` ボタン、右トグルを並べる。ヘッダの下には、左サイドバー・会話ペイン・右サイドバーを角丸 `12px`・間隔 `12px` のカードとして並べる。色は ui-spec §1.2 に合わせ、ウィンドウの地を `#0e0e10`、左と右のカードを `#19191a`、会話ペインのカードを縁 `1px #ffffff0a` の `rgba(237, 237, 239, 0.035)` にする。件数バッジ付きのサブエージェント開閉ボタンは、§3.5 の右ペインを作る単位で加える。
 
-| 対象ファイル                                                                     | 変更内容                                                                                                                                                                                                                                                                                                                                               |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app-shell/AppWorkspaceShell.tsx`                                                | 1 行ヘッダの描画、OS ウィンドウ操作領域・非ドラッグボタン境界の維持、ドラフト時は `New Chat` 表示                                                                                                                                                                                                                                                      |
-| `components/terminal/workbench/TerminalTitlebarTabs.tsx`                         | チャット画面ではタイトルバーへのタブバーポータルを抑止（[TerminalTitlebarTabs.tsx#L66-L118](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal/workbench/TerminalTitlebarTabs.tsx#L66-L118)）                                                                                                                        |
-| `components/tab-group/TabGroupPanel.tsx`                                         | 上流に既にある `tabStrip` プロパティ（`'attached' \| 'external'`）でチャット画面では `'external'` を選び、分割グループ内タブ列を非表示化（[TabGroupPanel.tsx#L216-L295](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/tab-group/TabGroupPanel.tsx#L216-L295)）                                                           |
-| `components/tab-group/retained-pane/RetainedPaneHost.tsx`                        | チャット専用配置を受け取り、分割グループの矩形ではなく中央列全体にスロットを配置（[RetainedPaneHost.tsx#L101-L149](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx#L101-L149)）                                                                                               |
-| `components/native-chat/pane/routing/StructuredAgentSessionPaneOverlayLayer.tsx` | 表示対象セレクターをグループアクティブ判定から分離し、選択中の 1 スレッドだけを中央へ表示しつつ表示済みスロットを `tab.id` で保持（[StructuredAgentSessionPaneOverlayLayer.tsx#L152-L211](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/pane/routing/StructuredAgentSessionPaneOverlayLayer.tsx#L152-L211)） |
+チャット画面とワークスペース画面の区別は、`app-shell/shell-center-mode.ts` の `selectWorktreeCenterMode` が決める。タブグループが分割されておらず、開いているタブが構造化チャットのときだけチャット画面になり、会話ペインのカードにタブ列を出さない。分割しているとき、または開いているタブが端末・エディター・ブラウザーなどのときは、ワークスペース画面としてタブ列を出す。ワークスペース画面へは `Ctrl+K` のパレットから入る。
+
+| 対象ファイル                                              | 変更内容                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app-shell/AppWorkspaceShell.tsx`                         | `AppRail`、タイトルバーの行、右上に浮く右サイドバーのトグルを描かず、`ShellHeader` とカードの行を描く。ウィンドウ操作ボタン `WindowControls` は [App.tsx#L166](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/App.tsx#L166) が描くため、差し替えの対象ではない |
+| `components/tab-group/TabGroupSplitLayout.tsx`            | チャット画面では `TabGroupSplitNodeTree` に `tabStrip="external"` を渡す。サイドバーとの継ぎ目の線と 4px のドラッグ帯は、どの画面でも描かない                                                                                                                                    |
+| `main/window/main-window/main-window-visual-lifecycle.ts` | `TITLEBAR_CSS_CENTER` を `22` にして、macOS の信号機ボタンを 44px の行の中心に置く                                                                                                                                                                                               |
+
+次の 4 ファイルは、現在の上流のコードのままで目的を満たすため、差し替えない。
+
+- [TerminalTitlebarTabs.tsx#L66](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal/workbench/TerminalTitlebarTabs.tsx#L66): タブ列をタイトルバーへ出すのは、タブグループが 1 つもない旧形式のときだけである。出し先の `#titlebar-tabs` は、差し替えたシェルが描かないため、何も描かれない。
+- [TabGroupPanel.tsx#L114](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/tab-group/TabGroupPanel.tsx#L114): `tabStrip` の `'external'` が既にある。値を渡す側の `TabGroupSplitLayout.tsx` を差し替える。
+- [RetainedPaneHost.tsx#L102](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx#L102): グループ本体の `anchor-name` を追うため、タブ列を描かなければ本体がカード全体になる。
+- [StructuredAgentSessionPaneOverlayLayer.tsx](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/pane/routing/StructuredAgentSessionPaneOverlayLayer.tsx): メインウィンドウでは [TerminalWorktreeSplitSurface.tsx#L112](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal/workbench/TerminalWorktreeSplitSurface.tsx#L112) が `useWindowChatSurface` を渡すため、この層は構造化チャットを描かない。チャットはウィンドウ単位の `NativeChatSurfaceHost` が描く。
 
 ### 3.2 アクティビティ表示の区分と「完了」の区分
 

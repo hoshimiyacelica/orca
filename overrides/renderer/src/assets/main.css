@@ -1,5 +1,6 @@
 @import '../../../../src/renderer/src/assets/main.css';
 @import './charcoal-tokens.css';
+@import './shell-frame.css';
 @import './sidebar-mock.css';
 @source '../';
 

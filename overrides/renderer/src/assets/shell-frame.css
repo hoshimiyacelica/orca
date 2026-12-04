@@ -1,0 +1,48 @@
+:root {
+  --shell-header-height: 44px;
+}
+
+.window-controls {
+  height: var(--shell-header-height);
+}
+
+[data-shell-frame] [data-sidebar-content-shell] {
+  border-radius: 12px;
+}
+
+[data-shell-header] {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+[data-shell-header] :is(button, [data-shell-no-drag]) {
+  -webkit-app-region: no-drag;
+}
+
+.app-layout[data-linux-tiling-window-mode] [data-shell-header],
+:root[data-regular-terminal-input-focused] [data-shell-header] {
+  -webkit-app-region: no-drag;
+}
+
+[data-shell-cards] [data-terminal-focus-release-surface='true'],
+[data-shell-cards] .right-sidebar-header-drag {
+  -webkit-app-region: no-drag;
+}
+
+[data-shell-right-card] {
+  --sidebar-border: transparent;
+}
+
+[data-shell-cards] {
+  --window-controls-width: 0px;
+  --window-controls-height: 0px;
+}
+
+[data-shell-cards] .workspace-tab-drag-handle {
+  display: none;
+}
+
+[data-shell-text-clipped='true'] {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+}

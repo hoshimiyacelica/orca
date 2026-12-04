@@ -33,7 +33,7 @@ export type { CmdJQuickAction }
 
 type ShellPageId = Exclude<AppState['activeView'], 'terminal'>
 
-type ShellPage = {
+export type ShellPage = {
   id: ShellPageId
   titleKey: string
   englishTitle: string
@@ -60,7 +60,7 @@ function openSettings(): void {
   }
 }
 
-const SHELL_PAGES: readonly ShellPage[] = [
+export const SHELL_PAGES: readonly ShellPage[] = [
   {
     id: 'tasks',
     titleKey: 'auto.components.sidebar.SidebarNav.fee535205b',
