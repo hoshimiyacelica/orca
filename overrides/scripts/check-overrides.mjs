@@ -68,7 +68,9 @@ export function runOverrideChecks(repoRoot) {
   }
   const staleHooks = findStaleCssHooks(repoRoot)
   for (const { file, selector } of staleHooks) {
-    console.error(`${selector} in ${file} no longer matches any upstream component`)
+    console.error(
+      `${selector} in ${file} matches nothing rendered by upstream or override components`
+    )
   }
   const failedProjects = typecheckOverrides(repoRoot)
   for (const project of failedProjects) {
