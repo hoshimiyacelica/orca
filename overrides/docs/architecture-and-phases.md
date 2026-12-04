@@ -184,6 +184,8 @@ overrides/
         main.css
         shell-frame.css
       components/
+        app-rail/
+          app-rail-layout.ts
         cmd-j/
           quick-actions.ts
         icons/
@@ -566,7 +568,7 @@ Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file://
 
 [AppWorkspaceShell.tsx#L141-L171](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/AppWorkspaceShell.tsx#L141-L171) が描画する二次画面（`settings`, `skills`, `plugins`, `artifacts`, `tasks`, `automations`, `activity`, `space`, `mobile`）を維持しつつ、サイドバー上部の常設画面ボタンを非表示化し、`Ctrl+K`（`worktree.palette`、[definitions-core-1.ts#L35-L42](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/keybindings/definitions-core-1.ts#L35-L42)）へ遷移導線を集約する。
 
-左端レイル（`AppRail`）は、上流の [app-rail-layout.ts#L4-L14](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-layout.ts#L4-L14) の `selectAppRailVisible` が `settings.experimentalAppRail === true` のときだけ表示する実験機能である。既定ではレイルが表示されないため、`app-rail-layout.ts` は差し替えず、設定の `experimentalAppRail` を有効にしない運用で非表示を保つ。
+左端レイル（`AppRail`）は、上流の [app-rail-layout.ts#L4-L14](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-layout.ts#L4-L14) の `selectAppRailVisible` が `settings.experimentalAppRail === true` のときだけ表示する実験機能である。差し替えたシェルは `AppRail` を描かない。設定の `experimentalAppRail` が有効でもレイルのページで左の一覧が消えて戻せなくならないように、`overrides/renderer/src/components/app-rail/app-rail-layout.ts` で `selectAppRailVisible` を常に `false` にする。レイルの有無に依存する `selectAppRailWidth`、`selectRailPageHidesWorkspaceList`、`selectWorkspaceListOpen` も同じファイルで、レイルなしの値を返す。ほかのエクスポートは `@upstream/` から名前を明示して再 export する。
 
 | 差し替えファイル                           | 内容                                                                                                                                                                                                                                                                       |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
