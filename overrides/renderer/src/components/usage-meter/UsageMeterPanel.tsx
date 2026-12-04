@@ -12,7 +12,7 @@ import { GripVertical, Settings } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { MENU_LABEL_CLASS, menuSeparatorVariants } from '@/components/ui/menu-item'
-import { FOCUS_RING_CLASS } from '@/components/ui/flat-surface-classes'
+import { CONTROL_HEIGHT, FOCUS_RING_CLASS } from '@/components/ui/flat-surface-classes'
 import { ProviderIcon } from '@/components/status-bar/usage/provider-usage-panel'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -121,7 +121,7 @@ function AccountRow({ entry, index, count, now, onMove }: AccountRowProps): Reac
     <div
       ref={setNodeRef}
       data-usage-meter-row={entry.key}
-      className="group/row flex shrink-0 items-start gap-2 rounded-md px-2 hover:bg-accent"
+      className="group/row flex shrink-0 items-start gap-2 rounded-md px-2 hover:bg-surface-hover"
       style={{
         height: usageMeterRowHeight(entry),
         paddingBlock: USAGE_METER_ROW_METRICS.padding,
@@ -239,7 +239,8 @@ export function UsageMeterPanel({
         onClick={onOpenProviderSettings}
         className={cn(
           FOCUS_RING_CLASS,
-          'flex h-7 items-center gap-2 rounded-md px-2.5 text-left text-[13px] leading-4 hover:bg-accent'
+          CONTROL_HEIGHT.sm,
+          'flex items-center gap-2 rounded-md px-2.5 text-left text-[13px] leading-4 hover:bg-surface-hover active:bg-surface-pressed'
         )}
       >
         <Settings className="size-[15px] stroke-[1.5] text-muted-foreground" />

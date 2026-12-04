@@ -814,29 +814,6 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-.ob .foot {
-  flex: none;
-  padding: 4px 8px 8px;
-  border-top: 1px solid var(--div);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ob .foot .meter {
-  height: 30px;
-  border-radius: 10px;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--mut);
-  cursor: pointer;
-}
-.ob .foot .meter:hover {
-  background: var(--acc);
-}
-
 .ob-hc {
   --bd: rgb(255 255 255 / 0.1);
   --s-appr: #e9a64b;

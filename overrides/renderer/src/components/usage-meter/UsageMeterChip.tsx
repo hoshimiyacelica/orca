@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/context-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { FOCUS_RING_CLASS } from '@/components/ui/flat-surface-classes'
+import { CONTROL_HEIGHT, FOCUS_RING_CLASS } from '@/components/ui/flat-surface-classes'
 import { ProviderIcon } from '@/components/status-bar/usage/provider-usage-panel'
 import { getUsageProviderAccountsSectionId } from '@/components/status-bar/usage/usage-provider-settings-target'
 import { useTranslate } from '@/i18n/use-translate'
@@ -46,7 +46,6 @@ import {
 } from '@/components/usage-meter/UsageMeterPanel'
 
 const CHIP_GLYPH = 14
-const CHIP_HEIGHT = 30
 const PANEL_OFFSET = 8
 
 function ChipItem({
@@ -160,7 +159,7 @@ export function UsageMeterChip(): React.JSX.Element | null {
   }
 
   return (
-    <div>
+    <div className="w-full">
       <ContextMenu>
         <Popover open={panelOpen} onOpenChange={setPanelOpen}>
           <Tooltip open={tooltipOpen && !panelOpen} onOpenChange={setTooltipOpen}>
@@ -175,15 +174,17 @@ export function UsageMeterChip(): React.JSX.Element | null {
                       .join('\n')}
                     className={cn(
                       FOCUS_RING_CLASS,
-                      'flex w-full min-w-0 items-center gap-2 rounded-[10px] px-2 text-left text-sm text-muted-foreground hover:bg-accent active:bg-accent data-[state=open]:bg-accent'
+                      CONTROL_HEIGHT.md,
+                      'flex w-full min-w-0 items-center gap-3 rounded-[6px] px-2 text-left text-[11px] leading-4 text-foreground-tertiary hover:bg-surface-hover active:bg-surface-pressed aria-expanded:bg-surface-hover'
                     )}
-                    style={{ height: CHIP_HEIGHT }}
                   >
                     <span
                       ref={listRef}
                       aria-hidden
-                      className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 overflow-hidden"
-                      style={{ height: CHIP_HEIGHT }}
+                      className={cn(
+                        CONTROL_HEIGHT.md,
+                        'flex min-w-0 flex-1 flex-wrap items-center gap-x-3 overflow-hidden'
+                      )}
                     >
                       {entries.map((entry) => (
                         <ChipItem key={entry.key} entry={entry} preferred={chipWindow} />
