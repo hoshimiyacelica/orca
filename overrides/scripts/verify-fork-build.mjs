@@ -1,5 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { listFiles } from './generate-override-contracts.mjs'
+
+const SCRIPT_SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/
+const DECLARATION_FILE = /\.d\.(ts|mts|cts)$/
 
 function isInside(root, file) {
   const rel = relative(root, file)
@@ -23,6 +27,36 @@ export function findForkRendererModules(repoRoot) {
   )
 }
 
+function findMissingMainOverrideSources(repoRoot) {
+  const missing = new Set(
+    ['main', 'shared']
+      .flatMap((scope) => listFiles(join(repoRoot, 'overrides', scope)))
+      .filter((file) => SCRIPT_SOURCE.test(file) && !DECLARATION_FILE.test(file))
+      .map((file) => relative(repoRoot, file))
+  )
+  if (missing.size === 0) {
+    return []
+  }
+
+  for (const mapPath of listFiles(join(repoRoot, 'out', 'main'))) {
+    if (!mapPath.endsWith('.map')) {
+      continue
+    }
+    const { sourceRoot, sources } = JSON.parse(readFileSync(mapPath, 'utf8'))
+    const sourceDir = resolve(dirname(mapPath), (sourceRoot ?? '').replaceAll('\\', '/'))
+    for (const source of sources) {
+      if (source) {
+        missing.delete(relative(repoRoot, resolve(sourceDir, source.replaceAll('\\', '/'))))
+      }
+    }
+    if (missing.size === 0) {
+      return []
+    }
+  }
+
+  return [...missing].map((file) => file.replaceAll('\\', '/')).sort()
+}
+
 if (import.meta.main) {
   const repoRoot = resolve(import.meta.dirname, '..', '..')
   const forkModules = findForkRendererModules(repoRoot)
@@ -30,6 +64,16 @@ if (import.meta.main) {
     console.error(
       'out/renderer was not built through electron.vite.config.js: its manifest names no overrides/renderer/src module. Rebuild with pnpm build:electron-vite (no --config, not the :parallel scripts).'
     )
+    process.exit(1)
+  }
+  const missingMainSources = findMissingMainOverrideSources(repoRoot)
+  if (missingMainSources.length > 0) {
+    console.error(
+      'out/main sourcemaps are missing these overrides. Rebuild with pnpm build:electron-vite (no --config).'
+    )
+    for (const file of missingMainSources) {
+      console.error(`  ${file}`)
+    }
     process.exit(1)
   }
   console.log(
