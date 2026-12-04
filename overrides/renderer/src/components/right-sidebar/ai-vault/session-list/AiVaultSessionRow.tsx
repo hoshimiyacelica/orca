@@ -2,6 +2,7 @@ import {
   orcaChatGroupDeleteReason,
   useOrcaChatDeleteHostReason
 } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
+import { isAiVaultSessionResumableContent } from '@shared/ai-vault/contracts/ai-vault-types'
 import { isBotGroupMemberSession } from '@shared/bots/bot-group'
 import { isAntigravityReferenceSession } from '@shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
 import type { AiVaultSubagentResumeActions } from '@/components/right-sidebar/ai-vault/session-list/AiVaultSessionSubagents'
@@ -21,6 +22,9 @@ import type { AiVaultResumeStartup } from '@shared/ai-vault/resume/ai-vault-resu
 import { useTranslate } from '@/i18n/use-translate'
 import { SessionActionMenuItems } from '@/components/right-sidebar/ai-vault/session-list/AiVaultSessionActionMenuItems'
 import { SessionOpenActions } from '@/components/right-sidebar/ai-vault/session-list/AiVaultSessionOpenActions'
+import { SessionAccountLine } from '@/components/right-sidebar/ai-vault/session-list/AiVaultSessionAccountLine'
+import { SessionUnsavedLine } from '@/components/right-sidebar/ai-vault/session-list/AiVaultSessionUnsavedLine'
+import { resolveSessionResumeTargetActions } from '@/components/right-sidebar/ai-vault/session-list/session-resume-target-actions'
 import { SessionRowTrailingActions } from '@/components/right-sidebar/ai-vault/session-list/SessionRowTrailingActions'
 import { aiVaultSessionDeleteBlockedReason } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-session-deletability'
 import { useAiVaultSessionDeleteHost } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-session-delete-action'
@@ -69,6 +73,9 @@ export function VaultSessionRow({
   onResumeInNewChat,
   onResumeInNewCli,
   resumeLabel: defaultResumeLabel,
+  resumeActions,
+  onResumeInWorktree,
+  onResumeInNewTab,
   subagentResume,
   onCopyResume,
   onCopyId,
@@ -127,6 +134,8 @@ export function VaultSessionRow({
   const { title: rawTitle, forked } = useAiVaultSessionDisplayTitle(session, originalPaneTarget)
   const title = sessionRowTitle(rawTitle)
   const summary = sessionSummaryText(session)
+  const hasResumableContent = isAiVaultSessionResumableContent(session)
+  const resumeTargets = resolveSessionResumeTargetActions(session, resumeActions)
   const detailsId = getSessionDetailsId(session.id)
   const deleteHost = useAiVaultSessionDeleteHost(session)
   const chatDeleteHostReason = useOrcaChatDeleteHostReason(session.executionHostId)
@@ -305,11 +314,14 @@ export function VaultSessionRow({
       </div>
       {searchHit ? (
         <AiVaultSearchEvidence hit={searchHit} />
-      ) : summary ? (
+      ) : hasResumableContent && summary ? (
         <p className="line-clamp-3 select-text text-xs leading-4 text-foreground-tertiary [overflow-wrap:anywhere]">
           {summary}
         </p>
       ) : null}
+      {hasResumableContent ? null : (
+        <SessionUnsavedLine session={session} logAvailable={!onPick && Boolean(onOpenLog)} />
+      )}
       <SessionMetadata
         session={session}
         liveState={liveState}
@@ -318,6 +330,7 @@ export function VaultSessionRow({
         vaultScope={vaultScope}
         sourceHostLabel={sourceHostLabel}
       />
+      <SessionAccountLine session={session} />
       <div
         id={detailsId}
         className="flex flex-col gap-1.5"
@@ -330,7 +343,15 @@ export function VaultSessionRow({
         }}
       >
         {onPick ? null : <SessionSubagentsSection session={session} resume={subagentResume} />}
-        {onPick ? null : <SessionOpenActions {...menuProps} />}
+        {onPick ? null : (
+          <SessionOpenActions
+            {...menuProps}
+            targets={resumeTargets}
+            referenceSession={isAntigravityReferenceSession(session)}
+            onResumeInWorktree={onResumeInWorktree}
+            onResumeInNewTab={onResumeInNewTab}
+          />
+        )}
       </div>
     </div>
   )
