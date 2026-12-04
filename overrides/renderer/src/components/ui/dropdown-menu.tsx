@@ -12,6 +12,7 @@ import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { keepFocusWhileMenuCloses } from '@/components/ui/menu-item-closing-focus'
 import { useMenuPointerHighlight } from '@/components/ui/menu-pointer-highlight'
 import { MENU_SURFACE_CLASS } from '@/components/ui/menu-surface'
+import { SECURITY_SURFACE_CLASS } from '@/components/ui/security-surface'
 import {
   MENU_ITEM_INDICATOR_CLASS,
   MENU_LABEL_CLASS,
@@ -80,11 +81,13 @@ function DropdownMenuContent({
   style,
   density = 'default',
   variant = 'default',
+  surface,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
   portalContainer?: HTMLElement | null
   density?: MenuDensity
   variant?: 'default' | 'picker'
+  surface?: 'security'
   onOpenAutoFocus?: (event: Event) => void
 }) {
   const container = usePortalContainer(portalContainer)
@@ -101,6 +104,7 @@ function DropdownMenuContent({
               className={cn(
                 'z-[70] max-h-(--radix-dropdown-menu-content-available-height) min-w-[11rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto scrollbar-sleek',
                 MENU_SURFACE_CLASS,
+                surface === 'security' && SECURITY_SURFACE_CLASS,
                 dropdownMenuContentVariants({ density, variant }),
                 className
               )}
