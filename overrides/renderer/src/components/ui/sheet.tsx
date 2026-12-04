@@ -8,7 +8,11 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { usePortalContainer } from '@/components/ui/portal-container-context'
 import { cn } from '@/lib/class-names'
 import { withNoDragRegion } from '@/components/ui/window-drag-region-style'
-import { FOCUS_RING_CLASS, OVERLAY_CLASS } from '@/components/ui/flat-surface-classes'
+import {
+  DIALOG_SURFACE_CLASS,
+  FOCUS_RING_CLASS,
+  OVERLAY_CLASS
+} from '@/components/ui/flat-surface-classes'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import { OverlayFocusScope, useOverlayFocusScope } from '@/components/ui/use-overlay-focus-scope'
 import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
@@ -48,16 +52,16 @@ function SheetOverlay({
 }
 
 const sheetContentVariants = cva(
-  'fixed z-50 flex flex-col gap-0 border-border bg-popover text-popover-foreground shadow-none outline-none transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-300',
+  `${DIALOG_SURFACE_CLASS} fixed z-50 flex flex-col gap-0 outline-none transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-300`,
   {
     variants: {
       side: {
         right:
-          'inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-[560px]',
-        left: 'inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-[560px]',
-        top: 'inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
+          'inset-y-0 right-0 h-full w-3/4 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-[560px]',
+        left: 'inset-y-0 left-0 h-full w-3/4 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-[560px]',
+        top: 'inset-x-0 top-0 h-auto data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
         bottom:
-          'inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom'
+          'inset-x-0 bottom-0 h-auto data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom'
       }
     },
     defaultVariants: {

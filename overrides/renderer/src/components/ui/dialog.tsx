@@ -9,7 +9,7 @@ import * as DialogPrimitive from 'radix-ui/dialog'
 import { usePortalContainer } from '@/components/ui/portal-container-context'
 import { cn } from '@/lib/class-names'
 import {
-  FLOATING_SURFACE_CLASS,
+  DIALOG_SURFACE_CLASS,
   FOCUS_RING_CLASS,
   OVERLAY_CLASS
 } from '@/components/ui/flat-surface-classes'
@@ -171,7 +171,7 @@ function DialogContent({
         data-slot="dialog-content"
         data-size={size}
         className={cn(
-          FLOATING_SURFACE_CLASS,
+          DIALOG_SURFACE_CLASS,
           'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg p-6 text-foreground duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg data-[size=compact]:sm:max-w-sm data-[size=flush]:gap-0 data-[size=flush]:p-0',
           unified &&
             cn(
