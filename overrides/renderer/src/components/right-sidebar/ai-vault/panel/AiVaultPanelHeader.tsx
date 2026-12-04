@@ -147,14 +147,14 @@ export function AiVaultPanelHeader({
             ) : null}
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="flex w-64 flex-col gap-2 p-2">
+        <PopoverContent align="end" className="flex w-80 flex-col gap-2 p-2">
           <VaultScopeSwitch
             scope={scope}
             workspaceAvailable={Boolean(activeWorktreePath)}
             projectAvailable={Boolean(activeProjectKey)}
             onScopeChange={onScopeChange}
           />
-          <div className="flex items-center justify-between gap-2 [&_button]:h-7 [&_button]:w-auto [&_button]:min-w-7">
+          <div className="flex items-center justify-between gap-2 [&_button]:h-7 [&_button]:w-auto [&_button]:min-w-7 [&_button]:max-w-56">
             <VaultHostScopeMenu
               executionHostScope={executionHostScope}
               hostOptions={hostScopeOptions}
