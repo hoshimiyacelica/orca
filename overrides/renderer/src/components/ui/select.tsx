@@ -68,9 +68,8 @@ function SelectTrigger({
         FIELD_SURFACE_CLASS,
         FOCUS_RING_CLASS,
         INVALID_CLASS,
-        size === 'default' && CONTROL_HEIGHT.field,
-        size === 'sm' && CONTROL_HEIGHT.regular,
-        size === 'xs' && `${CONTROL_HEIGHT.small} gap-1 px-2 py-0 text-xs`,
+        CONTROL_HEIGHT.sm,
+        size === 'xs' && 'gap-1 px-2 text-xs',
         selectTriggerVariants({ density }),
         className
       )}
