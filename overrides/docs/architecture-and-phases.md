@@ -772,7 +772,7 @@ export function sessionRowTitle(title: string): string
 **行の表示状態仕様**
 
 - **閉じた状態（`32px`・`px-3`・`gap-2`）**: 左にプロバイダ／エージェントアイコン（`14px`、`liveState !== 'done'` の場合は右下に状態点）、中央に Markdown 除去済み 1 行タイトル（`truncate`）、右端に相対時刻を表示する。hover・キーボードフォーカス時のみ右端に `SessionRowTrailingActions` を重ねて表示し、`startResumeDrag` および右クリック `SessionActionMenuItems` を維持する。
-- **開いた状態（`onToggleDetails` によるトグル）**: タイトル（最大 2 行）の下に Markdown 除去済み要約（最大 3 行、`text-muted-foreground`）、メタ情報行（メッセージ数・モデル名・サブエージェント数）、下部操作行（「開く」＋「その他」メニュー）を展開する。検索一致行（`searchHit` あり）では要約の代わりに上流 `AiVaultSearchEvidence` を描画し、`/resume` ピッカー用途（`onPick` 指定時）ではクリック即選択として展開・メニューを抑止する。
+- **開いた状態（`onToggleDetails` によるトグル）**: タイトル（最大 2 行）の下に Markdown 除去済み要約（最大 3 行、`text-muted-foreground`）、メタ情報行（メッセージ数・モデル名・サブエージェント数）、アカウント行（`11px`・3 段目の色）、下部操作行（「開く」＋「その他」メニュー）を展開する。「その他」メニューの先頭には、上流 `SessionInlineDetails` と同じ表示・無効条件で「ワークツリー／フォルダーで再開」「新規タブで再開」を置く。会話が保存されていない行（`isAiVaultSessionResumableContent` が偽）では、要約の代わりに「会話が保存されていません」の注記を表示する。検索一致行（`searchHit` あり）では要約の代わりに上流 `AiVaultSearchEvidence` を描画し、`/resume` ピッカー用途（`onPick` 指定時）ではクリック即選択として展開・メニューを抑止する。
 
 ---
 
