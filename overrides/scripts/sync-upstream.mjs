@@ -4,14 +4,17 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { runOverrideChecks } from './check-overrides.mjs'
+import { overrideScopes } from './generate-override-contracts.mjs'
 
 const COMMIT_SHA = /^[0-9a-f]{40}$/
 const UPSTREAM_BRANCH = 'refs/heads/main'
 const UPSTREAM_REPOSITORY = 'stablyai/orca'
 const FORK_REMOTE = 'origin'
 const BASE_FILE = 'overrides/upstream-base.txt'
-const OVERRIDDEN_RENDERER_ROOT = 'overrides/renderer/src'
-const UPSTREAM_RENDERER_ROOT = 'src/renderer/src'
+const UPSTREAM_BUILD_DEPENDENCIES = [
+  'electron.vite.config.ts',
+  'config/build-plugins/main-chunk-groups.ts'
+]
 const ROOT_FILES_OUTSIDE_OVERRIDES = ['electron.vite.config.js']
 const GITHUB_REMOTE_URL = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/
 const EXIT_FAILURE = 1
@@ -105,20 +108,23 @@ function fetchUpstreamCommit(repoRoot, remote, sha) {
   git(repoRoot, ['fetch', '--no-tags', remote, sha])
 }
 
-function findOverrideDrift(repoRoot, forkHead, currentBase, latestBase) {
+export function findOverrideDrift(repoRoot, forkHead, currentBase, latestBase) {
+  const sourceDirs = overrideScopes(repoRoot).map(({ sourceDir }) => sourceDir)
   const overriddenPaths = git(repoRoot, [
     'ls-tree',
     '-r',
     '--name-only',
     '-z',
     forkHead,
-    OVERRIDDEN_RENDERER_ROOT
+    '--',
+    ...sourceDirs.map((sourceDir) => `overrides/${sourceDir}`)
   ])
     .stdout.split('\0')
     .filter(Boolean)
-  const upstreamPaths = new Set(
-    overriddenPaths.map((path) => path.replace(OVERRIDDEN_RENDERER_ROOT, UPSTREAM_RENDERER_ROOT))
-  )
+  const upstreamPaths = new Set(UPSTREAM_BUILD_DEPENDENCIES)
+  for (const path of overriddenPaths) {
+    upstreamPaths.add(path.replace(/^overrides\//, 'src/'))
+  }
   const changed = git(repoRoot, [
     'diff',
     '--name-status',
@@ -126,7 +132,8 @@ function findOverrideDrift(repoRoot, forkHead, currentBase, latestBase) {
     currentBase,
     latestBase,
     '--',
-    UPSTREAM_RENDERER_ROOT
+    ...sourceDirs.map((sourceDir) => `src/${sourceDir}`),
+    ...UPSTREAM_BUILD_DEPENDENCIES
   ]).stdout
   return changed
     .split('\n')
@@ -216,9 +223,9 @@ function readForkRepository(repoRoot) {
 function buildPullRequestBody(currentBase, latestBase, drifts) {
   const driftSection =
     drifts.length === 0
-      ? '差し替え元の上流ファイルに変更はない。'
+      ? '差し替え元やビルドが依存する上流ファイルに変更はない。'
       : [
-          '差し替え元の上流ファイルが変わった。上流の変更を読み、必要なら override に取り込む。',
+          '差し替え元やビルドが依存する上流ファイルが変わった。上流の変更を読み、必要なら fork に取り込む。',
           '',
           ...drifts.map(({ status, upstreamPath }) => `- [ ] \`${status}\` \`${upstreamPath}\``)
         ].join('\n')
@@ -229,7 +236,7 @@ function buildPullRequestBody(currentBase, latestBase, drifts) {
     `- 新基準コミット: \`${latestBase}\``,
     `- 比較: https://github.com/${UPSTREAM_REPOSITORY}/compare/${currentBase}...${latestBase}`,
     '',
-    '## 差し替え元の変更',
+    '## 差し替え元とビルド依存の変更',
     '',
     driftSection,
     '',
@@ -328,7 +335,7 @@ function report(result) {
     return EXIT_FAILURE
   }
   if (result.drifts.length > 0) {
-    console.log('upstream changed overridden files:')
+    console.log('upstream changed override sources or build dependencies:')
     printDrifts(result.drifts)
   }
   if (result.status === 'branch-ready') {
