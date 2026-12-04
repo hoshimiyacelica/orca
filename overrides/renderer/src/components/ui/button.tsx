@@ -41,6 +41,7 @@ const buttonVariants = cva(
           'bg-theme-accent-fill text-theme-accent-foreground hover:bg-theme-accent-fill-hover',
         ghost: ghostHoverClasses,
         'ghost-muted': mutedGhostButtonClasses,
+        'ghost-muted-inset': `${mutedGhostButtonClasses} ${insetFocusRingClasses}`,
         'ghost-muted-destructive':
           'text-muted-foreground hover:bg-surface-hover hover:text-destructive active:bg-surface-pressed',
         'ghost-muted-disclosure': `${mutedGhostButtonClasses} aria-expanded:bg-surface-hover aria-expanded:text-accent-foreground`,
