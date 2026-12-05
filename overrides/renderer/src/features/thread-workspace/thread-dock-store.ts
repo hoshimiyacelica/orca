@@ -2,16 +2,19 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { readStored, writeStored } from '@/lib/local-preference'
 import { useAppStore } from '@/store/index'
 import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/active-chat-thread'
+import type { RightSidebarRoute } from '@/store/slices/right-sidebar/right-sidebar-route'
+import type { ThreadDiffSelection } from '@/features/thread-workspace/thread-diff-selection'
 import {
-  normalizeRightSidebarRoute,
-  type RightSidebarRoute
-} from '@/store/slices/right-sidebar/right-sidebar-route'
-import { chatPaneKeySessionId } from '@shared/agent-session/view/chat-pane-address'
+  NO_THREAD_DOCK_SELECTION,
+  parseThreadDockRecord,
+  parseThreadDockWidth
+} from '@/features/thread-workspace/thread-dock-parse'
 
-export type ThreadDockTab = 'sidebar' | 'subagent'
+export type ThreadDockTab = 'sidebar' | 'subagent' | 'diff'
 
 export type ThreadDockSelections = Readonly<{
   subagent: Readonly<{ agentId: string }> | null
+  diff: ThreadDiffSelection | null
 }>
 
 export type ThreadDockState = ThreadDockFrame &
@@ -23,7 +26,7 @@ export type ThreadDockState = ThreadDockFrame &
 
 export type ThreadDockFrame = Readonly<RightSidebarRoute & { open: boolean; width: number }>
 
-type ThreadDockRecord = Readonly<Record<string, ThreadDockState>>
+export type ThreadDockRecord = Readonly<Record<string, ThreadDockState>>
 
 export type ThreadSubagentSlot = Readonly<{ paneKey: string; element: HTMLElement }>
 
@@ -33,80 +36,13 @@ const STORAGE_KEY = 'orca.overrides.threadDock'
 const LAST_WIDTH_KEY = 'orca.overrides.threadDock.lastWidth'
 export const THREAD_DOCK_DEFAULT_WIDTH = 400
 const MAX_STORED_THREADS = 200
-const NO_SELECTION: ThreadDockSelections = { subagent: null }
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function parseTab(raw: unknown): ThreadDockTab {
-  return raw === 'subagent' ? 'subagent' : 'sidebar'
-}
-
-function parseSelection(raw: unknown): ThreadDockSelections {
-  if (!isRecord(raw) || !isRecord(raw.subagent) || typeof raw.subagent.agentId !== 'string') {
-    return NO_SELECTION
-  }
-  return { subagent: { agentId: raw.subagent.agentId } }
-}
-
-export function parseThreadDockFrame(raw: unknown): ThreadDockFrame | null {
-  if (!isRecord(raw) || typeof raw.width !== 'number' || !Number.isFinite(raw.width)) {
-    return null
-  }
-  const route = normalizeRightSidebarRoute(raw.rightSidebarTab)
-  return {
-    open: raw.open === true,
-    width: raw.width,
-    ...route,
-    rightSidebarExplorerView:
-      route.rightSidebarTab === 'explorer' && raw.rightSidebarExplorerView === 'search'
-        ? 'search'
-        : route.rightSidebarExplorerView
-  }
-}
-
-function parseDock(raw: unknown): ThreadDockState | null {
-  if (!isRecord(raw)) {
-    return null
-  }
-  const frame = parseThreadDockFrame(raw)
-  if (!frame) {
-    return null
-  }
-  return {
-    ...frame,
-    tab: parseTab(raw.tab),
-    selection: parseSelection(raw.selection),
-    touchedAt: typeof raw.touchedAt === 'number' ? raw.touchedAt : 0
-  }
-}
-
-function parseRecord(raw: unknown): ThreadDockRecord | null {
-  if (!isRecord(raw)) {
-    return null
-  }
-  const record: Record<string, ThreadDockState> = {}
-  for (const [key, value] of Object.entries(raw)) {
-    const dock = parseDock(value)
-    if (dock && chatPaneKeySessionId(key) !== null) {
-      record[key] = dock
-    }
-  }
-  return record
-}
-
-function parseWidth(raw: unknown): number | null {
-  return typeof raw === 'number' && Number.isFinite(raw) ? raw : null
-}
-
 let record: ThreadDockRecord | null = null
 let subagentSlot: ThreadSubagentSlot | null = null
 const openerByPaneKey = new Map<string, WeakRef<HTMLElement>>()
 const listeners = new Set<() => void>()
 
 function currentRecord(): ThreadDockRecord {
-  record ??= readStored(STORAGE_KEY, parseRecord, {})
+  record ??= readStored(STORAGE_KEY, parseThreadDockRecord, {})
   return record
 }
 
@@ -143,11 +79,11 @@ function commit(next: ThreadDockRecord): void {
 function defaultDock(): ThreadDockState {
   return {
     open: false,
-    width: readStored(LAST_WIDTH_KEY, parseWidth, THREAD_DOCK_DEFAULT_WIDTH),
+    width: readStored(LAST_WIDTH_KEY, parseThreadDockWidth, THREAD_DOCK_DEFAULT_WIDTH),
     rightSidebarTab: 'explorer',
     rightSidebarExplorerView: 'files',
     tab: 'sidebar',
-    selection: NO_SELECTION,
+    selection: NO_THREAD_DOCK_SELECTION,
     touchedAt: 0
   }
 }
@@ -160,7 +96,19 @@ function sameDock(left: ThreadDockState, right: ThreadDockState): boolean {
   return (
     sameThreadDockFrame(left, right) &&
     left.tab === right.tab &&
-    left.selection.subagent?.agentId === right.selection.subagent?.agentId
+    left.selection.subagent?.agentId === right.selection.subagent?.agentId &&
+    sameThreadDiffSelection(left.selection.diff, right.selection.diff)
+  )
+}
+
+export function sameThreadDiffSelection(
+  left: ThreadDiffSelection | null,
+  right: ThreadDiffSelection | null
+): boolean {
+  return (
+    left?.worktreeId === right?.worktreeId &&
+    left?.path === right?.path &&
+    left?.area === right?.area
   )
 }
 
@@ -246,6 +194,35 @@ export function selectThreadSubagent(paneKey: string, agentId: string | null): v
   }))
   if (agentId !== null) {
     openThreadDock(paneKey, 'subagent')
+  }
+}
+
+export function selectThreadDiff(paneKey: string, diff: ThreadDiffSelection | null): void {
+  updateThreadDock(paneKey, (dock) => ({ ...dock, selection: { ...dock.selection, diff } }))
+  if (diff !== null) {
+    openThreadDock(paneKey, 'diff')
+  }
+}
+
+export function mapThreadDiffSelections(
+  worktreeId: string,
+  follow: (selection: ThreadDiffSelection) => ThreadDiffSelection | null
+): void {
+  const current = currentRecord()
+  let next: Record<string, ThreadDockState> | null = null
+  for (const [paneKey, dock] of Object.entries(current)) {
+    const selection = dock.selection.diff
+    if (selection?.worktreeId !== worktreeId) {
+      continue
+    }
+    const followed = follow(selection)
+    if (!sameThreadDiffSelection(selection, followed)) {
+      next ??= { ...current }
+      next[paneKey] = { ...dock, selection: { ...dock.selection, diff: followed } }
+    }
+  }
+  if (next) {
+    commit(next)
   }
 }
 
