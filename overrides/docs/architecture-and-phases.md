@@ -619,11 +619,11 @@ export const getCmdJQuickActions: () => CmdJQuickAction[]
 
 遷移処理は `tasks`, `automations`, `artifacts`, `skills`, `plugins`, `mobile` では `activateRailDestination(id)`（[app-rail-destinations.ts#L81-L92](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-destinations.ts#L81-L92)）を呼び、`space` と `activity` では `navigateFromRail`（[app-rail-navigation.ts#L145-L147](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-navigation.ts#L145-L147)）経由で各 store アクションを呼び出し、Settings の未保存破棄確認を迂回しない。`settings` は表示中でなければ `openSettingsPage()` を呼ぶ。`openSpacePage()` は `window.api.workspaceSpace.openWindow` があれば別ウィンドウを開く（[ui-slice-view-actions.ts#L74-L79](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/ui/ui-slice-view-actions.ts#L74-L79)）。
 
-`SidebarNav` は上流のナビゲーション行をすべて隠すだけで、Phase 2 でも変えない。ui-spec §3.1 の上段の 2 行（`新しいチャット` と `検索`）は、現在は差し替えた `components/sidebar/chrome/SidebarHeader.tsx` の `nav` の領域が描いている。現在の 2 行と ui-spec §3.1 との差は次のとおりで、Phase 2 で直す。
+`SidebarNav` は上流のナビゲーション行をすべて隠すだけで、Phase 2 でも変えない。ui-spec §3.1 の上段の 2 行（`新しいチャット` と `検索`）は、差し替えた `components/sidebar/chrome/SidebarHeader.tsx` の `TopRow` が描く。
 
-- 2 行は `sidebar-mock.css` の `.nrow` のクラスで描いている。`md`（32px）の 1 行のリストの行にし、左に `16px` のアイコン、右端にショートカットを 3 段目の文字色で置く。ホバー中だけ `bg-surface-hover` にする。
-- `新しいチャット` は `open-project-new-chat.ts` の `openNewChat()` を呼び、開いているワークスペース（なければ非表示でない先頭のプロジェクト）で、エージェントの新しいタブを開く。§3.3 の空ドラフトを開くように変える。ショートカットの表示は固定の文字列 `Ctrl+N` であり、キーの割り当てから作る表示に変える。
-- `検索` は `openModal('worktree-palette')` で §3.9 のコマンドパレットを開く。ショートカットの表示はないため、`worktree.palette` の割り当てを表示する。
+- 2 行は `md`（32px）の 1 行のリストの行で、左に `16px` のアイコン、右端にショートカットを 3 段目の文字色で置く。ホバー中は `bg-surface-hover`、押下中は `bg-surface-pressed` にする。
+- `新しいチャット` は `open-project-new-chat.ts` の `openNewChat()` を呼び、開いているワークスペース（フォルダーワークスペースを含む。なければ非表示でない先頭のプロジェクト）で、エージェントの新しいタブを開く。§3.3 の空ドラフトを開く形にはまだ変えていない。`Mod+N` は今も新しいワークスペースの作成画面を開くため（§3.3 の `Mod+N` の割り当ての変更は未実装）、この行にはショートカットを表示しない。
+- `検索` は `openModal('worktree-palette')` で §3.9 のコマンドパレットを開き、`worktree.palette` の割り当てを表示する。
 
 ui-spec §2.3 の残りの項目は、次のファイルで現在ある。
 
@@ -831,22 +831,14 @@ export function sessionRowTitle(title: string): string
 
 **状態と優先順位**: ui-spec §3.2 の表に合わせ、`優先` の区分は承認待ち → 入力待ち → 失敗 → 未読の完了 → 実行中の順に並べる。同じ状態の中では最新活動日時の新しい順、同値は `StructuredThreadAddress` のキー順とする。状態を判定できない行は `idle` とし、期間の区分へ振り分ける。
 
-現在のアクティビティ表示は、`sidebar-chats/` の次のコードが作っている。
+アクティビティ表示は、`sidebar-chats/` の次のコードが作る。
 
-- `sidebar-chat-rows.ts` の `threadInboxState` が、`AgentListStatus` の `'blocked'`・`'permission'` を承認待ち、`'waiting'` を入力待ち、`'working'`・`'monitoring'` を実行中にし、`'failed'` を含む残りを未読か `idle` にする。`rowStateOf` は、中央で開いている行の未読を `idle` にし、`idle` の行で子セッションが実行中なら実行中にする。
-- `sidebar-chat-projections.ts` の `activitySections` が、`orderInboxRows`（`INBOX_RANK` は承認待ちと入力待ちが同じ `attention` で 0、未読 1、実行中 2）で並べた行を、`idle` でない行の区分（見出し「Needs attention」）と、暦日（`localDayNumber`）で分けた今日、昨日、それ以前の区分に入れる。各区分ではピン留めした行を先頭に置く（`pinnedFirst`）。
-- `SidebarActivitySection.tsx` がこの区分を描き、それ以前の区分だけを開閉できる（開閉は保存しない）。完了にした行は、一覧の下端の帯 `SidebarDoneBar`（「Done」と件数、開閉は `orca.overrides.sidebarChats.doneOpen` に保存）に入る。
+- `sidebar-chat-rows.ts` の `threadInboxState` が、`AgentListStatus` の `'blocked'`・`'permission'` を承認待ち、`'waiting'` を入力待ち、`'failed'` と起動の失敗を失敗、`'working'`・`'monitoring'` と起動中を実行中にし、残りを未読か `idle` にする。同時に当てはまる状態は `INBOX_STATUS_ORDER`（承認待ち、入力待ち、失敗、未読、実行中）の先のものを使う。`rowStateOf` は、中央で開いている行の未読を `idle` にし、`idle` の行で子セッションが実行中なら実行中にする。
+- `sidebar-chat-projections.ts` の `buildActivitySections` が、行を `優先`、選んだ期間の区分（`今日`、`昨日`、`過去 7 日間`、`過去 30 日間`）、`それ以前`、`完了` の区分に入れる。表示しない期間の行は、次に表示されている期間に入る。
+- 区分は `sidebar-list-plan.ts` の `planSidebarList` が整理した表示と同じ木にし、`SidebarListNodes.tsx` と `SidebarListSection.tsx` が描く。区分の開閉は `orca.overrides.sidebarChats.activitySections` に、期間の選択は `orca.overrides.sidebarChats.periods` に保存する。
+- ピン留めは ui-spec の行にないため削除した（`pinnedFirst`、`togglePin`、`PinIcon`、`orca.overrides.sidebarChats.pinned` の読み取り）。
 
-ui-spec との差は次のとおりで、Phase 2 で直す。
-
-- `ThreadInboxState` に失敗（`{ kind: 'failed' }`）がない。
-- 承認待ちと入力待ちを同じ順位にしている。ui-spec では承認待ちが先である。未読の完了を実行中より先にする点は ui-spec と同じである。
-- 実行中に起動中と停止処理中を含めていない。これらを読む値は §5 の未確認事項とする。
-- 期間の区分に `過去 7 日間` と `過去 30 日間` がなく、期間の表示を選べない。区分の見出しは ui-spec の `優先`・`今日`・`昨日`・`それ以前` にする。
-- `完了` を下端の帯ではなく、一覧の最後の区分にする。
-- ピン留めは ui-spec の行にない。行のピン留めは外し、`pinnedFirst`、`togglePin`、`PinIcon` と `orca.overrides.sidebarChats.pinned` の読み取りを削除した。
-
-`activitySections` と `orderInboxRows` は、下の `buildActivitySections` に置き換えて削除する。
+以下は設計時の型である。完了の記録は `ThreadCompletion` にせず、`SidebarChatDoneRecord`（行のキーから、完了にしたときの `lastActivityAt` への対応）のままにした。
 
 ```ts
 export type StructuredThreadAddress = Readonly<{
@@ -1080,14 +1072,11 @@ export function openThreadSubagent(input: {
 
 アクティビティ表示（§3.2）と整理した表示（[ui-spec.md](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/docs/ui-spec.md) §3.6）は、同じチャットの行の配列から作る。行の配列を作る処理は 1 つだけとし、アクティビティ表示は区分に、整理した表示はグループにまとめる。2 つの表示が別々に行を作ると、状態の判定や表示する項目が食い違うためである。チャットの行の形（ui-spec §3.10）も 2 つの表示で同じにする。
 
-現在のコード（`overrides/renderer/src/components/sidebar-chats/`）は、行の配列を `use-sidebar-chat-rows.ts` の `useSidebarChatRows` で 1 つだけ作っている。そのうえで、アクティビティ表示（`SidebarActivitySection.tsx`）とプロジェクト別表示（`SidebarProjectsSection.tsx`）を `SidebarChatList.tsx` が `view` の値（`'inbox'` か `'projects'`）で切り替える。表示の切り替えは、`SidebarHeader.tsx`（`components/sidebar/chrome/` の差し替え）の見出しの行にあるベル（`BellIcon`）のボタンで行い、注意の要る行があるとベルに点を出す。2 つの表示は別の行の部品を使う。
+コード（`overrides/renderer/src/components/sidebar-chats/`）は、行の配列を `use-sidebar-chat-rows.ts` の `useSidebarChatRows` で 1 つだけ作る。`SidebarChatList.tsx` は `view` の値（`'activity'` か `'organized'`）に応じて `planSidebarList` で区分かグループの木を作り、2 つの表示とも `SidebarChatRow.tsx` の行の部品で描く。表示の切り替えは、`SidebarHeader.tsx`（`components/sidebar/chrome/` の差し替え）の絞り込みの行にあるボタン（`aria-pressed`）で行う。
 
-- `SidebarActivityRow.tsx`: エージェントのマーク、タイトル、最新の返信（`reply`）、フォルダーのアイコンとプロジェクト名、ブランチを並べる。
-- `SidebarChatRow.tsx`: エージェントのマーク、タイトル、状態だけの 1 行である。
+ピン留めは削除した。子セッション（サブエージェント）は子の行を出さず、実行中の子セッションの件数だけを行に出す（`SubagentCount`）。`ChildrenChip` は削除し、`children` は件数を数えるためだけに残した。行のホバー中の操作は「完了にする」（完了の行では「受信箱に戻す」）だけである。
 
-どちらの行も、子セッション（サブエージェント）があると件数のチップ（`ChildrenChip`）を出し、押すと親の行の下に子の行を木の線でつないで並べる。子の行を押すと親のチャットを開く。ホバー中の操作（`RowActions`）は「完了にする」とピン留めの 2 つである。見た目はすべて `sidebar-mock.css` のクラスと固定の色で描いている。
-
-ui-spec は、ピン留めと子の行を持たない行を 2 つの表示で共通に使う。ピン留めと子の行の扱いは ui-spec の未確認事項であるため、本書でも決めず §5 に置く。決まるまでは、現在の `pinnedFirst`、`ChildrenChip`、子の行を残す。Phase 2 で次の形に書き換える。
+以下は設計時の型である。実装では、`SidebarProjectKey` にフォルダーワークスペースの種類（`kind: 'folder'`）を加えた。
 
 ```ts
 export type SidebarChatView = 'activity' | 'organized'
@@ -1174,7 +1163,7 @@ export function groupSidebarChatRows(input: {
    - グループの中の行は `sortBy` の順に並べる。行が 0 件のグループは返さない。現在の `groupRowsByProject` はチャットのないリポジトリも空の `rows` で返すため、この点を変える。
    - `collapsedState` は、グループの中の行が持つ状態のうち §3.2 の優先順位で最も高いものとする。閉じたグループでは、この状態の色の `8px` の点をアイコンの右上に重ねる。現在の `SidebarProjectGroup` は状態を持たず、実行中の行があるかどうか（`running`）だけを持ち、`SidebarProjectRow.tsx` はそのとき開閉にかかわらずアイコンの位置に点字のスピナーを出す。
 7. **件数の上限と開閉**: 1 つのグループの表示は、現在の `pageProjectRows` と `SIDEBAR_PROJECT_THREAD_PAGE_SIZE = 5` を使う。現在の `pageProjectRows` は上限を超えても開いているチャットの行だけを残し、「Show more」で 5 件ずつ増やし、「Show less」で戻す（ページ数は保存しない）。ui-spec に合わせ、状態を持つ行も残し、`さらに N 件を表示` で全件を表示する。グループの開閉は現在の `useSidebarProjectCollapse`（`orca.overrides.sidebarChats.collapsed`）で保存し、キーを `SidebarChatGroup['id']` にする。開閉では、現在の `ExpandRegion`（`sidebar-mock.css` の `.pexpand`、`grid-template-rows` と `opacity` を `0.15s` の `ease-out` で変える）を ui-spec §1.5 の開閉のモーション（`200ms`、`cubic-bezier(0.25, 1, 0.5, 1)`）にする。
-8. **チャットの行**: 現在の `SidebarChatRow.tsx` を ui-spec §3.10 の 2 行の行に書き換え、アクティビティ表示もこの部品を使う。`SidebarActivityRow.tsx` は削除する。行の下に出している最新の返信は、ホバーカード（10.）だけに出す。2 行目に何を出すかは、行と表示の文脈から決める副作用のない関数 `sidebarChatRowLines`（新規、`sidebar-chat-rows.ts`）で決める。文脈は、範囲を 1 つのプロジェクトに絞り込んでいるか、`groupBy`、ワークツリーの見出しの下か、`表示` で外した項目、`コンパクト` の 5 つとする。2 行目に何も残らない行と、`コンパクト` がオンのときは `md`（32px）の 1 行の行にする。行の色はホバー中 `bg-surface-hover`、押下中 `bg-surface-pressed`、中央で開いている行 `bg-surface-selected` とする。はみ出す文字は省略記号を使わず、はみ出したときだけ右端 `24px` を `mask-image` でフェードさせる。
+8. **チャットの行**: 現在の `SidebarChatRow.tsx` を ui-spec §3.10 の 2 行の行に書き換え、アクティビティ表示もこの部品を使う。`SidebarActivityRow.tsx` は削除する。行の下に出している最新の返信は、ホバーカード（10.）だけに出す。2 行目に何を出すかは、行と表示の文脈から決める副作用のない関数 `sidebarChatRowLines`（`sidebar-chat-row-lines.ts`）で決める。文脈は、範囲を 1 つのプロジェクトに絞り込んでいるか、`groupBy`、ワークツリーの見出しの下か、`表示` で外した項目、`コンパクト` の 5 つとする。2 行目に何も残らない行と、`コンパクト` がオンのときは `md`（32px）の 1 行の行にする。行の色はホバー中 `bg-surface-hover`、押下中 `bg-surface-pressed`、中央で開いている行 `bg-surface-selected` とする。はみ出す文字は省略記号を使わず、はみ出したときだけ右端 `24px` を `mask-image` でフェードさせる。
 9. **数字キーでの移動**: 現在ある。上流の `workspace.selectByIndex`（既定 `Mod+1`、1〜9 のどれでも発火する。[definitions-core-1.ts#L147-L166](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/keybindings/definitions-core-1.ts#L147-L166)）は、`workspace-shortcut-ipc-bridge.ts` が `window.api.ui.onJumpToWorktreeIndex` で受け取る（[workspace-shortcut-ipc-bridge.ts#L80](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/hooks/app-commands/workspace-shortcut-ipc-bridge.ts#L80)）。差し替えたこのファイルは、チャット画面（`activeView === 'terminal'`）で `visible-chat-order.ts` の `openVisibleChatAt(index)` を呼び、ワークスペースではなく一覧の上から N 番目のチャットを開く。一覧の並びは `SidebarChatList.tsx` が `visibleChatOrder` で作って `publishVisibleChatOrder` で渡し、開いている子の行も 1 つと数える。`Ctrl` を押している間に行の右端へ `Ctrl+1`〜`Ctrl+9`（`JumpBadge`）を出す表示は、`use-ctrl-held.ts` が `window` の `keydown`・`keyup`・`blur` を見て切り替える。Phase 2 では、並びを新しい区分とグループの順に合わせる。
 10. **ホバーカード**: 現在ある `SidebarChatHoverCard.tsx` を使う。現在のカードは `components/ui/hover-card.tsx` ではなく、`document.body` へのポータルで、行の `data-hc` の要素に `mouseover` かフォーカスが入るとすぐに出る。幅は `248px`、`pointer-events: none` で、タイトル、相対時刻、状態、プロジェクト、ブランチ、ワークツリー、サブエージェントの件数を出す。ui-spec §3.10 に合わせ、表示まで `350ms` 待つようにし、幅を `284px` にし、最新の返信と、ui-spec が挙げる残りの項目を足す。
 11. **部品の構成と差し込み位置**: 一覧は、現在と同じく上流の `WorktreeList`（[index.tsx#L278-L287](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L278-L287)）の位置に、差し替えた `worktree-list/listing/WorktreeList.tsx` から `SidebarChatList` を描く。差し替えた `chrome/SidebarHeader.tsx` は、現在の見出しの行（「Activity」か「By project」の文字、検索のアイコンボタン、ベルのボタン）を外し、上段の 2 行（§2.3）の下に ui-spec §3.1 の絞り込みの行（範囲のドロップダウン、表示の切り替え、表示オプション）を置く。全グループを開閉するキーの操作（`useCollapseAllShortcut`）は ui-spec に定めがないため残し、`SidebarChatList.tsx` で表示中の最上位のグループの ID に当てる。`SidebarChatList.tsx` は 2 つの表示を `planSidebarList` の 1 つの木として `SidebarListNodes.tsx` で描く。グループの見出しは `SidebarGroupHeader.tsx` が描き、右クリックメニュー（`ProjectMenuLeadingItems`、`ProjectMenuTrailingItems`）、キーボードでのメニュー位置（`menuPointFor`）、`+` の処理（`openProjectNewChat`）を残す。見出しは `md`（32px）とし、左の `30px` の枠に `18px` のアイコンを置き、木の線（`--tree-line`）をアイコンの中心から下ろす。行と見出しの高さは `CONTROL_HEIGHT`（§2.2）を使い、色は 8. の行の色と `FOCUS_RING_CLASS` にする。`sidebar-mock.css` は削除した（§2.1）。`index.tsx` は差し替えない。
