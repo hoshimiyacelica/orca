@@ -145,7 +145,19 @@
   "overrides.sidebarChats.newProject": "新しいプロジェクト",
   "overrides.sidebarChats.markedDone": "完了にしました",
   "overrides.sidebarChats.undo": "元に戻す",
-  "overrides.composerMetrics.cacheHitRate": "キャッシュ {{percent}}%",
-  "overrides.composerMetrics.cacheHitRateTurn": "直前のターン全体のキャッシュヒット率",
-  "overrides.composerMetrics.cacheHitRateResponse": "直前の応答のキャッシュヒット率"
+  "overrides.composerMetrics.turns": "{{count}} ターン",
+  "overrides.composerMetrics.steps": "{{count}} ステップ",
+  "overrides.composerMetrics.activityTitle": "活動",
+  "overrides.composerMetrics.turnTime": "ターンの合計時間",
+  "overrides.composerMetrics.secondsDuration": "{{seconds}}秒",
+  "overrides.composerMetrics.minutesDuration": "{{minutes}}分{{seconds}}秒",
+  "overrides.composerMetrics.usageTitle": "トークン使用量",
+  "overrides.composerMetrics.tokens": "{{amount}} トークン",
+  "overrides.composerMetrics.cacheHit": "キャッシュ {{percent}}%",
+  "overrides.composerMetrics.cacheHitRow": "キャッシュヒット率",
+  "overrides.composerMetrics.input": "入力",
+  "overrides.composerMetrics.cacheRead": "キャッシュ読み取り",
+  "overrides.composerMetrics.cacheWrite": "キャッシュ書き込み",
+  "overrides.composerMetrics.output": "出力",
+  "overrides.composerMetrics.loadedTurnsNote": "読み込み済みのターンの合計です。"
 }

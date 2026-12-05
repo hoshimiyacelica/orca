@@ -4,8 +4,11 @@ import {
   type AgentJournalTurnRowWrite
 } from '@upstream-main/native-chat/agent-session-timeline/agent-journal-turn-row-revision'
 import type { JournalTimelineView } from '@main/native-chat/agent-session-journal/writing/journal-timeline-view'
-import type { AgentSessionContextUsage } from '@shared/agent-session/conversation-context/agent-session-context-usage'
-import { cacheTokensAfter } from '@shared/agent-session/conversation-context/agent-session-cache-hit-rate'
+import type {
+  AgentSessionContextUsage,
+  AgentSessionTurnTokens
+} from '@shared/agent-session/conversation-context/agent-session-context-usage'
+import { foldObservedTokens } from '@shared/agent-session/conversation-context/agent-session-turn-tokens'
 import { agentJournalItemKey } from '@shared/agent-session/journal/agent-session-journal-item-key'
 import type { AgentJournalItemBody } from '@shared/agent-session/journal/agent-session-journal-types'
 
@@ -19,15 +22,33 @@ export {
 
 type TurnRowView = Pick<JournalTimelineView, 'itemBody' | 'newestTurn' | 'contextWindowHeld'>
 
-function heldContextUsage(
+function heldTurnTokens(
   view: TurnRowView,
   target: AgentJournalTurnRowTarget
-): AgentSessionContextUsage | undefined {
+): AgentSessionTurnTokens | undefined {
   const body: AgentJournalItemBody | null | undefined =
     'identity' in target
       ? view.itemBody(agentJournalItemKey(target.identity))
       : view.newestTurn()?.body
-  return body?.kind === 'turn' ? body.contextUsage : undefined
+  const held: AgentSessionContextUsage | undefined =
+    body?.kind === 'turn' ? body.contextUsage : undefined
+  return held?.turnTokens
+}
+
+function withFoldedTokens(
+  write: AgentJournalTurnRowWrite,
+  held: AgentSessionTurnTokens | undefined
+): AgentJournalTurnRowWrite {
+  const supplied: AgentSessionContextUsage | undefined = write.contextUsage
+  if (!supplied?.observedTokens) {
+    return write
+  }
+  const { observedTokens, ...rest } = supplied
+  const contextUsage: AgentSessionContextUsage = {
+    ...rest,
+    turnTokens: foldObservedTokens(held, observedTokens)
+  }
+  return { ...write, contextUsage }
 }
 
 export function resolveAgentJournalTurnRowWrite(
@@ -36,15 +57,17 @@ export function resolveAgentJournalTurnRowWrite(
   write: AgentJournalTurnRowWrite,
   reservedBytes: number
 ): ReturnType<typeof resolveUpstreamAgentJournalTurnRowWrite> {
-  const resolved = resolveUpstreamAgentJournalTurnRowWrite(view, target, write, reservedBytes)
+  const held = heldTurnTokens(view, target)
+  const resolved = resolveUpstreamAgentJournalTurnRowWrite(
+    view,
+    target,
+    withFoldedTokens(write, held),
+    reservedBytes
+  )
   const next: AgentSessionContextUsage | undefined = resolved?.body.contextUsage
-  if (!resolved || !next) {
+  if (!resolved || !held || next?.turnTokens) {
     return resolved
   }
-  const cacheTokens = cacheTokensAfter(heldContextUsage(view, target)?.cacheTokens, next)
-  if (!cacheTokens) {
-    return resolved
-  }
-  const contextUsage: AgentSessionContextUsage = { ...next, cacheTokens }
+  const contextUsage: AgentSessionContextUsage = { ...next, turnTokens: held }
   return { ...resolved, body: { ...resolved.body, contextUsage } }
 }

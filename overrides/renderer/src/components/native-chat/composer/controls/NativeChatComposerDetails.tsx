@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { useAppStore } from '@/store'
 import { NativeChatComposerWorkspace } from '@/components/native-chat/composer/controls/NativeChatComposerWorkspace'
-import { NativeChatComposerCacheHitRate } from '@/components/native-chat/composer/controls/NativeChatComposerCacheHitRate'
+import { NativeChatComposerSessionStats } from '@/components/native-chat/composer/controls/NativeChatComposerSessionStats'
 import type { NativeChatComposerWorkspaceTarget } from '@/components/native-chat/composer/controls/native-chat-composer-workspace'
 import type { NativeChatStructuredComposerTransport } from '@/components/native-chat/composer/submit/native-chat-structured-composer-transport'
 import { NativeChatContextUsageRing } from '@/components/native-chat/usage/NativeChatContextUsageRing'
@@ -40,12 +40,20 @@ export function NativeChatComposerDetails(
       <div className="min-w-0 flex-1 [&>div]:mt-0">
         <NativeChatComposerWorkspace {...props} />
       </div>
-      <div className="flex shrink-0 items-center gap-1 pr-2">
-        <NativeChatComposerCacheHitRate structuredTransport={structuredTransport} />
+      <div className="flex min-w-0 shrink items-center gap-0.5 pr-2">
+        <NativeChatComposerSessionStats structuredTransport={structuredTransport} />
         {usage ? (
           <div data-warning={warning ? '' : undefined} className={`${RING_SHAPE} ${RING_WARNING}`}>
             <NativeChatContextUsageRing usage={usage} />
           </div>
+        ) : null}
+        {usage ? (
+          <span
+            data-composer-stat="context"
+            className="pr-1 text-[12px] tabular-nums text-muted-foreground"
+          >
+            {usage.percentage}%
+          </span>
         ) : null}
       </div>
     </div>

@@ -7,25 +7,37 @@ const TokenCount = lazyZodSchema(() => z.number().finite().nonnegative())
 
 const CapturedAt = lazyZodSchema(() => z.number().finite())
 
-const CacheTokens = lazyZodSchema(() =>
-  z.discriminatedUnion('kind', [
-    z.object({
-      kind: z.literal('counts'),
-      scope: z.enum(['response', 'turn']),
-      usage: z.object({
-        inputTokens: TokenCount,
-        cacheCreationInputTokens: TokenCount,
-        cacheReadInputTokens: TokenCount,
-        outputTokens: TokenCount
-      }),
-      capturedAt: CapturedAt
-    }),
-    z.object({ kind: z.literal('reset'), capturedAt: CapturedAt })
-  ])
+const TokenUsage = lazyZodSchema(() =>
+  z.object({
+    inputTokens: TokenCount,
+    cacheCreationInputTokens: TokenCount,
+    cacheReadInputTokens: TokenCount,
+    outputTokens: TokenCount
+  })
+)
+
+const ObservedTokens = lazyZodSchema(() =>
+  z.object({
+    scope: z.enum(['response', 'turn']),
+    usage: TokenUsage,
+    capturedAt: CapturedAt
+  })
+)
+
+const TurnTokens = lazyZodSchema(() =>
+  z.object({
+    usage: TokenUsage,
+    responses: z.number().int().nonnegative().nullable(),
+    last: TokenUsage,
+    capturedAt: CapturedAt
+  })
 )
 
 export const AgentSessionContextUsageSchema = lazyZodSchema(() =>
-  UpstreamAgentSessionContextUsageSchema.extend({ cacheTokens: CacheTokens.optional() })
+  UpstreamAgentSessionContextUsageSchema.extend({
+    observedTokens: ObservedTokens.optional(),
+    turnTokens: TurnTokens.optional()
+  })
 )
 
 export function isAdmissibleAgentSessionContextUsage(

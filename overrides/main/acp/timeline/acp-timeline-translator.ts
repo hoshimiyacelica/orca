@@ -3,21 +3,20 @@ import type { AcpPromptCancel } from '@main/acp/acp-dialects/acp-dialect'
 import type { PromptResponse, Usage } from '@main/acp/generated/acp-protocol.generated'
 import type { ProviderTimelineEvent } from '@main/native-chat/agent-session-timeline/provider-timeline-event'
 import type {
-  AgentSessionCacheTokens,
-  AgentSessionContextUsage
+  AgentSessionContextUsage,
+  AgentSessionObservedTokens
 } from '@shared/agent-session/conversation-context/agent-session-context-usage'
 
 export type { AcpTimelineTranslatorOptions } from '@upstream-main/acp/timeline/acp-timeline-translator'
 
-function acpTurnCacheTokens(
+function acpTurnTokens(
   usage: Usage | null | undefined,
   at: number
-): AgentSessionCacheTokens | null {
+): AgentSessionObservedTokens | null {
   if (usage?.cachedReadTokens === undefined || usage.cachedReadTokens === null) {
     return null
   }
   return {
-    kind: 'counts',
     scope: 'turn',
     usage: {
       inputTokens: usage.inputTokens,
@@ -37,13 +36,13 @@ export class AcpTimelineTranslator extends UpstreamAcpTimelineTranslator {
     cancel?: AcpPromptCancel
   ): ProviderTimelineEvent[] {
     const events = super.promptResult(clientMessageId, result, at, cancel)
-    const cacheTokens = acpTurnCacheTokens(result.usage, at)
+    const observedTokens = acpTurnTokens(result.usage, at)
     const endAt = events.findIndex((event) => event.type === 'turn.end')
     const ended = events[endAt]
-    if (!cacheTokens || ended?.type !== 'turn.end') {
+    if (!observedTokens || ended?.type !== 'turn.end') {
       return events
     }
-    const contextUsage: AgentSessionContextUsage = { cacheTokens }
+    const contextUsage: AgentSessionContextUsage = { observedTokens }
     const usage: ProviderTimelineEvent = {
       type: 'context.usage',
       usage: contextUsage,

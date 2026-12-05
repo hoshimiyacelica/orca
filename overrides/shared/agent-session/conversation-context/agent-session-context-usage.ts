@@ -17,46 +17,50 @@ export {
   type AgentSessionTokenUsage
 } from '@upstream-shared/agent-session/conversation-context/agent-session-context-usage'
 
-export type AgentSessionCacheTokenScope = 'response' | 'turn'
+export type AgentSessionTokenObservationScope = 'response' | 'turn'
 
-export type AgentSessionCacheTokens =
-  | {
-      kind: 'counts'
-      scope: AgentSessionCacheTokenScope
-      usage: AgentSessionTokenUsage
-      capturedAt: number
-    }
-  | { kind: 'reset'; capturedAt: number }
-
-export type AgentSessionContextUsage = UpstreamAgentSessionContextUsage & {
-  cacheTokens?: AgentSessionCacheTokens
+export type AgentSessionObservedTokens = {
+  scope: AgentSessionTokenObservationScope
+  usage: AgentSessionTokenUsage
+  capturedAt: number
 }
 
-function sameCacheTokens(
-  left: AgentSessionCacheTokens | undefined,
-  right: AgentSessionCacheTokens | undefined,
+export type AgentSessionTurnTokens = {
+  usage: AgentSessionTokenUsage
+  responses: number | null
+  last: AgentSessionTokenUsage
+  capturedAt: number
+}
+
+export type AgentSessionContextUsage = UpstreamAgentSessionContextUsage & {
+  observedTokens?: AgentSessionObservedTokens
+  turnTokens?: AgentSessionTurnTokens
+}
+
+function sameTokenUsage(left: AgentSessionTokenUsage, right: AgentSessionTokenUsage): boolean {
+  return (
+    left.inputTokens === right.inputTokens &&
+    left.cacheCreationInputTokens === right.cacheCreationInputTokens &&
+    left.cacheReadInputTokens === right.cacheReadInputTokens &&
+    left.outputTokens === right.outputTokens
+  )
+}
+
+function sameTurnTokens(
+  left: AgentSessionTurnTokens | undefined,
+  right: AgentSessionTurnTokens | undefined,
   includeCapturedAt: boolean
 ): boolean {
   if (left === right) {
     return true
   }
-  if (
-    !left ||
-    !right ||
-    left.kind !== right.kind ||
-    (includeCapturedAt && left.capturedAt !== right.capturedAt)
-  ) {
+  if (!left || !right || (includeCapturedAt && left.capturedAt !== right.capturedAt)) {
     return false
   }
-  if (left.kind === 'reset' || right.kind === 'reset') {
-    return true
-  }
   return (
-    left.scope === right.scope &&
-    left.usage.inputTokens === right.usage.inputTokens &&
-    left.usage.cacheCreationInputTokens === right.usage.cacheCreationInputTokens &&
-    left.usage.cacheReadInputTokens === right.usage.cacheReadInputTokens &&
-    left.usage.outputTokens === right.usage.outputTokens
+    left.responses === right.responses &&
+    sameTokenUsage(left.usage, right.usage) &&
+    sameTokenUsage(left.last, right.last)
   )
 }
 
@@ -66,7 +70,7 @@ export function sameAgentSessionContextUsage(
 ): boolean {
   return (
     sameUpstreamContextUsage(left, right) &&
-    sameCacheTokens(left?.cacheTokens, right?.cacheTokens, true)
+    sameTurnTokens(left?.turnTokens, right?.turnTokens, true)
   )
 }
 
@@ -76,6 +80,6 @@ export function sameAgentSessionContextUsageFacts(
 ): boolean {
   return (
     sameUpstreamContextUsageFacts(left, right) &&
-    sameCacheTokens(left?.cacheTokens, right?.cacheTokens, false)
+    sameTurnTokens(left?.turnTokens, right?.turnTokens, false)
   )
 }
