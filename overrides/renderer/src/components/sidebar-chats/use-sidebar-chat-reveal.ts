@@ -2,11 +2,9 @@ import React from 'react'
 import { useAppStore } from '@/store'
 import { SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
 import { readSidebarRevealTarget } from '@/components/sidebar/sidebar-reveal-target-state'
+import { ancestorsOf, type SidebarListNode } from '@/components/sidebar-chats/sidebar-list-plan'
 import {
-  ancestorGroupIdsOf,
-  type SidebarListNode
-} from '@/components/sidebar-chats/sidebar-list-plan'
-import {
+  useSidebarChatPreference,
   useSidebarGroupCollapse,
   type SidebarChatView
 } from '@/components/sidebar-chats/sidebar-chats-view-state'
@@ -25,31 +23,38 @@ export function useSidebarChatReveal(
   inputs: RevealInputs
 ): void {
   const collapse = useSidebarGroupCollapse()
-  const latest = React.useRef({ inputs, collapse })
+  const [sectionOpen, setSectionOpen] = useSidebarChatPreference('sectionOpen')
+  const latest = React.useRef({ inputs, collapse, sectionOpen, setSectionOpen })
   React.useLayoutEffect(() => {
-    latest.current = { inputs, collapse }
+    latest.current = { inputs, collapse, sectionOpen, setSectionOpen }
   })
 
   const revealOpenRow = React.useCallback(
     (behavior: ScrollBehavior) => {
       const { inputs: current, collapse: groups } = latest.current
-      const ancestors = current.openRowKey
-        ? ancestorGroupIdsOf(current.nodes, current.openRowKey)
-        : null
+      const ancestors = current.openRowKey ? ancestorsOf(current.nodes, current.openRowKey) : null
       if (!ancestors) {
         return
       }
-      const closed = ancestors.filter((id) => groups.collapsed.has(id))
-      if (closed.length > 0) {
-        groups.setAll(closed, false)
+      const closedGroups = ancestors.groupIds.filter((id) => groups.collapsed.has(id))
+      if (closedGroups.length > 0) {
+        groups.setAll(closedGroups, false)
       }
+      const closedSections = ancestors.sectionIds.filter((id) => !latest.current.sectionOpen[id])
+      if (closedSections.length > 0) {
+        latest.current.setSectionOpen({
+          ...latest.current.sectionOpen,
+          ...Object.fromEntries(closedSections.map((id) => [id, true]))
+        })
+      }
+      const expanded = closedGroups.length > 0 || closedSections.length > 0
       window.setTimeout(
         () => {
           listRef.current
             ?.querySelector(OPEN_ROW_SELECTOR)
             ?.scrollIntoView({ block: 'nearest', behavior })
         },
-        closed.length > 0 ? EXPAND_SETTLE_MS : 0
+        expanded ? EXPAND_SETTLE_MS : 0
       )
     },
     [listRef]

@@ -238,18 +238,25 @@ export function topGroupIdsOf(nodes: readonly SidebarListNode[]): readonly strin
   return nodes.flatMap((node) => (node.kind === 'group' ? [node.group.id] : []))
 }
 
-export function ancestorGroupIdsOf(
+export type SidebarRowAncestors = Readonly<{
+  sectionIds: readonly SidebarSectionId[]
+  groupIds: readonly string[]
+}>
+
+export function ancestorsOf(
   nodes: readonly SidebarListNode[],
   rowKey: string
-): readonly string[] | null {
+): SidebarRowAncestors | null {
   for (const node of nodes) {
     if (node.kind === 'row' && node.row.key === rowKey) {
-      return []
+      return { sectionIds: [], groupIds: [] }
     }
     if (node.kind === 'group' || node.kind === 'section') {
-      const inner = ancestorGroupIdsOf(node.children, rowKey)
+      const inner = ancestorsOf(node.children, rowKey)
       if (inner) {
-        return node.kind === 'group' ? [node.group.id, ...inner] : inner
+        return node.kind === 'group'
+          ? { ...inner, groupIds: [node.group.id, ...inner.groupIds] }
+          : { ...inner, sectionIds: [node.id, ...inner.sectionIds] }
       }
     }
   }
