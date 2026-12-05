@@ -72,7 +72,7 @@ Vite 8 の組み込み alias が `enforce: 'pre'` プラグインより先に動
 
 たとえば `src/main` のファイルが `../shared/file-watch/watcher-ignore-dirs` を相対 import すると、解決先は `src/shared` に属するため、`overrides/shared/file-watch/watcher-ignore-dirs.ts` があればそれに差し替わる。Rollup の入口ファイル（`main-build-entry-points.ts` の全入口と preload の `index.ts`）は importer なしで解決されるため差し替えられない。入口が import する下位モジュールを差し替える。
 
-`overrides/shared` の差し替えは main・preload・renderer のビルドに反映されるが、CLI（`tsc` で `src/shared` を直接コンパイル）、guest preload 6 本（`configFile: false` の独立ビルド）、上流の Vitest の設定（`config/vitest.config.ts`）には反映されない。`overrides/` のテストは、上流の設定に解決プラグインを加えた `overrides/vitest.config.ts` で実行する。
+`overrides/shared` の差し替えは main・preload・renderer のビルドに反映されるが、CLI（`tsc` で `src/shared` を直接コンパイル）、guest preload 6 本（`configFile: false` の独立ビルド）、Vitest には反映されない。
 
 #### プラグインの実装
 
@@ -1029,8 +1029,6 @@ export function useNativeChatCacheHitRate(
 | `overrides/shared/agent-session/conversation-context/agent-session-cache-hit-rate.ts`           | 新規     | 出所の判定とヒット率の計算                                                                                                                                                                                                                                                                                          |
 | `overrides/main/acp/timeline/acp-timeline-translator.ts`                                        | 差し替え | 上流の `AcpTimelineTranslator` を継承し、`promptResult` だけを上書きする                                                                                                                                                                                                                                            |
 | `overrides/renderer/src/components/native-chat/usage/use-native-chat-cache-hit-rate.ts`         | 新規     | `useNativeChatCacheHitRate`                                                                                                                                                                                                                                                                                         |
-
-`overrides/` のテストは、解決プラグインを登録した `overrides/vitest.config.ts` で `pnpm exec vitest run --config overrides/vitest.config.ts` として実行する。
 
 #### モデル名横の単色プロバイダ／モデルアイコン設計（`ModelProviderIcon.tsx`）
 

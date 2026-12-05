@@ -3,8 +3,6 @@ import { AgentSessionContextUsageSchema as UpstreamAgentSessionContextUsageSchem
 import type { AgentSessionContextUsage } from '@shared/agent-session/conversation-context/agent-session-context-usage'
 import { lazyZodSchema } from '@shared/schema/lazy-zod-schema'
 
-export * from '@upstream-shared/agent-session/conversation-context/agent-session-context-usage-schema'
-
 const TokenCount = lazyZodSchema(() => z.number().finite().nonnegative())
 
 const TurnTokens = lazyZodSchema(() =>

@@ -7,7 +7,7 @@ import type {
   AgentSessionTurnTokens
 } from '@shared/agent-session/conversation-context/agent-session-context-usage'
 
-export * from '@upstream-main/acp/timeline/acp-timeline-translator'
+export type { AcpTimelineTranslatorOptions } from '@upstream-main/acp/timeline/acp-timeline-translator'
 
 function acpTurnTokens(usage: Usage | null | undefined, at: number): AgentSessionTurnTokens | null {
   if (usage?.cachedReadTokens === undefined || usage.cachedReadTokens === null) {

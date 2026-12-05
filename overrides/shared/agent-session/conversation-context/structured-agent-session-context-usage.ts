@@ -19,8 +19,6 @@ import type { AgentJournalRenderItem } from '@shared/agent-session/journal/agent
 import type { AgentSessionOptionsResult } from '@shared/agent-session/options/protocol/agent-session-options-result'
 import { readAgentJournalTurn } from '@shared/agent-session/lifecycle/records/agent-session-turn-record'
 
-export * from '@upstream-shared/agent-session/conversation-context/structured-agent-session-context-usage'
-
 export type StructuredAgentContextUsage = UpstreamStructuredAgentContextUsage & {
   cacheHitRate?: AgentSessionCacheHitRate
 }
