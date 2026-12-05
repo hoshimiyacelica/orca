@@ -5,20 +5,27 @@ import { lazyZodSchema } from '@shared/schema/lazy-zod-schema'
 
 const TokenCount = lazyZodSchema(() => z.number().finite().nonnegative())
 
-const TurnTokens = lazyZodSchema(() =>
-  z.object({
-    usage: z.object({
-      inputTokens: TokenCount,
-      cacheCreationInputTokens: TokenCount,
-      cacheReadInputTokens: TokenCount,
-      outputTokens: TokenCount
+const CapturedAt = lazyZodSchema(() => z.number().finite())
+
+const CacheTokens = lazyZodSchema(() =>
+  z.discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('counts'),
+      scope: z.enum(['response', 'turn']),
+      usage: z.object({
+        inputTokens: TokenCount,
+        cacheCreationInputTokens: TokenCount,
+        cacheReadInputTokens: TokenCount,
+        outputTokens: TokenCount
+      }),
+      capturedAt: CapturedAt
     }),
-    capturedAt: z.number().finite()
-  })
+    z.object({ kind: z.literal('reset'), capturedAt: CapturedAt })
+  ])
 )
 
 export const AgentSessionContextUsageSchema = lazyZodSchema(() =>
-  UpstreamAgentSessionContextUsageSchema.extend({ turnTokens: TurnTokens.optional() })
+  UpstreamAgentSessionContextUsageSchema.extend({ cacheTokens: CacheTokens.optional() })
 )
 
 export function isAdmissibleAgentSessionContextUsage(

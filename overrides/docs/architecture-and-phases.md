@@ -966,41 +966,59 @@ ui-spec §4.4 は、モデル、アカウント、権限の選択をピルの中
 
 ピルの下の行の右側に置くキャッシュヒット率は、モデルが読んだ入力のうちキャッシュから読んだ割合とし、`cacheRead / (input + cacheRead + cacheWrite)` で求める。分母が `0` のときは値を出さない。値の単位は出所によって異なり、直近の 1 回の応答（`response`）か、1 回のターン全体（`turn`）のどちらかになる。
 
-| 出所                         | journal の値                                                                                                                                                                                                                                              | 単位       | 扱い       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------- |
-| Claude                       | `used: { kind: 'estimate', usage }`（[claude-context-facts.ts#L170-L173](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/claude/context-usage/claude-context-facts.ts#L170-L173)）                                                               | `response` | 表示する   |
-| Pi                           | `used: { kind: 'estimate', usage }`（[rpc-context-usage.ts#L57-L66](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/pi/rpc/rpc-context-usage.ts#L57-L66)）                                                                                       | `response` | 表示する   |
-| ACP の `session/prompt` 応答 | `turnTokens`（後述の差し替えで追加する）。ACP 標準の `usage`（[acp-protocol.generated.ts#L969-L989](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/generated/acp-protocol.generated.ts#L969-L989)）に `cachedReadTokens` があるときだけ書く | `turn`     | 表示する   |
-| ACP の `usage_update`        | `used: { kind: 'estimate', usage }`。キャッシュの値は常に `0` である（[acp-context-usage.ts#L128-L139](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/timeline/acp-context-usage.ts#L128-L139)）                                            | なし       | 表示しない |
-| Codex                        | `used: { kind: 'report' }`。キャッシュの内訳を持たない                                                                                                                                                                                                    | なし       | 表示しない |
+| 出所                         | ヒット率を求める値                                                                                                                                                                                             | 単位       | 扱い       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------- |
+| Claude                       | 応答ごとに書く `used: { kind: 'estimate', usage }`（[claude-context-facts.ts#L170-L173](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/claude/context-usage/claude-context-facts.ts#L170-L173)）     | `response` | 表示する   |
+| Pi                           | 応答ごとに書く `used: { kind: 'estimate', usage }`（[rpc-context-usage.ts#L57-L66](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/pi/rpc/rpc-context-usage.ts#L57-L66)）                             | `response` | 表示する   |
+| ACP の `session/prompt` 応答 | ACP 標準の `usage`（[acp-protocol.generated.ts#L969-L989](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/generated/acp-protocol.generated.ts#L969-L989)）。`cachedReadTokens` があるときだけ使う | `turn`     | 表示する   |
+| ACP の `usage_update`        | `used: { kind: 'estimate', usage }`。キャッシュの値は常に `0` である（[acp-context-usage.ts#L128-L139](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/timeline/acp-context-usage.ts#L128-L139)） | なし       | 表示しない |
+| Codex                        | `used: { kind: 'report' }`。キャッシュの内訳を持たない                                                                                                                                                         | なし       | 表示しない |
 
 Antigravity（agy 1.5.25 の `agy acp`）は、ターンの最後に `session/prompt` の応答として `usage` を 1 回だけ返す。実測では `inputTokens` がキャッシュから読んだ分を含まず、`inputTokens + cachedReadTokens + outputTokens` が `totalTokens` に一致した。このため `inputTokens` を `input`、`cachedReadTokens` を `cacheRead`、`cachedWriteTokens`（無いときは `0`）を `cacheWrite` に対応させる。Antigravity 以外の ACP エージェントが `usage` を返すかどうかと、その `inputTokens` がキャッシュから読んだ分を含むかどうかは未確認である。
 
-`estimate` のキャッシュの値が読み取りと書き込みの両方で `0` のときは、出所がキャッシュの値を報告していないものとして扱う。ACP の `usage_update` 由来の値は常にこれに当たり、Pi がキャッシュの値を両方 `0` として返した場合もこれに当たる。`estimate` と `turnTokens` の両方がキャッシュの値を持つときは、`capturedAt` の新しいほうを使う。
+Claude はターンが終わるたびに `/context` の結果を求め（[claude-context-facts.ts#L246](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/claude/context-usage/claude-context-facts.ts#L246)）、届いた結果を `used: { kind: 'report' }` としてそのターンの行に書く（[claude-context-facts.ts#L274-L278](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/claude/context-usage/claude-context-facts.ts#L274-L278)）。ターンの行の `used` は 1 つだけなので、直近の応答の `estimate` は `report` に上書きされて行から消える。このため、ヒット率のもとになる値を `used` とは別の部分 `cacheTokens` としてターンの行に持たせる。
+
+`cacheTokens` は、ターンの行の書き込みを解決するたびに、書き込み後の `contextUsage` から次の規則で決める。
+
+- 書き込みが `cacheTokens` を含むとき（ACP の `session/prompt` 応答）は、その値を使う。含まないときは、行がすでに持っていた値を引き継ぐ。
+- 引き継いだ値より新しい `used` が `estimate` で、キャッシュの読み取りか書き込みが `0` より大きいときは、その `usage` を `response` 単位の値にする。読み取りと書き込みがどちらも `0` の `estimate`（ACP の `usage_update` 由来の値と、Pi がキャッシュの値を返さないとき）は、キャッシュの値を報告していないものとして無視する。
+- 引き継いだ値より新しい `used` が `unknown`（圧縮、会話のリセット、モデルの変更）のときは、`{ kind: 'reset' }` にする。リセットより前の値を使わないためである。
+- `used` が `report` のときは、引き継いだ値をそのまま保つ。
+
+renderer は、コンテキストのクリアより後の行のうち、`cacheTokens` を持つ最も新しい行の値を使う。`reset` のときと、値が無いときはヒット率を出さない。まだ journal に書かれていない応答（Claude が書き込みを間引いて live で配信している `estimate`）は、同じ規則で journal の値に重ねる。
 
 型は次のとおりとする。
 
 ```ts
 // overrides/shared/agent-session/conversation-context/agent-session-context-usage.ts
-export type AgentSessionTurnTokens = {
-  usage: AgentSessionTokenUsage
-  capturedAt: number
-}
+export type AgentSessionCacheTokenScope = 'response' | 'turn'
+
+export type AgentSessionCacheTokens =
+  | {
+      kind: 'counts'
+      scope: AgentSessionCacheTokenScope
+      usage: AgentSessionTokenUsage
+      capturedAt: number
+    }
+  | { kind: 'reset'; capturedAt: number }
 
 export type AgentSessionContextUsage = UpstreamAgentSessionContextUsage & {
-  turnTokens?: AgentSessionTurnTokens
+  cacheTokens?: AgentSessionCacheTokens
 }
 
 // overrides/shared/agent-session/conversation-context/agent-session-cache-hit-rate.ts
-export type AgentSessionCacheHitScope = 'response' | 'turn'
-
 export type AgentSessionCacheHitRate = {
   ratio: number
-  scope: AgentSessionCacheHitScope
+  scope: AgentSessionCacheTokenScope
 }
 
-export function cacheHitRateFromContextFacts(
+export function cacheTokensAfter(
+  previous: AgentSessionCacheTokens | undefined,
   facts: AgentSessionContextUsage
+): AgentSessionCacheTokens | undefined
+
+export function cacheHitRateFromCacheTokens(
+  tokens: AgentSessionCacheTokens | undefined
 ): AgentSessionCacheHitRate | null
 
 // overrides/shared/agent-session/conversation-context/structured-agent-session-context-usage.ts
@@ -1016,19 +1034,20 @@ export function useNativeChatCacheHitRate(
 
 `ratio` は `0` 以上 `1` 以下の割合で、百分率への変換と丸めは表示する側が行う。値は次の経路で renderer に届く。
 
-1. `AcpStructuredTurnFlight` が、`PromptResponseSchema` で検証済みの応答を `AcpTimelineTranslator.promptResult` に渡す（[acp-structured-turn-flight.ts#L202](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/turns/acp-structured-turn-flight.ts#L202)、[acp-session-call.ts#L37](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/protocol/acp-session-call.ts#L37)）。差し替えた `promptResult` は、応答の `usage` を `turnTokens` にした `context.usage` の出来事を、そのターンの `turn.end` の直前に加える。
-2. 上流のターンの行の書き込みは、`contextUsage` を部分ごとに上書きして残りを保つ（[agent-journal-turn-row-revision.ts#L93](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/native-chat/agent-session-timeline/agent-journal-turn-row-revision.ts#L93)）。このため `turnTokens` は `window` と `used` と同じターンの行に残り、journal の SQLite に保存されて再起動後も読める。同じ値の書き込みを省く判定（[agent-journal-turn-row-revision.ts#L175](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/native-chat/agent-session-timeline/agent-journal-turn-row-revision.ts#L175)）は、差し替えた `sameAgentSessionContextUsageFacts` が `turnTokens` も比べる。
+1. `AcpStructuredTurnFlight` が、`PromptResponseSchema` で検証済みの応答を `AcpTimelineTranslator.promptResult` に渡す（[acp-structured-turn-flight.ts#L202](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/turns/acp-structured-turn-flight.ts#L202)、[acp-session-call.ts#L37](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/protocol/acp-session-call.ts#L37)）。差し替えた `promptResult` は、応答の `usage` を `turn` 単位の `cacheTokens` にした `context.usage` の出来事を、そのターンの `turn.end` の直前に加える。
+2. journal の書き込みは、ターンの行への書き込みを `resolveAgentJournalTurnRowWrite` で解決する（[journal-timeline-resolution.ts#L194-L197](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts#L194-L197)）。差し替えた `resolveAgentJournalTurnRowWrite` は、上流の解決の結果に、前述の規則で決めた `cacheTokens` を加える。上流の解決は `contextUsage` を部分ごとに上書きして残りを保つ（[agent-journal-turn-row-revision.ts#L93](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/native-chat/agent-session-timeline/agent-journal-turn-row-revision.ts#L93)）。このため `cacheTokens` は `report` が届いた後もターンの行に残り、journal の SQLite に保存されて再起動後も読める。同じ値の書き込みを省く判定（[agent-journal-turn-row-revision.ts#L175](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/native-chat/agent-session-timeline/agent-journal-turn-row-revision.ts#L175)）では、差し替えた `sameAgentSessionContextUsageFacts` が `cacheTokens` も比べる。
 3. 差し替えた `selectStructuredAgentContextUsage` が、上流のリングの値に `cacheHitRate` を加えて返す。この値は上流の `useStructuredAgentSessionContextUsage` から `structuredTransport.contextUsage` に渡る。上流がリングの値を `null` にするとき（ウィンドウが分からないときなど）は、`cacheHitRate` も出さない。
 4. `useNativeChatCacheHitRate` は `structuredTransport.contextUsage.cacheHitRate` を返し、無いときは `null` を返す。
 
-| ファイル                                                                                        | 種類     | 変更内容                                                                                                                                                                                                                                                                                                            |
-| ----------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `overrides/shared/agent-session/conversation-context/agent-session-context-usage.ts`            | 差し替え | 上流を再輸出し、`AgentSessionContextUsage` に `turnTokens` を加える。`sameAgentSessionContextUsage` と `sameAgentSessionContextUsageFacts` は `turnTokens` も比べる                                                                                                                                                 |
-| `overrides/shared/agent-session/conversation-context/agent-session-context-usage-schema.ts`     | 差し替え | 上流のスキーマを `turnTokens` で拡張し、`isAdmissibleAgentSessionContextUsage` をそのスキーマで判定する。journal の行のスキーマと保存時の検査が、このスキーマを相対 import で使う                                                                                                                                   |
-| `overrides/shared/agent-session/conversation-context/structured-agent-session-context-usage.ts` | 差し替え | `latestStructuredAgentContextFacts` が最新の `turnTokens` も返す（host の journal 全体の読み取り（[journal-sql-item-reads.ts#L304](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/native-chat/agent-session-journal/journal-sql-item-reads.ts#L304)）もこれを使う）。リングの値に `cacheHitRate` を加える |
-| `overrides/shared/agent-session/conversation-context/agent-session-cache-hit-rate.ts`           | 新規     | 出所の判定とヒット率の計算                                                                                                                                                                                                                                                                                          |
-| `overrides/main/acp/timeline/acp-timeline-translator.ts`                                        | 差し替え | 上流の `AcpTimelineTranslator` を継承し、`promptResult` だけを上書きする                                                                                                                                                                                                                                            |
-| `overrides/renderer/src/components/native-chat/usage/use-native-chat-cache-hit-rate.ts`         | 新規     | `useNativeChatCacheHitRate`                                                                                                                                                                                                                                                                                         |
+| ファイル                                                                                        | 種類     | 変更内容                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `overrides/shared/agent-session/conversation-context/agent-session-context-usage.ts`            | 差し替え | 上流を再輸出し、`AgentSessionContextUsage` に `cacheTokens` を加える。`sameAgentSessionContextUsage` と `sameAgentSessionContextUsageFacts` は `cacheTokens` も比べる                                                                                                                                                |
+| `overrides/shared/agent-session/conversation-context/agent-session-context-usage-schema.ts`     | 差し替え | 上流のスキーマを `cacheTokens` で拡張し、`isAdmissibleAgentSessionContextUsage` をそのスキーマで判定する。journal の行のスキーマと保存時の検査が、このスキーマを相対 import で使う                                                                                                                                   |
+| `overrides/shared/agent-session/conversation-context/structured-agent-session-context-usage.ts` | 差し替え | `latestStructuredAgentContextFacts` が最新の `cacheTokens` も返す（host の journal 全体の読み取り（[journal-sql-item-reads.ts#L304](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/native-chat/agent-session-journal/journal-sql-item-reads.ts#L304)）もこれを使う）。リングの値に `cacheHitRate` を加える |
+| `overrides/shared/agent-session/conversation-context/agent-session-cache-hit-rate.ts`           | 新規     | `cacheTokens` を決める規則とヒット率の計算                                                                                                                                                                                                                                                                           |
+| `overrides/main/native-chat/agent-session-timeline/agent-journal-turn-row-revision.ts`          | 差し替え | 上流を再輸出し、`resolveAgentJournalTurnRowWrite` だけを、上流の結果に `cacheTokens` を加える関数に替える                                                                                                                                                                                                            |
+| `overrides/main/acp/timeline/acp-timeline-translator.ts`                                        | 差し替え | 上流の `AcpTimelineTranslator` を継承し、`promptResult` だけを上書きする                                                                                                                                                                                                                                             |
+| `overrides/renderer/src/components/native-chat/usage/use-native-chat-cache-hit-rate.ts`         | 新規     | `useNativeChatCacheHitRate`                                                                                                                                                                                                                                                                                          |
 
 #### モデル名横の単色プロバイダ／モデルアイコン設計（`ModelProviderIcon.tsx`）
 

@@ -4,11 +4,12 @@ import {
   type StructuredAgentContextUsage as UpstreamStructuredAgentContextUsage
 } from '@upstream-shared/agent-session/conversation-context/structured-agent-session-context-usage'
 import type {
-  AgentSessionContextUsage,
-  AgentSessionTurnTokens
+  AgentSessionCacheTokens,
+  AgentSessionContextUsage
 } from '@shared/agent-session/conversation-context/agent-session-context-usage'
 import {
-  cacheHitRateFromContextFacts,
+  cacheHitRateFromCacheTokens,
+  cacheTokensAfter,
   type AgentSessionCacheHitRate
 } from '@shared/agent-session/conversation-context/agent-session-cache-hit-rate'
 import {
@@ -25,26 +26,26 @@ export type StructuredAgentContextUsage = UpstreamStructuredAgentContextUsage & 
 
 type ContextFactSource = Pick<AgentJournalRenderItem, 'sequence' | 'body'>
 
-function latestTurnTokens(
+function latestCacheTokens(
   items: readonly ContextFactSource[],
   minimumSequence: number
-): AgentSessionTurnTokens | undefined {
+): AgentSessionCacheTokens | undefined {
   const floor = items.reduce(
     (current, item) =>
       isAgentSessionContextClear(item.body) ? Math.max(current, item.sequence) : current,
     minimumSequence
   )
-  let latest: { sequence: number; fact: AgentSessionTurnTokens } | null = null
+  let latest: { sequence: number; fact: AgentSessionCacheTokens } | null = null
   for (const item of items) {
     const facts: AgentSessionContextUsage | undefined = readAgentJournalTurn(
       item.body
     )?.contextUsage
     if (
       item.sequence > floor &&
-      facts?.turnTokens &&
+      facts?.cacheTokens &&
       (latest === null || item.sequence >= latest.sequence)
     ) {
-      latest = { sequence: item.sequence, fact: facts.turnTokens }
+      latest = { sequence: item.sequence, fact: facts.cacheTokens }
     }
   }
   return latest?.fact
@@ -55,36 +56,27 @@ export function latestStructuredAgentContextFacts(
   minimumSequence = 0
 ): AgentSessionContextUsage {
   const rows = [...items]
-  const turnTokens = latestTurnTokens(rows, minimumSequence)
+  const cacheTokens = latestCacheTokens(rows, minimumSequence)
   return {
     ...latestUpstreamContextFacts(rows, minimumSequence),
-    ...(turnTokens ? { turnTokens } : {})
+    ...(cacheTokens ? { cacheTokens } : {})
   }
 }
 
-function newer<T extends { capturedAt: number }>(
-  persisted: T | undefined,
-  live: T | undefined
-): T | undefined {
-  return live && (!persisted || live.capturedAt >= persisted.capturedAt) ? live : persisted
-}
-
-function currentContextFacts(
+function currentCacheTokens(
   items: readonly AgentJournalRenderItem[],
   wholeJournal: AgentSessionContextUsage | undefined,
   minimumSequence: number,
   live: AgentSessionContextUsage | null | undefined
-): AgentSessionContextUsage {
+): AgentSessionCacheTokens | undefined {
   const clearedSequence = latestAgentSessionContextClearSequence(items)
   const loaded = latestStructuredAgentContextFacts(
     items,
     Math.max(minimumSequence, clearedSequence)
   )
   const fallback = clearedSequence > minimumSequence ? undefined : wholeJournal
-  const persisted: AgentSessionContextUsage = { ...fallback, ...loaded }
-  const used = newer(persisted.used, live?.used)
-  const turnTokens = newer(persisted.turnTokens, live?.turnTokens)
-  return { ...(used ? { used } : {}), ...(turnTokens ? { turnTokens } : {}) }
+  const persisted = cacheTokensAfter(undefined, { ...fallback, ...loaded })
+  return live ? cacheTokensAfter(persisted, live) : persisted
 }
 
 export function selectStructuredAgentContextUsage(
@@ -97,8 +89,8 @@ export function selectStructuredAgentContextUsage(
   if (!summary) {
     return null
   }
-  const cacheHitRate = cacheHitRateFromContextFacts(
-    currentContextFacts(items, wholeJournal, minimumSequence, live)
+  const cacheHitRate = cacheHitRateFromCacheTokens(
+    currentCacheTokens(items, wholeJournal, minimumSequence, live)
   )
   return cacheHitRate ? { ...summary, cacheHitRate } : summary
 }

@@ -17,27 +17,42 @@ export {
   type AgentSessionTokenUsage
 } from '@upstream-shared/agent-session/conversation-context/agent-session-context-usage'
 
-export type AgentSessionTurnTokens = {
-  usage: AgentSessionTokenUsage
-  capturedAt: number
-}
+export type AgentSessionCacheTokenScope = 'response' | 'turn'
+
+export type AgentSessionCacheTokens =
+  | {
+      kind: 'counts'
+      scope: AgentSessionCacheTokenScope
+      usage: AgentSessionTokenUsage
+      capturedAt: number
+    }
+  | { kind: 'reset'; capturedAt: number }
 
 export type AgentSessionContextUsage = UpstreamAgentSessionContextUsage & {
-  turnTokens?: AgentSessionTurnTokens
+  cacheTokens?: AgentSessionCacheTokens
 }
 
-function sameTurnTokens(
-  left: AgentSessionTurnTokens | undefined,
-  right: AgentSessionTurnTokens | undefined,
+function sameCacheTokens(
+  left: AgentSessionCacheTokens | undefined,
+  right: AgentSessionCacheTokens | undefined,
   includeCapturedAt: boolean
 ): boolean {
   if (left === right) {
     return true
   }
-  if (!left || !right || (includeCapturedAt && left.capturedAt !== right.capturedAt)) {
+  if (
+    !left ||
+    !right ||
+    left.kind !== right.kind ||
+    (includeCapturedAt && left.capturedAt !== right.capturedAt)
+  ) {
     return false
   }
+  if (left.kind === 'reset' || right.kind === 'reset') {
+    return true
+  }
   return (
+    left.scope === right.scope &&
     left.usage.inputTokens === right.usage.inputTokens &&
     left.usage.cacheCreationInputTokens === right.usage.cacheCreationInputTokens &&
     left.usage.cacheReadInputTokens === right.usage.cacheReadInputTokens &&
@@ -51,7 +66,7 @@ export function sameAgentSessionContextUsage(
 ): boolean {
   return (
     sameUpstreamContextUsage(left, right) &&
-    sameTurnTokens(left?.turnTokens, right?.turnTokens, true)
+    sameCacheTokens(left?.cacheTokens, right?.cacheTokens, true)
   )
 }
 
@@ -61,6 +76,6 @@ export function sameAgentSessionContextUsageFacts(
 ): boolean {
   return (
     sameUpstreamContextUsageFacts(left, right) &&
-    sameTurnTokens(left?.turnTokens, right?.turnTokens, false)
+    sameCacheTokens(left?.cacheTokens, right?.cacheTokens, false)
   )
 }
