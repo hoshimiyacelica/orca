@@ -29,7 +29,7 @@ export const THREAD_TERMINAL_TAB_ID = 'plugin:orca.thread-terminal'
 
 const rowFocusAfterBack = new Map<string, string>()
 const shownTerminalByPaneKey = new Map<string, string>()
-const activateOnShow = new Set<string>()
+const focusOnShowByPaneKey = new Map<string, string>()
 
 export function leaveShownThreadTerminal(paneKey: string): boolean {
   const tabId = shownTerminalByPaneKey.get(paneKey)
@@ -37,13 +37,55 @@ export function leaveShownThreadTerminal(paneKey: string): boolean {
     return false
   }
   rowFocusAfterBack.set(paneKey, tabId)
+  focusOnShowByPaneKey.delete(paneKey)
   selectThreadTerminal(paneKey, null)
   return true
 }
 
 function showThreadTerminal(paneKey: string, worktreeId: string, tabId: string): void {
-  activateOnShow.add(paneKey)
+  focusOnShowByPaneKey.set(paneKey, tabId)
   selectThreadTerminal(paneKey, { worktreeId, tabId })
+}
+
+function focusTerminalWhenMounted(slot: HTMLElement): () => void {
+  const focusHelper = (): boolean => {
+    const helper = slot.querySelector<HTMLElement>('.xterm-helper-textarea')
+    helper?.focus()
+    return helper !== null
+  }
+  if (focusHelper()) {
+    return () => {}
+  }
+  const observer = new MutationObserver(() => {
+    if (focusHelper()) {
+      observer.disconnect()
+    }
+  })
+  observer.observe(slot, { childList: true, subtree: true })
+  return () => observer.disconnect()
+}
+
+function useDockTerminalFocus(paneKey: string, tabId: string, slot: HTMLElement | null): boolean {
+  const [focusOnShow] = useState(() => focusOnShowByPaneKey.get(paneKey) === tabId)
+  const [active, setActive] = useState(focusOnShow)
+  useEffect(() => {
+    if (focusOnShowByPaneKey.get(paneKey) === tabId) {
+      focusOnShowByPaneKey.delete(paneKey)
+    }
+  }, [paneKey, tabId])
+  useEffect(() => {
+    if (!slot) {
+      return
+    }
+    const activate = (): void => setActive(true)
+    slot.addEventListener('focusin', activate)
+    const stopFocusing = focusOnShow ? focusTerminalWhenMounted(slot) : null
+    return () => {
+      slot.removeEventListener('focusin', activate)
+      stopFocusing?.()
+    }
+  }, [slot, focusOnShow])
+  return active
 }
 
 export function ThreadTerminalTab({
@@ -170,11 +212,10 @@ function ThreadTerminalView({
   const t = useTranslate()
   const label = useTerminalLabel(row)
   const [target, setTarget] = useState<HTMLDivElement | null>(null)
-  const [active, setActive] = useState(() => activateOnShow.has(paneKey))
+  const active = useDockTerminalFocus(paneKey, row.tab.id, target)
   const createTerminal = useNewThreadTerminal(paneKey, row.worktreeId)
   useThreadTerminalPortal(target, row, active)
   useEffect(() => {
-    activateOnShow.delete(paneKey)
     shownTerminalByPaneKey.set(paneKey, row.tab.id)
     return () => {
       if (shownTerminalByPaneKey.get(paneKey) === row.tab.id) {
@@ -215,10 +256,7 @@ function ThreadTerminalView({
           </Tooltip>
         </div>
       </TooltipProvider>
-      <div
-        className="relative mx-2 mb-2 min-h-0 flex-1 overflow-hidden rounded-[8px]"
-        onFocusCapture={() => setActive(true)}
-      >
+      <div className="relative mx-2 mb-2 min-h-0 flex-1 overflow-hidden rounded-[8px]">
         <div
           ref={setTarget}
           className="absolute inset-0 min-h-0 min-w-0"

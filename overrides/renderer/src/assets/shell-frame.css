@@ -37,6 +37,10 @@
   opacity: 0;
 }
 
+[data-thread-terminal-slot] .pane-title-bar {
+  display: none;
+}
+
 [data-shell-cards] {
   --window-controls-width: 0px;
   --window-controls-height: 0px;
