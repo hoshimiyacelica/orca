@@ -199,6 +199,8 @@ function childSourcesOf(
   })
 }
 
+export type SidebarChatSourceEntry = Readonly<{ source: SidebarChatRowSource; visible: boolean }>
+
 export function toRowSources(input: {
   tabs: readonly StructuredTab[]
   threads: readonly AgentPaneThread[]
@@ -207,7 +209,7 @@ export function toRowSources(input: {
   worktreesByRepo: AppState['worktreesByRepo']
   visibility: SidebarChatVisibility
   state: AppState
-}): SidebarChatRowSource[] {
+}): SidebarChatSourceEntry[] {
   const hostLabelById = getHostDisplayLabelOverrides(input.state.settings)
   const workspaceStatuses = selectWorkspaceBoardStatuses(input.state)
   const threadsByPaneKey = new Map(input.threads.map((thread) => [thread.paneKey, thread]))
@@ -221,7 +223,7 @@ export function toRowSources(input: {
   }
   const tabsByPaneKey = new Map(input.tabs.map((tab) => [structuredTabPaneKey(tab), tab]))
   const reposById = groupReposById(input.repos)
-  const sources: SidebarChatRowSource[] = []
+  const sources: SidebarChatSourceEntry[] = []
   for (const tab of input.tabs) {
     const paneKey = structuredTabPaneKey(tab)
     if (childPaneKeys.has(paneKey)) {
@@ -232,32 +234,35 @@ export function toRowSources(input: {
     const repo = resolveRepo(tab.worktreeId, owner, thread?.repo, reposById)
     const worktree = worktreeOf(tab, thread, input.worktreesByRepo)
     const folder = folderWorkspaceOf(tab, input.state.folderWorkspaces)
-    if (repo?.hiddenAt !== undefined || !isVisible(input.visibility, worktree, folder)) {
+    if (repo?.hiddenAt !== undefined) {
       continue
     }
     const hostId = owner ?? LOCAL_EXECUTION_HOST_ID
     sources.push({
-      address: {
-        target: structuredAgentSessionTargetForHost(owner),
-        workspaceId: tab.worktreeId,
-        sessionId: tab.entityId,
-        tabId: tab.id
-      },
-      hostKey: owner ?? UNRESOLVED_HOST_KEY,
-      title: projectedStructuredChatTabName(tab, input.names),
-      status: thread ? activityThreadStatusId(thread) : null,
-      unread: thread?.unread ?? false,
-      lifecycle: null,
-      lastActivityAt: thread?.latestTimestamp ?? tab.createdAt,
-      createdAt: tab.createdAt,
-      project: projectKeyOf(repo, folder, hostId),
-      workspaceStatus: workspaceStatusOf(worktree, folder, workspaceStatuses),
-      agent: knownAgent(thread?.agentType ?? tab.agentSessionAgent),
-      place: placeOf({ repo, worktree, folder, owner, hostLabelById }),
-      pullRequest: pullRequestOf(worktree, repo, input.state.prCache),
-      worktreeLabel: worktreeLabelOf(worktree, repo),
-      reply: thread?.responsePreview ? thread.responsePreview : null,
-      children: childSourcesOf(childrenByParent.get(paneKey) ?? [], tabsByPaneKey, input.names)
+      visible: isVisible(input.visibility, worktree, folder),
+      source: {
+        address: {
+          target: structuredAgentSessionTargetForHost(owner),
+          workspaceId: tab.worktreeId,
+          sessionId: tab.entityId,
+          tabId: tab.id
+        },
+        hostKey: owner ?? UNRESOLVED_HOST_KEY,
+        title: projectedStructuredChatTabName(tab, input.names),
+        status: thread ? activityThreadStatusId(thread) : null,
+        unread: thread?.unread ?? false,
+        lifecycle: null,
+        lastActivityAt: thread?.latestTimestamp ?? tab.createdAt,
+        createdAt: tab.createdAt,
+        project: projectKeyOf(repo, folder, hostId),
+        workspaceStatus: workspaceStatusOf(worktree, folder, workspaceStatuses),
+        agent: knownAgent(thread?.agentType ?? tab.agentSessionAgent),
+        place: placeOf({ repo, worktree, folder, owner, hostLabelById }),
+        pullRequest: pullRequestOf(worktree, repo, input.state.prCache),
+        worktreeLabel: worktreeLabelOf(worktree, repo),
+        reply: thread?.responsePreview ? thread.responsePreview : null,
+        children: childSourcesOf(childrenByParent.get(paneKey) ?? [], tabsByPaneKey, input.names)
+      }
     })
   }
   return sources

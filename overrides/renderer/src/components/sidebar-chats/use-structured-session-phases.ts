@@ -23,6 +23,10 @@ const LAUNCH_LIFECYCLE_PHASE: Readonly<
 const FIELD_SEPARATOR = '\t'
 const ENTRY_SEPARATOR = '\n'
 
+export function sessionPhaseKey(address: StructuredThreadAddress): string {
+  return JSON.stringify([address.target, address.workspaceId, address.sessionId])
+}
+
 function phaseOf(
   address: StructuredThreadAddress,
   hostStarting: boolean
@@ -47,7 +51,7 @@ function encodePhases(addresses: readonly StructuredThreadAddress[]): string {
   for (const address of addresses) {
     const phase = phaseOf(address, hostStartingOf(address))
     if (phase) {
-      entries.push(`${address.sessionId}${FIELD_SEPARATOR}${phase}`)
+      entries.push(`${sessionPhaseKey(address)}${FIELD_SEPARATOR}${phase}`)
     }
   }
   return entries.join(ENTRY_SEPARATOR)
@@ -56,16 +60,14 @@ function encodePhases(addresses: readonly StructuredThreadAddress[]): string {
 function decodePhases(encoded: string): ReadonlyMap<string, SessionLifecycle> {
   const phases = new Map<string, SessionLifecycle>()
   for (const entry of encoded ? encoded.split(ENTRY_SEPARATOR) : []) {
-    const [sessionId, phase] = entry.split(FIELD_SEPARATOR)
-    phases.set(sessionId, phase === 'launch-failed' ? 'launch-failed' : 'starting')
+    const [key, phase] = entry.split(FIELD_SEPARATOR)
+    phases.set(key, phase === 'launch-failed' ? 'launch-failed' : 'starting')
   }
   return phases
 }
 
 function addressIdentity(addresses: readonly StructuredThreadAddress[]): string {
-  return addresses
-    .map((address) => JSON.stringify([address.target, address.sessionId]))
-    .join(ENTRY_SEPARATOR)
+  return addresses.map(sessionPhaseKey).join(ENTRY_SEPARATOR)
 }
 
 export function useStructuredSessionPhases(

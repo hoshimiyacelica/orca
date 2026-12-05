@@ -31,9 +31,9 @@ export function useShellCrumb(
   const repos = useAppStore((s) => s.repos)
   const worktreesByRepo = useAppStore((s) => s.worktreesByRepo)
   const names = useStructuredChatTabNames()
-  const { rows, openRowKey } = useSidebarChatRows()
+  const { allRows, openRowKey } = useSidebarChatRows()
 
-  const openRow = openRowKey ? (rows.find((row) => row.key === openRowKey) ?? null) : null
+  const openRow = openRowKey ? (allRows.find((row) => row.key === openRowKey) ?? null) : null
   const repo = activeWorktreeId
     ? resolveRepo(
         activeWorktreeId,

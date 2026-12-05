@@ -5,7 +5,10 @@ import { selectActiveTabForWorktree } from '@/store/slices/tabs/active-tab-selec
 import { getStructuredAgentSessionTabs } from '@/components/native-chat/session/status/structured-agent-session-tabs'
 import { useAllAgentPaneThreads } from '@/components/activity/threads/use-agent-pane-threads'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
-import { useStructuredSessionPhases } from '@/components/sidebar-chats/use-structured-session-phases'
+import {
+  sessionPhaseKey,
+  useStructuredSessionPhases
+} from '@/components/sidebar-chats/use-structured-session-phases'
 import { useSidebarChatVisibility } from '@/components/sidebar-chats/sidebar-chat-visibility'
 import { projectOf, toRowSources } from '@/components/sidebar-chats/sidebar-chat-row-sources'
 import {
@@ -44,6 +47,7 @@ function selectOpenChat(state: AppState): string | null {
 
 export type SidebarChatListModel = Readonly<{
   rows: readonly SidebarChatRow[]
+  allRows: readonly SidebarChatRow[]
   openRowKey: string | null
 }>
 
@@ -82,13 +86,13 @@ export function useSidebarChatRows(): SidebarChatListModel {
     ]
   )
   const phases = useStructuredSessionPhases(
-    React.useMemo(() => baseSources.map((source) => source.address), [baseSources])
+    React.useMemo(() => baseSources.map((entry) => entry.source.address), [baseSources])
   )
   const sources = React.useMemo(
     () =>
-      baseSources.map((source) => ({
-        ...source,
-        lifecycle: phases.get(source.address.sessionId) ?? null
+      baseSources.map((entry) => ({
+        ...entry.source,
+        lifecycle: phases.get(sessionPhaseKey(entry.source.address)) ?? null
       })),
     [baseSources, phases]
   )
@@ -98,6 +102,17 @@ export function useSidebarChatRows(): SidebarChatListModel {
       )
     : undefined
   const openRowKey = openSource ? sidebarChatRowKey(openSource.hostKey, openSource.address) : null
-  const rows = React.useMemo(() => buildSidebarChatRows(sources, openRowKey), [sources, openRowKey])
-  return { rows, openRowKey }
+  const allRows = React.useMemo(
+    () => buildSidebarChatRows(sources, openRowKey),
+    [sources, openRowKey]
+  )
+  const rows = React.useMemo(() => {
+    const visibleKeys = new Set(
+      baseSources
+        .filter((entry) => entry.visible)
+        .map((entry) => sidebarChatRowKey(entry.source.hostKey, entry.source.address))
+    )
+    return allRows.filter((row) => visibleKeys.has(row.key))
+  }, [allRows, baseSources])
+  return { rows, allRows, openRowKey }
 }
