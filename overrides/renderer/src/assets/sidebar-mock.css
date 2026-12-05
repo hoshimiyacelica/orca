@@ -1,4 +1,29 @@
 .ob {
+  --bg: var(--worktree-sidebar);
+  --fg: var(--worktree-sidebar-foreground);
+  --mut: var(--muted-foreground);
+  --acc: var(--worktree-sidebar-accent);
+  --div: var(--worktree-sidebar-border);
+  --bd: var(--worktree-sidebar-border);
+  --warn: var(--status-warning);
+  --unr: var(--worktree-sidebar-foreground);
+  --cl: #d97757;
+  --s-appr: var(--chat-state-approval);
+  --s-done: var(--chat-state-unread);
+  --s-work: var(--muted-foreground);
+  --s-input: var(--chat-state-question);
+  --s-fail: var(--chat-state-failed);
+  --s-lbl: var(--chat-state-approval);
+  --ob-wave-color: var(--worktree-sidebar-foreground);
+  color: var(--fg);
+  font-family:
+    'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI',
+    sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.dark .ob {
   --bg: #191919;
   --fg: #eaeaea;
   --mut: #a0a0a0;
@@ -7,20 +32,13 @@
   --bd: rgb(255 255 255 / 0.1);
   --warn: #eab308;
   --unr: #eaeaea;
-  --cl: #d97757;
   --s-appr: #e9a64b;
   --s-done: #5dc496;
   --s-work: rgba(237, 237, 239, 0.6);
   --s-input: #93a3fe;
   --s-fail: #f9837b;
   --s-lbl: #e9a64b;
-  color: var(--fg);
-  font-family:
-    'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI',
-    sans-serif;
-  font-size: 13px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+  --ob-wave-color: rgb(237 237 239 / 0.8);
 }
 .ob *,
 .ob *::before,
@@ -103,14 +121,12 @@
   color: var(--fg);
   white-space: nowrap;
 }
-.ob .hd .new-ws {
+.ob .hd .ib {
   width: 28px;
   height: 28px;
 }
 .ob .bell {
   position: relative;
-  width: 26px;
-  height: 26px;
   color: var(--mut);
 }
 .ob .bell[aria-pressed='true'] {
@@ -412,7 +428,7 @@
   width: 11px;
   height: 11px;
   overflow: hidden;
-  color: rgb(237 237 239 / 0.8);
+  color: var(--ob-wave-color, rgb(237 237 239 / 0.8));
 }
 .ob-wave i {
   position: absolute;
@@ -441,7 +457,7 @@
     'Cascadia Mono',
     Consolas,
     monospace;
-  color: rgb(237 237 239 / 0.8);
+  color: var(--ob-wave-color, rgb(237 237 239 / 0.8));
 }
 .ob-braille::after {
   content: '⠋';
