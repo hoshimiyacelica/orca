@@ -1,4 +1,3 @@
-import { useAppStore } from '@/store'
 import type { SidebarChatGroupKey } from '@/components/sidebar-chats/sidebar-chat-groups'
 import {
   sidebarProjectId,
@@ -6,10 +5,10 @@ import {
   type SidebarProjectKey
 } from '@/components/sidebar-chats/sidebar-chat-rows'
 import {
-  openNewChatInWorktree,
+  openNewChatInFolderWorkspace,
+  openNewChatInWorkspace,
   openProjectNewChat
 } from '@/components/sidebar-chats/open-project-new-chat'
-import { getRepoIdFromWorktreeId } from '@shared/worktree/id'
 
 export function projectOfGroupKey(
   key: SidebarChatGroupKey,
@@ -24,6 +23,10 @@ export function newChatActionOf(
   key: SidebarChatGroupKey,
   projectsById: ReadonlyMap<string, SidebarProject>
 ): (() => void) | null {
+  if (key.kind === 'project' && key.project?.kind === 'folder') {
+    const { folderWorkspaceId } = key.project
+    return () => void openNewChatInFolderWorkspace(folderWorkspaceId)
+  }
   const project = projectOfGroupKey(key, projectsById)
   if (!project) {
     return null
@@ -33,16 +36,7 @@ export function newChatActionOf(
   }
   if (key.kind === 'worktree') {
     const { workspaceId } = key
-    return () => {
-      const worktree = useAppStore
-        .getState()
-        .worktreesByRepo[getRepoIdFromWorktreeId(workspaceId)]?.find(
-          (candidate) => candidate.id === workspaceId
-        )
-      if (worktree) {
-        void openNewChatInWorktree(worktree, project.key.hostId)
-      }
-    }
+    return () => void openNewChatInWorkspace(workspaceId, project.key.hostId)
   }
   return null
 }
