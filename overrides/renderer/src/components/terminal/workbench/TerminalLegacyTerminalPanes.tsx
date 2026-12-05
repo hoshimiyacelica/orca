@@ -88,7 +88,11 @@ export function TerminalLegacyTerminalPanes({
                     key={tab.id}
                     tabId={tab.id}
                     target={activityTerminalPortal?.target ?? null}
-                    homeClassName="absolute inset-0"
+                    homeClassName={
+                      isActiveTerminalTab
+                        ? 'absolute inset-0'
+                        : 'pointer-events-none absolute inset-0'
+                    }
                   >
                     <TerminalPane
                       key={`${tab.id}-${tab.generation ?? 0}`}
