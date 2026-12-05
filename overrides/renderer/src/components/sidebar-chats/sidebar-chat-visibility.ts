@@ -8,6 +8,7 @@ import { computeVisibleWorktrees } from '@/components/sidebar/worktree-list/list
 import { getVisibleWorkspaceHostIdSet } from '@/components/sidebar/worktree-list/listing/visible-worktree-host-scope'
 import { getFolderWorkspaceHostId } from '@shared/folder-workspaces/folder-workspace-host-id'
 import { getWorktreeHostIdentity } from '@shared/worktree/host-qualified-identity'
+import { getFolderWorkspaceHostIdentity } from '@shared/folder-workspaces/folder-workspace-worktree'
 import { useBotListedWorktreeIdentities } from '@/components/bots/use-bot-listed-worktree-identities'
 import { isFolderWorkspaceFromOtherDevice } from '@shared/workspace-view/workspace-creator-visibility'
 
@@ -47,13 +48,17 @@ function selectVisibilityKey(state: AppState): string {
 export function useSidebarChatVisibility(): SidebarChatVisibility {
   const key = useAppStore(selectVisibilityKey)
   const botListed = useBotListedWorktreeIdentities()
+  const folderWorkspaces = useAppStore((s) => s.folderWorkspaces)
   return React.useMemo(() => {
     const parsed: VisibilityKey = JSON.parse(key)
+    const botListedFolderIds = folderWorkspaces
+      .filter((folder) => botListed.has(getFolderWorkspaceHostIdentity(folder)))
+      .map((folder) => folder.id)
     return {
       worktreeIdentities: new Set(
         parsed.worktreeIdentities.filter((identity) => !botListed.has(identity))
       ),
-      hiddenFolderWorkspaceIds: new Set(parsed.hiddenFolderWorkspaceIds)
+      hiddenFolderWorkspaceIds: new Set([...parsed.hiddenFolderWorkspaceIds, ...botListedFolderIds])
     }
-  }, [key, botListed])
+  }, [key, botListed, folderWorkspaces])
 }
