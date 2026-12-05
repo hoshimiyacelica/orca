@@ -386,6 +386,7 @@ overrides/
           ThreadTerminalPanel.tsx
           ThreadWorkspaceRow.tsx
           active-chat-thread.ts
+          closed-terminal-tab-events.ts
           thread-diff-selection.ts
           thread-dock-layout.ts
           thread-dock-parse.ts
@@ -404,6 +405,10 @@ overrides/
         ja.overrides.json
       lib/
         local-preference.ts
+      store/
+        terminals/
+          retirement/
+            retired-terminal-tab-state-sweep.ts
   scripts/
     capture-ui.mjs
     check-overrides.mjs
@@ -1078,7 +1083,7 @@ export type QueueTailProps = Pick<
 
 - **差分**: `use-thread-diff-source.ts` が、アクティブなワークツリーの `gitStatusByWorktree` を上流のソース管理と同じ関数（`groupSourceControlEntries`、`buildSourceControlDisplaySections`）で区分する。フォルダーワークスペース（`activeWorkspaceKey` が `folder:`）では、上流のフォルダー用ソース管理と同じ `getAttachedWorktreesForFolderWorkspace` で紐づく Git ワークツリーを集め、ワークツリーごとに見出しを付けて並べる。リポジトリが Git でない場合と、紐づく Git ワークツリーがないフォルダーワークスペースでは利用不可とする。上流の監視がそのワークツリーを読んでいない間は、タブ自身が所有者付きの状態監視とファイル監視を登録する。`ThreadDiffPreview.tsx` は遅延読み込みし、表示中のファイル自身の状態が変わったときだけ `getRuntimeGitDiff` で差分を読み直す。選択中のファイルがステージ済みと未ステージの間を移動したときは選択を移し、状態から消えたときは選択を破棄する（`thread-diff-selection.ts`）。接続先はステータスのポーリングと同じ `resolveWorktreeGitCopyNow` で決めるため、ローカル、SSH、リモートランタイムの経路を共有する。表示は上流の `DiffViewer` をインライン、読み取り専用で使い、`diff-editor-word-wrap-options.ts` の上書きでドック内だけ長い行を折り返す。画像は `ImageDiffViewer`、大きすぎる差分は `DiffTooLargeNotice` を使う。Monaco のモデルはチャットごとの所有キーで作り、ファイルを切り替えたときとプレビューを閉じたときに未接続のモデルを破棄する。`open-uncommitted-entry.ts` の上書きは、中央が同じワークツリーのチャットを表示している間、競合以外の行の選択をドックへ送る。競合、新規の Markdown（上流が編集で開く分岐）、分割を指定した操作は上流の関数に渡す。差分ヘッダの「エディターで開く」と競合の行は上流の関数を直接呼ぶ。
 
-- **端末**: `ThreadTerminalPanel.tsx` が、アクティブなワークスペース（フォルダーワークスペースを含む）の `tabsByWorktree` の端末タブを一覧にする。チャット表示の端末タブ（`viewMode: 'chat'`）は除く。行を選ぶと、`thread-terminal-portal.ts` がドック内の要素を、上流の Activity 画面と同じ `setActivityTerminalPortals` で端末の配置先として登録する。上流の `TerminalLegacyTerminalPanes` と `TerminalOverlaySlot` は配置先へ `TerminalPane` をポータルで描くため、配置先の有無で React の位置が変わり、移すたびに xterm を作り直して全画面のプログラムの画面（代替スクリーン）と選択を失う。そこで両ファイルを上書きし、`TerminalPane` を常に `RelocatableTerminalMount` が作る 1 つの DOM 要素へポータルで描く。`RelocatableTerminalMount` は、配置先があればその要素を配置先へ、なければ元の位置へ付け替えるだけなので、ワークスペース画面とドックの間、チャットの切り替え、ドックの開閉、ページの切り替えのどれでも同じ xterm を使い続ける。PTY、出力、代替スクリーン、カーソル、選択はそのまま残る（幅が変わると xterm が選択を解除する）。Activity 画面の端末にも同じ付け替えが適用される。付け替える要素には上流の `data-terminal-overlay-tab-id` を付け、上流のペイン上端の警告表示がペインの見出しの層を見つけられるようにする。配置先にある間は `RetainedPaneHost` のグループのフォーカス処理を渡さない。表示する葉は上流の `resolveTerminalLayoutActiveLeafId`（PTY のつながった葉を優先する）で決め、分割された端末ではその葉だけを表示する。一覧はワークスペースの端末タブごとの表示葉だけを購読し、ほかの端末の配置の更新では描き直さない。上流は配置先を Activity 画面の表示中にしか読まないため、`use-terminal-workspace-store-bindings.ts` の上書きが、ドックが配置先を登録している間も読むようにする。配置先は表示中の更新では消さず、端末の表示を外したときだけ消す。チャットを切り替えたときとドックを閉じたときは配置先を消し、端末は元のワークスペースの位置に戻る。PTY は終了しない。ドックの端末は、一覧で選んだときか端末内にフォーカスが入ったときだけアクティブにし、チャットを切り替えても親の入力欄からフォーカスを移さない。`TerminalPane` は React ではワークスペース側の子なので、フォーカスの検知には配置先の要素のネイティブの `focusin` を使う。一覧で選んだときは、xterm の入力要素が配置先に入った時点でフォーカスを移す。ペイン上端の操作ボタン（分割、閉じる）はドックでは `shell-frame.css` で隠す。端末内の Esc は端末に渡し、戻るボタンの Esc は一覧に戻る。選択中の端末タブが閉じられたときは、`thread-terminal-selection.ts` が記録から選択を消す（セッションの読み込みが終わるまでは消さない）。「新しいターミナル」は上流の `openNewTerminalTabInWorkspace` と同じ振り分け（リモートランタイムは `createWebRuntimeSessionTerminal`、それ以外は `createTab`）で、`activate: false` を付けて端末タブを作ってドックに表示する。上流の関数は常にタブを選んでフォーカスし、振り分けだけを取り出した関数がないため、振り分けは `thread-terminal-source.ts` に写している。中央はチャット画面のままにする。
+- **端末**: `ThreadTerminalPanel.tsx` が、アクティブなワークスペース（フォルダーワークスペースを含む）の `tabsByWorktree` の端末タブを一覧にする。チャット表示の端末タブ（`viewMode: 'chat'`）は除く。行を選ぶと、`thread-terminal-portal.ts` がドック内の要素を、上流の Activity 画面と同じ `setActivityTerminalPortals` で端末の配置先として登録する。上流の `TerminalLegacyTerminalPanes` と `TerminalOverlaySlot` は配置先へ `TerminalPane` をポータルで描くため、配置先の有無で React の位置が変わり、移すたびに xterm を作り直して全画面のプログラムの画面（代替スクリーン）と選択を失う。そこで両ファイルを上書きし、`TerminalPane` を常に `RelocatableTerminalMount` が作る 1 つの DOM 要素へポータルで描く。`RelocatableTerminalMount` は、配置先があればその要素を配置先へ、なければ元の位置へ付け替えるだけなので、ワークスペース画面とドックの間、チャットの切り替え、ドックの開閉、ページの切り替えのどれでも同じ xterm を使い続ける。PTY、出力、代替スクリーン、カーソル、選択はそのまま残る（幅が変わると xterm が選択を解除する）。Activity 画面の端末にも同じ付け替えが適用される。タブグループのない旧形式の配置（`TerminalLegacyTerminalPanes`）では、表示していないタブの元の位置の要素に `pointer-events-none` を付け、表示中の端末へのクリックと選択を妨げないようにする。付け替える要素には上流の `data-terminal-overlay-tab-id` を付け、上流のペイン上端の警告表示がペインの見出しの層を見つけられるようにする。配置先にある間は `RetainedPaneHost` のグループのフォーカス処理を渡さない。表示する葉は上流の `resolveTerminalLayoutActiveLeafId`（PTY のつながった葉を優先する）で決め、分割された端末ではその葉だけを表示する。一覧はワークスペースの端末タブごとの表示葉だけを購読し、ほかの端末の配置の更新では描き直さない。上流は配置先を Activity 画面の表示中にしか読まないため、`use-terminal-workspace-store-bindings.ts` の上書きが、ドックが配置先を登録している間も読むようにする。配置先は表示中の更新では消さず、端末の表示を外したときだけ消す。チャットを切り替えたときとドックを閉じたときは配置先を消し、端末は元のワークスペースの位置に戻る。PTY は終了しない。ドックの端末は、一覧で選んだときか端末内にフォーカスが入ったときだけアクティブにし、チャットを切り替えても親の入力欄からフォーカスを移さない。`TerminalPane` は React ではワークスペース側の子なので、フォーカスの検知には配置先の要素のネイティブの `focusin` を使う。一覧で選んだときは、xterm の入力要素が配置先に入った時点でフォーカスを移す。ペイン上端の操作ボタン（分割、閉じる）はドックでは `shell-frame.css` で隠す。端末内の Esc は端末に渡し、戻るボタンの Esc は一覧に戻る。選択中の端末タブが閉じられたときは、`thread-terminal-selection.ts` が記録から選択を消す。閉じたことは、上流の `closeTab` が呼ぶ `sweepRetiredTerminalTabState` の上書きが `closed-terminal-tab-events.ts` で知らせる。`tabsByWorktree` から一時的に消えただけのタブ（リモートランタイムの再接続中など）では選択を消さない。「新しいターミナル」は上流の `openNewTerminalTabInWorkspace` と同じ振り分け（リモートランタイムは `createWebRuntimeSessionTerminal`、それ以外は `createTab`）で、`activate: false` を付けて端末タブを作ってドックに表示する。上流の関数は常にタブを選んでフォーカスし、振り分けだけを取り出した関数がないため、振り分けは `thread-terminal-source.ts` に写している。中央はチャット画面のままにする。
 
 画面外の実行中サブエージェントを開く浮動チップは後続の単位で扱う。
 
