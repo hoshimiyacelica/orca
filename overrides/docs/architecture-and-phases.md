@@ -962,15 +962,115 @@ ui-spec §4.4 は、モデル、アカウント、権限の選択をピルの中
 
 この構成に対して、次のファイルを `overrides/` に同名で置く（いずれも新規）。
 
-| ファイル                                                                       | 変更内容                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components/native-chat/composer/editor/NativeChatComposerField.tsx`           | 外枠をピルにする。最大幅 `700px`（左右の余白 `20px` を含む）で中央に置き、縁 `1px #c7d2de17`、面 `#08080826` にぼかし `16px`、角丸 `26px`、影なしにする。本文の欄は最小の高さ `76px`、余白は上と左右 `16px`・下 `4px`、`14px`・行の高さ `22px` とする                                                                                                                |
-| `components/native-chat/composer/controls/NativeChatComposerActions.tsx`       | 操作の行（高さ `42px`）を、添付の `+`、権限のチップ、余白、アカウントのチップ、モデルのチップ、マイク、送信の順に並べ直す。`context` の項目はこの行から外す。チップは `sm`・角丸 `8px`・`12px` medium の 3 段目の文字色とする。ピルの幅が `480px` 以下のときは権限のチップをアイコンだけにする                                                                       |
-| `components/native-chat/composer/controls/NativeChatComposerAccountChip.tsx`   | アカウントのチップ。選択中のエージェントにアカウントが 2 つ以上あるときだけ描く。アカウントの一覧を読む出所は §5 の未確認事項とする                                                                                                                                                                                                                                  |
-| `components/native-chat/composer/controls/NativeChatComposerDetails.tsx`       | ピルの下 `8px` の `sm` の行にする。左に実行先のチップ（`NativeChatComposerWorkspace` を使う）、右に `NativeChatContextUsageRing` を置く。使用量は、`NativeChatComposerPane` と同じく `useNativeChatContextUsageSummary(structuredTransport)` で読む（`structuredTransport` は上流でもこの部品へ渡されている）。リングの色は `75%` 以上で警告、`90%` 以上で危険とする |
-| `components/native-chat/composer/controls/native-chat-composer-placeholder.ts` | プレースホルダーを、新規ドラフトでは「Orca で何でも頼めます」、会話の途中では「追加の変更を頼む…」にする                                                                                                                                                                                                                                                             |
+| ファイル                                                                       | 変更内容                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components/native-chat/composer/editor/NativeChatComposerField.tsx`           | 外枠をピルにする。最大幅 `700px`（左右の余白 `20px` を含む）で中央に置き、縁 `1px #c7d2de17`、面 `#08080826` にぼかし `16px`、角丸 `26px`、影なしにする。本文の欄は最小の高さ `76px`、余白は上と左右 `16px`・下 `4px`、`14px`・行の高さ `22px` とする                                                                                                             |
+| `components/native-chat/composer/controls/NativeChatComposerActions.tsx`       | 上流の `NativeChatComposerActions` を包み、`contextUsage` に `null` を渡して `context` の項目を操作の行から外す。リングはピルの下の行だけに出る。並べ替えとチップの見た目は、このファイルでは行わない                                                                                                                                                             |
+| `components/native-chat/composer/controls/NativeChatComposerAccountChip.tsx`   | アカウントのチップ。選択中のエージェントにアカウントが 2 つ以上あるときだけ描く。アカウントの一覧を読む出所は §5 の未確認事項とする                                                                                                                                                                                                                               |
+| `components/native-chat/composer/controls/NativeChatComposerDetails.tsx`       | ピルの下 `8px` の `sm` の行にする。左に実行先のチップ、右に `NativeChatComposerSessionStats`（活動とトークン使用量）、上流の `NativeChatContextUsageRing`（包む要素の CSS で `12px`・`75%` 以上で警告）、コンテキストの割合を置く。指標の表示と内訳のポップオーバーは `NativeChatComposerStatPill` が描く。値の出所は「ピルの下の行のセッションの指標」の節に書く |
+| `components/native-chat/composer/controls/native-chat-composer-placeholder.ts` | プレースホルダーを、新規ドラフトでは「Orca で何でも頼めます」、会話の途中では「追加の変更を頼む…」にする                                                                                                                                                                                                                                                          |
 
 承認を求められたときにピルの上部へ質問と対象のコマンドを出し、操作の行を `拒否`・`常に許可`・`許可` にする表示（ui-spec §4.4）は、承認の要求をどの上流の値から読むかを確認してから設計する（§5 の未確認事項）。
+
+#### ピルの下の行のセッションの指標
+
+ピルの下の行の右側は、DeepSeek Harness（以下 DSH）の入力欄の下の行と同じ構成にする。DSH は、活動（ターン数・ステップ数・生成速度）、トークン使用量（トークンの合計・キャッシュヒット率）、コンテキストの使用量を並べ、前の 2 つはクリックで内訳を開く（[deepseek-harness の StatsPills.tsx](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-chat/src/client/chat/StatsPills.tsx)、[InputBar.tsx](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx)）。トークンとキャッシュヒット率は、直近の応答ではなくセッション全体の合計から求める。
+
+| 指標           | 行の表示                          | 内訳のポップオーバー                                                             |
+| -------------- | --------------------------------- | -------------------------------------------------------------------------------- |
+| 活動           | `3 ターン · 12 ステップ`          | ターンの合計時間（ターンの行の `durationMs` の合計）                             |
+| トークン使用量 | `41.4k トークン · キャッシュ 93%` | キャッシュヒット率、入力、キャッシュ読み取り、キャッシュ書き込み、出力の正確な数 |
+| コンテキスト   | リングと `45%`                    | 上流の `NativeChatContextUsageRing` の内訳                                       |
+
+キャッシュヒット率は `cacheRead / (input + cacheRead + cacheWrite)` とし、分母が `0` のときは出さない。DSH の生成速度、最初のトークンまでの時間、LLM の時間、ツールの時間は、Orca の journal が応答ごとの時刻を持たないため出さない。
+
+journal のターンの行は、`used` に最新の 1 つの値しか持たない。Claude はターンが終わるたびに `/context` の結果で `used` を上書きし（[claude-context-facts.ts#L246](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/claude/context-usage/claude-context-facts.ts#L246)、[claude-context-facts.ts#L274-L278](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/claude/context-usage/claude-context-facts.ts#L274-L278)）、応答ごとの `estimate` は書き込みを間引く（[claude-context-facts.ts#L180-L199](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/claude/context-usage/claude-context-facts.ts#L180-L199)）。このため、各ターンの行に、そのターンの応答の使用量の合計 `turnTokens` を別に持たせる。
+
+| 出所                         | 合計に加える値                                                                                                                                                                                                 | 応答の数 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Claude                       | ルートの `assistant` の各フレームの `usage`。差し替えた `ClaudeContextFacts.observeResponse` が、間引かずに書く                                                                                                | 数える   |
+| Pi                           | `PiRpcContextUsage.live` が出す `estimate`（[rpc-context-usage.ts#L49-L72](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/pi/rpc/rpc-context-usage.ts#L49-L72)）                                     | 数える   |
+| ACP の `session/prompt` 応答 | ACP 標準の `usage`（[acp-protocol.generated.ts#L969-L989](file:///C:/devs/github.com/hoshimiyacelica/orca/src/main/acp/generated/acp-protocol.generated.ts#L969-L989)）。`cachedReadTokens` があるときだけ使う | 数えない |
+| Codex、ACP の `usage_update` | 加えない                                                                                                                                                                                                       | —        |
+
+Antigravity（agy 1.5.25 の `agy acp`）は、ターンの最後に `session/prompt` の応答として `usage` を 1 回だけ返す。実測では `inputTokens` がキャッシュから読んだ分を含まず、`inputTokens + cachedReadTokens + outputTokens` が `totalTokens` に一致した。このため `inputTokens` を `input`、`cachedReadTokens` を `cacheRead`、`cachedWriteTokens`（無いときは `0`）を `cacheWrite` に対応させる。Antigravity 以外の ACP エージェントが `usage` を返すかどうかと、その `inputTokens` がキャッシュから読んだ分を含むかどうかは未確認である。
+
+出所は、観測した 1 回分の使用量を `observedTokens` としてターンの行への書き込みに載せる。差し替えた `resolveAgentJournalTurnRowWrite` は、行が持つ `turnTokens` に `observedTokens` を次の規則で足し込み、`observedTokens` は保存しない。
+
+- `scope: 'turn'`（ACP）は、そのターンの合計としてそのまま使い、応答の数は `null` にする。
+- `scope: 'response'` は、直前に足した応答（`last`）と入力側の 3 つの値（`input`、`cacheRead`、`cacheWrite`）が同じなら、同じ応答の更新として `last` を置き換える。違えば新しい応答として足し、応答の数を 1 増やす。Claude は 1 つの応答を複数のフレームで送り、Pi は生成中に同じ応答の値を何度も送るためである。
+- ライフサイクルの書き込みが `contextUsage` を丸ごと置き換えたときは、行が持っていた `turnTokens` を戻す。
+
+型は次のとおりとする。
+
+```ts
+// overrides/shared/agent-session/conversation-context/agent-session-context-usage.ts
+export type AgentSessionObservedTokens = {
+  scope: 'response' | 'turn'
+  usage: AgentSessionTokenUsage
+  capturedAt: number
+}
+
+export type AgentSessionTurnTokens = {
+  usage: AgentSessionTokenUsage
+  responses: number | null
+  last: AgentSessionTokenUsage
+  capturedAt: number
+}
+
+export type AgentSessionContextUsage = UpstreamAgentSessionContextUsage & {
+  observedTokens?: AgentSessionObservedTokens
+  turnTokens?: AgentSessionTurnTokens
+}
+
+// overrides/shared/agent-session/conversation-context/agent-session-turn-tokens.ts
+export type AgentSessionTokenTotals = {
+  usage: AgentSessionTokenUsage
+  turns: number
+  responses: number | null
+  durationMs: number
+}
+
+export function foldObservedTokens(
+  held: AgentSessionTurnTokens | undefined,
+  observed: AgentSessionObservedTokens
+): AgentSessionTurnTokens
+
+export function sessionTokenTotals(
+  items: readonly Pick<AgentJournalRenderItem, 'body'>[]
+): AgentSessionTokenTotals | null
+
+// overrides/shared/agent-session/conversation-context/structured-agent-session-context-usage.ts
+export type StructuredAgentContextUsage = UpstreamStructuredAgentContextUsage & {
+  sessionTokens?: AgentSessionTokenTotals
+}
+
+// overrides/renderer/src/components/native-chat/usage/use-native-chat-session-stats.ts
+export type NativeChatSessionStats = AgentSessionTokenTotals & {
+  totalTokens: number
+  cacheHitRatio: number | null
+}
+
+export function useNativeChatSessionStats(
+  structuredTransport: Pick<NativeChatStructuredComposerTransport, 'contextUsage'> | undefined
+): NativeChatSessionStats | null
+```
+
+差し替えた `selectStructuredAgentContextUsage` は、上流のリングの値に、読み込み済みの journal の行の `turnTokens` を足した `sessionTokens` を加える。この値は上流の `useStructuredAgentSessionContextUsage` から `structuredTransport.contextUsage` に渡る。合計は読み込み済みの行だけを数えるので、古い行が読み込まれていない長い会話では実際より小さくなる。ポップオーバーにはこの旨を書く。上流がリングの値を `null` にするとき（ウィンドウが分からないときなど）は、セッションの指標も出さない。`turnTokens` は journal の SQLite に保存され、再起動後も読める。
+
+| ファイル                                                                                             | 種類     | 変更内容                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `overrides/shared/agent-session/conversation-context/agent-session-context-usage.ts`                 | 差し替え | 上流を再輸出し、`AgentSessionContextUsage` に `observedTokens` と `turnTokens` を加える。`sameAgentSessionContextUsage` と `sameAgentSessionContextUsageFacts` は `turnTokens` も比べる |
+| `overrides/shared/agent-session/conversation-context/agent-session-context-usage-schema.ts`          | 差し替え | 上流のスキーマを `observedTokens` と `turnTokens` で拡張し、`isAdmissibleAgentSessionContextUsage` をそのスキーマで判定する                                                             |
+| `overrides/shared/agent-session/conversation-context/structured-agent-session-context-usage.ts`      | 差し替え | リングの値に `sessionTokens` を加える                                                                                                                                                   |
+| `overrides/shared/agent-session/conversation-context/agent-session-turn-tokens.ts`                   | 新規     | 足し込みの規則とセッションの合計                                                                                                                                                        |
+| `overrides/main/native-chat/agent-session-timeline/agent-journal-turn-row-revision.ts`               | 差し替え | 上流を再輸出し、`resolveAgentJournalTurnRowWrite` だけを、`observedTokens` を `turnTokens` に足し込む関数に替える                                                                       |
+| `overrides/main/claude/context-usage/claude-context-facts.ts`                                        | 差し替え | 上流の `ClaudeContextFacts` を継承し、`observeResponse` で応答ごとの `observedTokens` を書く                                                                                            |
+| `overrides/main/pi/rpc/rpc-context-usage.ts`                                                         | 差し替え | 上流の `PiRpcContextUsage` を継承し、`live` の `estimate` に `observedTokens` を添える                                                                                                  |
+| `overrides/main/acp/timeline/acp-timeline-translator.ts`                                             | 差し替え | 上流の `AcpTimelineTranslator` を継承し、`promptResult` で `turn` 単位の `observedTokens` を出す                                                                                        |
+| `overrides/renderer/src/components/native-chat/usage/use-native-chat-session-stats.ts`               | 新規     | `useNativeChatSessionStats`                                                                                                                                                             |
+| `overrides/renderer/src/components/native-chat/composer/controls/NativeChatComposerSessionStats.tsx` | 新規     | 活動とトークン使用量の指標                                                                                                                                                              |
+| `overrides/renderer/src/components/native-chat/composer/controls/NativeChatComposerStatPill.tsx`     | 新規     | 指標の表示と内訳のポップオーバー                                                                                                                                                        |
 
 #### モデル名横の単色プロバイダ／モデルアイコン設計（`ModelProviderIcon.tsx`）
 
