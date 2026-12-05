@@ -94,6 +94,7 @@ type SidebarChatPreferenceValues = {
   collapsedGroups: readonly string[]
   splitByWorktree: boolean
   rowFields: SidebarRowFields
+  botsOpen: boolean
 }
 
 export const SIDEBAR_CHAT_PREFERENCES: {
@@ -128,6 +129,11 @@ export const SIDEBAR_CHAT_PREFERENCES: {
     key: `${STORAGE_PREFIX}rowFields`,
     parse: parseRowFields,
     fallback: DEFAULT_ROW_FIELDS
+  },
+  botsOpen: {
+    key: `${STORAGE_PREFIX}botsOpen`,
+    parse: parseFlag,
+    fallback: false
   }
 }
 

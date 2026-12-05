@@ -16,7 +16,8 @@ import {
   FOCUS_RING_CLASS,
   CONTROL_HEIGHT
 } from '@/components/ui/flat-surface-classes'
-import { Inbox, Plus } from 'lucide-react'
+import { Bot, Inbox, Plus } from 'lucide-react'
+import { useSidebarBotsMode } from '@/components/sidebar-chats/sidebar-bots-mode'
 import { openWorkspaceCreationComposerWithTourHandoff } from '@/components/contextual-tours/workspace-creation-tour-handoff'
 import '@/i18n/ja-overrides-catalog'
 
@@ -44,17 +45,26 @@ type TopRowProps = Readonly<{
   label: string
   shortcut: string | null
   emphasized: boolean
+  pressed?: boolean
   onClick: () => void
 }>
 
-function TopRow({ icon, label, shortcut, emphasized, onClick }: TopRowProps): React.JSX.Element {
+function TopRow({
+  icon,
+  label,
+  shortcut,
+  emphasized,
+  pressed,
+  onClick
+}: TopRowProps): React.JSX.Element {
   return (
     <button
       type="button"
+      aria-pressed={pressed}
       onClick={onClick}
       className={cn(
         CONTROL_HEIGHT.md,
-        'flex w-full cursor-default items-center rounded-[6px] text-left text-[13px] text-foreground hover:bg-surface-hover active:bg-surface-pressed',
+        'flex w-full cursor-default items-center rounded-[6px] text-left text-[13px] text-foreground hover:bg-surface-hover active:bg-surface-pressed aria-pressed:bg-surface-selected',
         emphasized && 'font-medium',
         FOCUS_RING_CLASS
       )}
@@ -84,6 +94,7 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
     : t('overrides.sidebarChats.switchToActivity', 'Switch to activity view')
   const newWorkspaceLabel = t('auto.components.sidebar.SidebarHeader.92154beb7e', 'New workspace')
   const openSearch = (): void => openModal('worktree-palette')
+  const bots = useSidebarBotsMode()
   return (
     <div
       data-sidebar-chat-header={view}
@@ -95,7 +106,10 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
         label={t('overrides.sidebarChats.newChat', 'New chat')}
         shortcut={null}
         emphasized
-        onClick={() => void openNewChat()}
+        onClick={() => {
+          bots.setOpen(false)
+          void openNewChat()
+        }}
       />
       <TopRow
         icon={<SearchIcon className="size-4" />}
@@ -104,6 +118,43 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
         emphasized={false}
         onClick={openSearch}
       />
+      {bots.available ? (
+        <TopRow
+          icon={<Bot className="size-4" />}
+          label={t('overrides.sidebarChats.bots', 'Bots')}
+          shortcut={null}
+          emphasized={false}
+          pressed={bots.shown}
+          onClick={() => bots.setOpen(!bots.shown)}
+        />
+      ) : null}
+      {bots.shown ? null : (
+        <SidebarChatFilters
+          activity={activity}
+          toggleLabel={toggleLabel}
+          newWorkspaceLabel={newWorkspaceLabel}
+          onToggleView={() => setView(activity ? 'organized' : 'activity')}
+        />
+      )}
+    </div>
+  )
+})
+
+type SidebarChatFiltersProps = Readonly<{
+  activity: boolean
+  toggleLabel: string
+  newWorkspaceLabel: string
+  onToggleView: () => void
+}>
+
+function SidebarChatFilters({
+  activity,
+  toggleLabel,
+  newWorkspaceLabel,
+  onToggleView
+}: SidebarChatFiltersProps): React.JSX.Element {
+  return (
+    <>
       <div className="flex items-center gap-1 pt-2 pb-1.5">
         <div className="flex min-w-0 flex-1">
           <SidebarScopeDropdown />
@@ -128,15 +179,15 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
             BAR_ICON_BUTTON_CLASS,
             'aria-pressed:bg-surface-selected aria-pressed:text-foreground'
           )}
-          onClick={() => setView(activity ? 'organized' : 'activity')}
+          onClick={onToggleView}
         >
           <Inbox className="size-4" />
         </button>
         <SidebarViewOptionsMenu activity={activity} />
       </div>
       <SidebarHiddenWorkspacesNotice />
-    </div>
+    </>
   )
-})
+}
 
 export default SidebarHeader
