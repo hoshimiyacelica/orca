@@ -24,6 +24,7 @@ export const INBOX_STATUS_PRESENTATION: Readonly<
     Readonly<{
       Icon: StatusIconComponent
       colorClass: string
+      motionClass: string
       labelKey: string
       label: string
       emphasized: boolean
@@ -33,6 +34,7 @@ export const INBOX_STATUS_PRESENTATION: Readonly<
   approval: {
     Icon: ApprovalStatusIcon,
     colorClass: 'text-(--chat-state-approval)',
+    motionClass: '',
     labelKey: 'overrides.sidebarChats.awaitingApproval',
     label: 'Needs approval',
     emphasized: true
@@ -40,6 +42,7 @@ export const INBOX_STATUS_PRESENTATION: Readonly<
   question: {
     Icon: InputStatusIcon,
     colorClass: 'text-(--chat-state-question)',
+    motionClass: '',
     labelKey: 'overrides.sidebarChats.awaitingAnswer',
     label: 'Needs answer',
     emphasized: true
@@ -47,6 +50,7 @@ export const INBOX_STATUS_PRESENTATION: Readonly<
   failed: {
     Icon: FailedStatusIcon,
     colorClass: 'text-(--chat-state-failed)',
+    motionClass: '',
     labelKey: 'overrides.sidebarChats.failed',
     label: 'Failed',
     emphasized: true
@@ -54,14 +58,15 @@ export const INBOX_STATUS_PRESENTATION: Readonly<
   unread: {
     Icon: DoneStatusIcon,
     colorClass: 'text-(--chat-state-unread)',
+    motionClass: '',
     labelKey: 'overrides.sidebarChats.unreadDone',
     label: 'Done (unread)',
     emphasized: true
   },
   running: {
     Icon: RunningStatusIcon,
-    colorClass:
-      'text-muted-foreground animate-[spin_1.3s_steps(26,end)_infinite] motion-reduce:animate-none',
+    colorClass: 'text-muted-foreground',
+    motionClass: 'animate-[spin_1.3s_steps(26,end)_infinite] motion-reduce:animate-none',
     labelKey: 'overrides.sidebarChats.running',
     label: 'Running',
     emphasized: false
@@ -73,10 +78,10 @@ export function InboxStatusIcon({
   className
 }: Readonly<{ status: InboxStatus; className?: string }>): React.JSX.Element {
   const t = useTranslate()
-  const { Icon, colorClass, labelKey, label } = INBOX_STATUS_PRESENTATION[status]
+  const { Icon, colorClass, motionClass, labelKey, label } = INBOX_STATUS_PRESENTATION[status]
   return (
     <span role="img" aria-label={t(labelKey, label)} className={cn('flex shrink-0', className)}>
-      <Icon className={cn('size-4', colorClass)} />
+      <Icon className={cn('size-4', colorClass, motionClass)} />
     </span>
   )
 }

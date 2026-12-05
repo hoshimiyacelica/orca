@@ -2,7 +2,7 @@ import React from 'react'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
-import type { SidebarChatRow } from '@/components/sidebar-chats/sidebar-chat-rows'
+import { sidebarProjectId, type SidebarChatRow } from '@/components/sidebar-chats/sidebar-chat-rows'
 import type { SidebarSectionId } from '@/components/sidebar-chats/sidebar-chat-projections'
 import { sidebarChatSortOf } from '@/components/sidebar-chats/sidebar-chat-groups'
 import { planSidebarList, visibleChatOrder } from '@/components/sidebar-chats/sidebar-list-plan'
@@ -91,8 +91,8 @@ export function SidebarChatList(): React.JSX.Element {
   const { rows, openRowKey } = useSidebarChatRows()
   const projects = useSidebarProjects()
   const marks = useSidebarChatMarks()
-  const { collapsed } = useSidebarGroupCollapse()
-  const [expandedGroups] = React.useState<ReadonlySet<string>>(() => new Set())
+  const { collapsed, toggle: toggleGroup } = useSidebarGroupCollapse()
+  const [expandedGroups, setExpandedGroups] = React.useState<ReadonlySet<string>>(() => new Set())
   const modifierHeld = useCtrlHeld()
   const now = useMinuteClock()
   const listRef = React.useRef<HTMLDivElement>(null)
@@ -156,9 +156,32 @@ export function SidebarChatList(): React.JSX.Element {
     (id: SidebarSectionId) => setSectionOpen({ ...sectionOpen, [id]: !sectionOpen[id] }),
     [sectionOpen, setSectionOpen]
   )
+  const toggleExpanded = React.useCallback(
+    (id: string) =>
+      setExpandedGroups((current) => {
+        const next = new Set(current)
+        if (!next.delete(id)) {
+          next.add(id)
+        }
+        return next
+      }),
+    []
+  )
+  const projectsById = React.useMemo(
+    () => new Map(projects.map((project) => [sidebarProjectId(project.key), project])),
+    [projects]
+  )
   const context: SidebarListContext = React.useMemo(
-    () => ({ marks, openRowKey, jumpNumbers, onToggleSection: toggleSection }),
-    [marks, openRowKey, jumpNumbers, toggleSection]
+    () => ({
+      marks,
+      openRowKey,
+      jumpNumbers,
+      projectsById,
+      onToggleSection: toggleSection,
+      onToggleGroup: toggleGroup,
+      onToggleExpanded: toggleExpanded
+    }),
+    [marks, openRowKey, jumpNumbers, projectsById, toggleSection, toggleGroup, toggleExpanded]
   )
   const lookupHover = useHoverEntries(rows)
 

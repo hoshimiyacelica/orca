@@ -41,6 +41,7 @@ export type SidebarListNode =
       kind: 'group'
       group: SidebarChatGroup
       open: boolean
+      rowCount: number
       collapsedStatus: InboxStatus | null
       children: readonly SidebarListNode[]
     }>
@@ -152,6 +153,7 @@ function groupNodeOf(
     kind: 'group',
     group,
     open,
+    rowCount: allRowsOf(group).length,
     collapsedStatus: open ? null : topInboxStatus(allRowsOf(group)),
     children: [
       ...group.children.map((child) => groupNodeOf(child, input, omitProject, childUnderWorktree)),

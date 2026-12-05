@@ -65,7 +65,10 @@ export async function openNewChat(): Promise<void> {
   await openProjectNewChat(repo)
 }
 
-async function openNewChatInWorktree(worktree: Worktree, hostId: ExecutionHostId): Promise<void> {
+export async function openNewChatInWorktree(
+  worktree: Worktree,
+  hostId: ExecutionHostId
+): Promise<void> {
   const activated = activateAndRevealWorkspace(worktree.id, {
     executionHostId: hostId,
     revealInSidebar: false,
