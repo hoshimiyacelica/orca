@@ -1,4 +1,11 @@
-import { Minimize2, MoreHorizontal, Search } from 'lucide-react'
+import { Minimize2, MoreHorizontal, Search, UsersRound } from 'lucide-react'
+import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/active-chat-thread'
+import {
+  THREAD_DOCK_TOGGLE_ID,
+  toggleThreadDockTab,
+  useThreadDock
+} from '@/features/thread-workspace/thread-dock-store'
+import { useThreadSubagentRows } from '@/features/thread-workspace/use-thread-subagent-rows'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { ActivityTitlebarControls } from '@/components/activity/ActivityTitlebarControls'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
@@ -21,7 +28,9 @@ function ShellBarIconButton(props: {
   tooltip?: string
   onClick: () => void
   disabled?: boolean
+  pressed?: boolean
   className?: string
+  id?: string
   children: React.ReactNode
 }): React.JSX.Element {
   return (
@@ -29,8 +38,10 @@ function ShellBarIconButton(props: {
       <TooltipTrigger asChild>
         <button
           type="button"
+          id={props.id}
           className={`${BAR_ICON_BUTTON_CLASS} ${props.className ?? ''}`}
           aria-label={props.label}
+          aria-pressed={props.pressed}
           disabled={props.disabled}
           onClick={props.onClick}
           {...keepPaneFocusPressProps}
@@ -81,7 +92,45 @@ function LeftSidebarToggle(): React.JSX.Element {
   )
 }
 
-function RightSidebarButton(): React.JSX.Element {
+function SubagentButton({ paneKey }: { paneKey: string }): React.JSX.Element | null {
+  const t = useTranslate()
+  const { rows, running } = useThreadSubagentRows(paneKey)
+  const pane = useThreadDock(paneKey)
+  const open = useAppStore((s) => s.rightSidebarOpen)
+  if (rows.length === 0) {
+    return null
+  }
+  const label =
+    running > 0
+      ? t('overrides.threadPane.subagentsRunning', 'Subagents · {{count}} running', {
+          count: running
+        })
+      : t('overrides.threadPane.subagents', 'Subagents')
+  return (
+    <ShellBarIconButton
+      className="relative"
+      label={label}
+      pressed={open && pane?.tab === 'subagent'}
+      onClick={() => toggleThreadDockTab(paneKey, 'subagent')}
+    >
+      <UsersRound size={14} />
+      {running > 0 ? (
+        <span
+          aria-hidden
+          className="absolute -right-0.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-secondary px-1 text-3xs font-semibold leading-none text-foreground tabular-nums ring-2 ring-background"
+        >
+          {running > 99 ? '99+' : running}
+        </span>
+      ) : null}
+    </ShellBarIconButton>
+  )
+}
+
+function RightSidebarButton({
+  threadPaneKey
+}: {
+  threadPaneKey: string | null
+}): React.JSX.Element {
   const t = useTranslate()
   const toggleRightSidebar = useAppStore((s) => s.toggleRightSidebar)
   const shortcutLabel = useShortcutLabel('sidebar.right.toggle')
@@ -96,14 +145,17 @@ function RightSidebarButton(): React.JSX.Element {
           defaultValue_one: 'Show panel · {{count}} needs you'
         })
       : null
+  const label =
+    threadPaneKey === null
+      ? t('auto.App.9e0b441a91', 'Toggle right sidebar')
+      : t('overrides.threadPane.toggle', 'Toggle right dock')
   return (
     <ShellBarIconButton
       className="relative"
-      label={needsYouLabel ?? t('auto.App.9e0b441a91', 'Toggle right sidebar')}
-      tooltip={
-        needsYouLabel ??
-        t('auto.App.c184e056de', 'Toggle right sidebar ({{value0}})', { value0: shortcutLabel })
-      }
+      pressed={open}
+      id={threadPaneKey === null ? undefined : THREAD_DOCK_TOGGLE_ID}
+      label={needsYouLabel ?? label}
+      tooltip={needsYouLabel ?? `${label} (${shortcutLabel})`}
       onClick={toggleRightSidebar}
     >
       <SidebarToggleIcon side="right" size={16} />
@@ -160,6 +212,7 @@ function CollapsePaneButton({ canExpand }: { canExpand: boolean }): React.JSX.El
 }
 
 export function ShellHeader({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
+  const threadPaneKey = useAppStore(selectActiveChatThreadPaneKey)
   return (
     <div
       data-shell-header=""
@@ -179,7 +232,10 @@ export function ShellHeader({ layout }: { layout: AppChromeLayout }): React.JSX.
         <CollapsePaneButton canExpand={layout.activeTabCanExpand} />
       ) : null}
       <PaletteButton />
-      {layout.showRightSidebarControls ? <RightSidebarButton /> : null}
+      {threadPaneKey !== null ? <SubagentButton paneKey={threadPaneKey} /> : null}
+      {layout.showRightSidebarControls ? (
+        <RightSidebarButton threadPaneKey={threadPaneKey} />
+      ) : null}
       {hasCustomTitleBar ? (
         <div className="w-(--window-controls-width) shrink-0" />
       ) : (

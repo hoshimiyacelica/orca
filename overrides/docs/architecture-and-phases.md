@@ -220,8 +220,10 @@ overrides/
                 NativeChatModelCombobox.tsx
                 NativeChatSessionOptionPickers.tsx
           subagents/
+            NativeChatSubagentSheet.tsx
+            NativeChatSubagentSheetLayer.tsx
             NativeChatSubagentTranscripts.tsx
-            use-structured-native-chat-subagents.tsx
+            native-chat-open-subagent.ts
           tools/
             diffs/
               NativeChatTurnDiffRollup.tsx
@@ -243,7 +245,9 @@ overrides/
           repo-icon.tsx
         right-sidebar/  # 配下はすべて新規
           RightSidebar.tsx
+          RightSidebarCloseButton.tsx
           activity-bar/
+            RightSidebarSideActivityBar.tsx
             right-sidebar-top-activity-bar.tsx
           ai-vault/
             panel/
@@ -368,8 +372,14 @@ overrides/
           command-palette-model.ts
       features/  # 配下はすべて新規
         thread-workspace/
-          ThreadRightPaneHost.tsx
-          draft-model.ts
+          ThreadSubagentList.tsx
+          ThreadSubagentPanel.tsx
+          ThreadWorkspaceRow.tsx
+          active-chat-thread.ts
+          thread-dock-layout.ts
+          thread-dock-store.ts
+          use-thread-dock-frame-sync.ts
+          use-thread-subagent-rows.ts
       hooks/
         app-commands/
           workspace-shortcut-ipc-bridge.ts
@@ -816,7 +826,7 @@ export function sessionRowTitle(title: string): string
 
 ### 3.1 パンくずヘッダと中央スレッド表示保持
 
-[AppWorkspaceShell.tsx#L173-L341](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/AppWorkspaceShell.tsx#L173-L341) のエクスポート契約を保ったまま、タイトルバーの行を 1 行の 44px ヘッダ（`ShellHeader`）に置き換える。ヘッダは左端のウィンドウ領域、左トグル、`Project / Thread` パンくず、ページの操作、`Ctrl+K` ボタン、右トグルを並べる。ヘッダの下には、左サイドバー・会話ペイン・右サイドバーを角丸 `12px`・間隔 `12px` のカードとして並べる。色は ui-spec §1.2 に合わせ、ウィンドウの地を `#0e0e10`、左と右のカードを `#19191a`、会話ペインのカードを縁 `1px #ffffff0a` の `rgba(237, 237, 239, 0.035)` にする。件数バッジ付きのサブエージェント開閉ボタンは、§3.5 の右ペインを作る単位で加える。
+[AppWorkspaceShell.tsx#L173-L341](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/app-shell/AppWorkspaceShell.tsx#L173-L341) のエクスポート契約を保ち、タイトルバーを高さ `44px` の `ShellHeader` に置き換える。ヘッダは左端のウィンドウ領域、左トグル、`Project / Thread` パンくず、ページの操作、`Ctrl+K` ボタン、件数バッジ付きのサブエージェント開閉ボタン、右トグルを並べる。ヘッダの下には、左サイドバー・会話ペイン・右カードを角丸 `12px`・間隔 `12px` のカードとして並べる。色は ui-spec §1.2 に従う。右カードと右トグルは、チャット画面では選択中のチャットの右ドック、ワークスペース画面では右サイドバーに対応する（§3.5）。
 
 チャット画面とワークスペース画面の区別は、`app-shell/shell-center-mode.ts` の `selectWorktreeCenterMode` が決める。タブグループが分割されておらず、開いているタブが構造化チャットのときだけチャット画面になり、会話ペインのカードにタブ列を出さない。分割しているとき、または開いているタブが端末・エディター・ブラウザーなどのときは、ワークスペース画面としてタブ列を出す。ワークスペース画面へは `Ctrl+K` のパレットから入る。
 
@@ -1041,43 +1051,16 @@ export type QueueTailProps = Pick<
 >
 ```
 
-### 3.5 親チャット横に開く統合右ペイン
+### 3.5 親チャットの右ドック
 
-現在の [native-chat-open-subagent.ts#L1-L174](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/subagents/native-chat-open-subagent.ts#L1-L174) と [NativeChatSubagentTranscripts.tsx#L70-L217](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/subagents/NativeChatSubagentTranscripts.tsx#L70-L217) は、サブエージェントを親チャットの上に重ねるシートとして開く。親チャットはマウントされたまま残るが、シートを開いている間は [NativeChatSubagentSheetLayer.tsx#L129-L170](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/subagents/NativeChatSubagentSheetLayer.tsx#L129-L170) が親チャットの内容全体を `inert` にするため、親の会話・下書き・承認カードを操作できない。このシート表示を廃止し、親チャットを中央で操作できる状態に保ったまま、右ペインへサブエージェント・差分・端末を集約する。
+チャット画面では `AppWorkspaceShell` の右カードを選択中のチャットのドックとして使う。`RightSidebar` の既存タブを並べ、同じ行の右端に `Subagent` タブを置く。`Subagent` タブは上流の `ActivityBarButton` で描き、上流のタブ行の `closeButton` の位置（`right-sidebar-top-activity-bar.tsx` の `dockTabs`）に入れる。エクスプローラーやソース管理などのパネルは上流の `RightSidebarPanelContent` が描く。`RightSidebar.tsx` はドック用に、タブ行を常に上に置く、`Subagent` 表示中は上流のタブを選択中にしない、配置に合わせた幅の上下限、間隔の中のハンドル、Esc の扱いを加えたコピーとして上書きする。ワークスペース画面では既存の右サイドバーを使う。ヘッダの右トグルと `sidebar.right.toggle` は、表示中の画面の右カードを開閉する。
 
-- **Shell 右ペイン配置**: [RightSidebar.tsx#L170-L186](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/right-sidebar/RightSidebar.tsx#L170-L186) の幅制御を流用した `ThreadRightPaneHost` を配置する。開閉状態・幅は Shell 側で管理し、タブ種別（`subagent` / `diff` / `terminal`）と各タブ選択対象はスレッド単位で保持する。初期状態は閉とし、ウィンドウ幅 `1080px` 未満の狭い画面では中央幅を確保するため非モーダルのオーバーレイ表示へ切り替える。
-- **親コンポーザーとスクロールの保護**: 親側の `NativeChatMessageList` へは `subagentView` の `agentId: null` を渡す。`NativeChatStructuredSession.tsx` はサブエージェントの状態を `useStructuredNativeChatSubagents` から受け取り（[NativeChatStructuredSession.tsx#L152](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx#L152)）、会話全体を `NativeChatSubagentSheetLayer` で包んでいる（[NativeChatStructuredSession.tsx#L254-L399](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx#L254-L399)）ため、この包みを外して `inert` を適用しない。`useStructuredNativeChatSubagents`（[use-structured-native-chat-subagents.tsx#L16-L113](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/subagents/use-structured-native-chat-subagents.tsx#L16-L113)）はシート用に `layer`・`promptSlot`・`chip`・`dock`・`pairedAsks` を返すので、子詳細はこれらを右ペインへポータル描画し、開閉時の横幅変化のみを親リストのスクロールアンカー再計測へ通知する。
-- **画面外サブエージェント実行中浮動チップ**: 親スレッド内で実行中のサブエージェント行がスクロールによりビューポート外へ出た場合、`IntersectionObserver` で可視状態を監視し、右ペインが閉じているか別項目を開いている間だけ親画面隅に「サブエージェント実行中」浮動チップを表示してワンクリックで該当サブエージェントを右ペインへ開けるようにする。
-- **Diff と Terminal の統合**: [open-uncommitted-entry.ts#L6-L44](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/right-sidebar/source-control/listing/open-uncommitted-entry.ts#L6-L44) は右ペインの `diff` タブへ選択を送り、[runtime-git-diff-client.ts#L64-L83](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/runtime/source-control/git/runtime-git-diff-client.ts#L64-L83) で読み取り専用プレビューを表示する。端末は [TerminalLegacyTerminalPanes.tsx#L75-L108](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal/workbench/TerminalLegacyTerminalPanes.tsx#L75-L108) および [TerminalOverlaySlot.tsx#L58-L118](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/terminal-pane/mounting/TerminalOverlaySlot.tsx#L58-L118) の配置ターゲットに右ペインスロットを追加し、単一 PTY マウントを破壊せずに移動する。
+- **チャットごとの状態**: `thread-dock-store.ts` は、チャット下書きにも発行される `chatPaneKey(sessionId)` をキーとして、開閉、幅、アクティブタブ、上流のタブとエクスプローラーの表示、選択中のサブエージェント ID を `localStorage` に保存する。新しいチャットは閉じた状態で、最後に調整した幅または `400px` を使う。最後のタブを閉じると、そのチャットの記録を削除する。
+- **上流タブとの連携**: `useThreadDockFrameSync` が、表示中のチャットの開閉、幅、上流タブを既存の右サイドバーの状態に反映する。上流のタブ選択や検索コマンドにより別のパネルを指定すると、ドックはそのパネルを表示する。ワークスペース画面の開閉、幅、タブは別に復元する。上流は右サイドバーの状態をそのまま UI 設定へ保存するため、チャット画面で終了すると保存値はチャットのドックの状態になる。起動時の UI 設定の読み込み（`persistedUIReady` が true になる更新）では、読み込んだ値をワークスペース画面の状態として記録せず、表示中の画面の状態を適用し直す。
+- **配置**: `ThreadWorkspaceRow` が会話とドックに使える幅を測る。ウィンドウ幅 `1080px` 以上で、会話 `480px`、ドック `320px`、間隔 `12px` を確保できるときに分割する。それ以外は会話の右端に非モーダルで重ねる。ドックのリサイズハンドルは、角丸でクリップする要素の外側、間隔 `12px` の中に置き、休止中の線を `shell-frame.css` で隠す。重ねるときは右カードに `FLOATING_SURFACE_CLASS` を付け、会話カードを `isolate` にして会話内の重なり順をドックの下に収める。
+- **子詳細**: チャット画面では `openNativeChatSubagent` が `Subagent` タブを開く。未選択時は一覧を表示する。`NativeChatSubagentTranscripts` は親リストを描き続け、子リストを `NativeChatSubagentSheet` からドックへポータル描画する。親の入力欄と承認・回答カードは元の位置にあり、子を開いている間も操作できる。`Back` とドック内の Esc は起動元のサブエージェントへ戻り、一覧で Esc を押すとドックを閉じ、ドックを開いたときにフォーカスがあった要素（`noteThreadDockOpener` が記録する）へフォーカスを戻す。ヘッダのサブエージェント開閉ボタンは、`Subagent` タブを表示中ならドックを閉じ、それ以外ならドックを `Subagent` タブで開く。コンテキストをクリアすると一覧に戻る。ワークスペース画面のチャットと端末内のチャットでは上流のシートを使う。
 
-```ts
-export type ThreadRightPaneTab =
-  | { kind: 'subagent'; selection: NativeChatOpenSubagent | null }
-  | {
-      kind: 'diff'
-      selection: {
-        path: string
-        staged: boolean
-        oldPath?: string
-        compareAgainstHead?: boolean
-      } | null
-    }
-  | { kind: 'terminal'; selection: { terminalTabId: string; paneKey: string } | null }
-
-export type ThreadRightPaneState = Readonly<{
-  open: boolean
-  width: number
-  overlayBelowPx: 1080
-  tab: ThreadRightPaneTab
-}>
-
-export function openThreadSubagent(input: {
-  address: StructuredThreadAddress
-  paneKey: string
-  agentId: string
-  trigger: HTMLElement | null
-}): void
-```
+**差分と端末**は後続の単位で同じタブ列に加える。差分は `open-uncommitted-entry.ts` から選択を送り、`getRuntimeGitDiff` で読み取り専用プレビューを表示する。端末は既存の端末配置先を右ドックへ切り替え、同じ PTY のマウントと出力を維持する。画面外の実行中サブエージェントを開く浮動チップも後続の単位で扱う。
 
 ### 3.6 表示の切り替え、範囲、整理した表示、表示オプション、チャットの行
 

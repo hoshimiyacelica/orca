@@ -33,6 +33,10 @@
   --sidebar-border: transparent;
 }
 
+[data-thread-dock-resize] > .panel-drag-handle-band::before {
+  opacity: 0;
+}
+
 [data-shell-cards] {
   --window-controls-width: 0px;
   --window-controls-height: 0px;
