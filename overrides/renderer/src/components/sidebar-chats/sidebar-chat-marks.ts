@@ -1,5 +1,5 @@
 import React from 'react'
-import { usePersistedState } from '@/lib/local-preference'
+import { readStored, usePersistedState } from '@/lib/local-preference'
 import type { SidebarChatDoneRecord } from '@/components/sidebar-chats/sidebar-chat-projections'
 
 const DONE_STORAGE_KEY = 'orca.overrides.sidebarChats.done'
@@ -29,9 +29,10 @@ export function useSidebarChatMarks(): SidebarChatMarks {
   return React.useMemo(
     () => ({
       done,
-      markDone: (rowKey, lastActivityAt) => setDone({ ...done, [rowKey]: lastActivityAt }),
+      markDone: (rowKey, lastActivityAt) =>
+        setDone({ ...readStored(DONE_STORAGE_KEY, parseDone, NO_DONE), [rowKey]: lastActivityAt }),
       restore: (rowKey) => {
-        const { [rowKey]: _removed, ...rest } = done
+        const { [rowKey]: _removed, ...rest } = readStored(DONE_STORAGE_KEY, parseDone, NO_DONE)
         setDone(rest)
       }
     }),

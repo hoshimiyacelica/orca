@@ -9,6 +9,10 @@ export function publishVisibleChatOrder(order: readonly VisibleChat[] | null): v
   published = order
 }
 
+export function publishedVisibleChatOrder(): readonly VisibleChat[] {
+  return published ?? []
+}
+
 export function jumpNumbersOf(order: readonly VisibleChat[]): ReadonlyMap<string, number> {
   return new Map(
     order.slice(0, SIDEBAR_CHAT_JUMP_LIMIT).map((chat, index) => [chat.key, index + 1])

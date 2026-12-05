@@ -44,7 +44,11 @@ const EDGE_FADE_DEPTH_PX = 12
 const NO_JUMP_NUMBERS: ReadonlyMap<string, number> = new Map()
 
 function hoverElementOf(target: EventTarget): HTMLElement | null {
-  if (!(target instanceof Element) || target.closest('[data-sidebar-row-action]')) {
+  if (
+    !(target instanceof Element) ||
+    target.closest('[data-sidebar-row-action]') ||
+    window.matchMedia('(hover: none)').matches
+  ) {
     return null
   }
   return target.closest<HTMLElement>('[data-hc]')

@@ -59,7 +59,6 @@
   "overrides.projectEdit.color.pink": "ピンク",
   "overrides.shellHeader.newChat": "新しいチャット",
   "overrides.sidebarChats.newChatInProject": "このプロジェクトで新しいチャット",
-  "overrides.sidebarChats.showMore": "さらに表示",
   "overrides.sidebarChats.showLess": "表示を減らす",
   "overrides.sidebarChats.showMoreChats": "さらに {{n}} 件を表示",
   "overrides.sidebarChats.noProject": "プロジェクトなし",
@@ -69,10 +68,8 @@
   "overrides.sidebarChats.prClosed": "クローズ",
   "overrides.sidebarChats.prNone": "PR なし",
   "overrides.sidebarChats.newChatInWorktree": "このワークツリーで新しいチャット",
-  "overrides.sidebarChats.otherProjects": "その他",
   "overrides.sidebarChats.inboxEmpty": "チャットはありません",
   "overrides.sidebarChats.running": "実行中",
-  "overrides.sidebarChats.unread": "未読",
   "overrides.sidebarChats.awaitingApproval": "承認待ち",
   "overrides.sidebarChats.awaitingAnswer": "回答待ち",
   "overrides.sidebarChats.search": "検索",
@@ -89,7 +86,6 @@
   "overrides.sidebarChats.yesterday": "昨日",
   "overrides.sidebarChats.markDone": "完了にする",
   "overrides.sidebarChats.backToInbox": "受信箱に戻す",
-  "overrides.sidebarChats.childThreads": "子スレッド {{n}} 件",
   "overrides.sidebarChats.childThreadsCount": "サブエージェント {{n}} 件",
   "overrides.sidebarChats.sectionPriority": "優先",
   "overrides.sidebarChats.sectionToday": "今日",
@@ -146,5 +142,7 @@
   "overrides.sidebarChats.searchProjects": "プロジェクトを検索",
   "overrides.sidebarChats.hostsHeading": "ホスト",
   "overrides.sidebarChats.allHosts": "すべてのホスト",
-  "overrides.sidebarChats.newProject": "新しいプロジェクト"
+  "overrides.sidebarChats.newProject": "新しいプロジェクト",
+  "overrides.sidebarChats.markedDone": "完了にしました",
+  "overrides.sidebarChats.undo": "元に戻す"
 }

@@ -202,13 +202,17 @@ export function planSidebarList(input: SidebarListPlanInput): readonly SidebarLi
   ]
 }
 
-export type VisibleChat = Readonly<{ key: string; address: StructuredThreadAddress }>
+export type VisibleChat = Readonly<{
+  key: string
+  address: StructuredThreadAddress
+  completed: boolean
+}>
 
 function collectVisibleChats(nodes: readonly SidebarListNode[], into: VisibleChat[]): void {
   for (const node of nodes) {
     switch (node.kind) {
       case 'row':
-        into.push({ key: node.row.key, address: node.row.address })
+        into.push({ key: node.row.key, address: node.row.address, completed: node.completed })
         break
       case 'section':
       case 'group':

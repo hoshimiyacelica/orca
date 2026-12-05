@@ -6,10 +6,11 @@ import { inboxStatusOf, type SidebarChatRow } from '@/components/sidebar-chats/s
 import type { SidebarChatMarks } from '@/components/sidebar-chats/sidebar-chat-marks'
 import { InboxStatusIcon } from '@/components/sidebar-chats/SidebarChatStatusGlyph'
 import { CheckCircleIcon, RestartIcon } from '@/components/sidebar-chats/sidebar-chat-icons'
+import { completeSidebarChat } from '@/components/sidebar-chats/sidebar-chat-completion'
 import '@/i18n/ja-overrides-catalog'
 
 const CORNER_REVEAL_CLASS =
-  'transition-opacity duration-150 ease-in-out group-hover/row:opacity-0 group-focus-within/row:opacity-0'
+  'transition-opacity duration-150 ease-in-out group-hover/row:opacity-0 group-focus-within/row:opacity-0 [@media(hover:none)]:opacity-0'
 
 export function activateOnKey(event: React.KeyboardEvent<HTMLElement>, activate: () => void): void {
   if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
@@ -23,7 +24,7 @@ export function SubagentCount({ count }: Readonly<{ count: number }>): React.JSX
   if (count === 0) {
     return null
   }
-  const label = t('overrides.sidebarChats.childThreads', 'Subagents: {{n}}', { n: count })
+  const label = t('overrides.sidebarChats.childThreadsCount', 'Subagents: {{n}}', { n: count })
   return (
     <span
       title={label}
@@ -38,11 +39,13 @@ export function SubagentCount({ count }: Readonly<{ count: number }>): React.JSX
 
 export function RowCorner({
   row,
+  open,
   completed,
   jump,
   marks
 }: Readonly<{
   row: SidebarChatRow
+  open: boolean
   completed: boolean
   jump: number | undefined
   marks: SidebarChatMarks
@@ -72,7 +75,7 @@ export function RowCorner({
           title={label}
           aria-label={label}
           className={cn(
-            'absolute -top-1.5 -left-1.5 grid size-7 place-items-center rounded-[4px] text-muted-foreground opacity-0 transition-opacity duration-150 ease-in-out group-hover/row:opacity-100 group-focus-within/row:opacity-100 hover:bg-surface-hover hover:text-foreground',
+            'absolute -top-1.5 -left-1.5 grid size-7 place-items-center rounded-[4px] text-muted-foreground opacity-0 transition-opacity duration-150 ease-in-out group-hover/row:opacity-100 group-focus-within/row:opacity-100 hover:bg-surface-hover [@media(hover:none)]:opacity-100 hover:text-foreground',
             FOCUS_RING_CLASS
           )}
           onClick={(event) => {
@@ -80,7 +83,7 @@ export function RowCorner({
             if (completed) {
               marks.restore(row.key)
             } else {
-              marks.markDone(row.key, row.lastActivityAt)
+              completeSidebarChat({ row, open, marks, t })
             }
           }}
           onKeyDown={(event) => event.stopPropagation()}

@@ -136,7 +136,7 @@ export const SidebarChatRow = React.memo(function SidebarChatRow({
           {row.title}
         </FadingText>
         <SubagentCount count={row.runningSubagentCount} />
-        <RowCorner row={row} completed={completed} jump={jump} marks={marks} />
+        <RowCorner row={row} open={open} completed={completed} jump={jump} marks={marks} />
       </span>
       {lines.second ? (
         <span className="flex h-4 w-full min-w-0 items-center gap-1.5 text-[12px] leading-4 text-foreground-tertiary">
