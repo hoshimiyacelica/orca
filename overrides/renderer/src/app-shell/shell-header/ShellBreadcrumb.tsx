@@ -1,28 +1,16 @@
 import { ProjectGlyph } from '@/components/sidebar-chats/ProjectGlyph'
 import { SHELL_PAGES } from '@/components/cmd-j/quick-actions'
-import { statusLabel, SidebarStatusIcon } from '@/components/sidebar-chats/SidebarChatStatusGlyph'
+import { InboxStatusIcon, statusLabel } from '@/components/sidebar-chats/SidebarChatStatusGlyph'
+import { inboxStatusOf } from '@/components/sidebar-chats/sidebar-chat-rows'
+import { FadingText } from '@/components/fading-text/FadingText'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AppChromeLayout } from '@/app-shell/chrome/use-app-chrome-layout'
 import { useShellCrumb } from '@/app-shell/shell-header/use-shell-crumb'
-import { useTextClipped } from '@/app-shell/shell-header/use-text-clipped'
 import type {
   ShellProjectCrumb,
   ShellThreadCrumb
 } from '@/app-shell/shell-header/shell-header-model'
 import '@/i18n/ja-overrides-catalog'
-
-function FadingText(props: { className: string; children: string }): React.JSX.Element {
-  const [attach, clipped] = useTextClipped()
-  return (
-    <span
-      ref={attach}
-      data-shell-text-clipped={clipped}
-      className={`min-w-0 overflow-hidden whitespace-nowrap ${props.className}`}
-    >
-      {props.children}
-    </span>
-  )
-}
 
 function ProjectCrumb({ project }: { project: ShellProjectCrumb }): React.JSX.Element {
   return (
@@ -38,18 +26,15 @@ function ProjectCrumb({ project }: { project: ShellProjectCrumb }): React.JSX.El
 function ThreadPill({ thread }: { thread: ShellThreadCrumb }): React.JSX.Element {
   const t = useTranslate()
   const title = thread.title ?? t('overrides.shellHeader.newChat', 'New Chat')
-  const status = statusLabel(thread.state, t)
+  const status = inboxStatusOf(thread.state)
+  const statusText = statusLabel(thread.state, t)
   return (
     <div
       role="group"
-      aria-label={status ? `${title}, ${status}` : title}
+      aria-label={statusText ? `${title}, ${statusText}` : title}
       className="flex h-7 min-w-0 items-center gap-1.5 rounded-[8px] bg-surface-selected px-2"
     >
-      {thread.state.kind === 'idle' ? null : (
-        <span className="ob flex shrink-0 items-center">
-          <SidebarStatusIcon state={thread.state} />
-        </span>
-      )}
+      {status ? <InboxStatusIcon status={status} /> : null}
       <FadingText className="text-xs font-medium text-foreground">{title}</FadingText>
     </div>
   )

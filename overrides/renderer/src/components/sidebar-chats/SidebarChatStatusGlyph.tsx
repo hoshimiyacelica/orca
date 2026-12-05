@@ -1,83 +1,96 @@
 import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Translate } from '@/i18n/use-translate'
-import type { ThreadInboxState } from '@/components/sidebar-chats/sidebar-chat-rows'
+import { cn } from '@/lib/class-names'
+import {
+  inboxStatusOf,
+  type InboxStatus,
+  type ThreadInboxState
+} from '@/components/sidebar-chats/sidebar-chat-rows'
 import {
   ApprovalStatusIcon,
   DoneStatusIcon,
-  InputStatusIcon
+  FailedStatusIcon,
+  InputStatusIcon,
+  RunningStatusIcon
 } from '@/components/sidebar-chats/sidebar-chat-icons'
-import { WaveSpinner } from '@/components/sidebar-chats/sidebar-chat-spinners'
 import '@/i18n/ja-overrides-catalog'
 
-export function attentionLabel(
-  reason: Extract<ThreadInboxState, { kind: 'attention' }>['reason'],
-  t: Translate
-): string {
-  return reason === 'approval'
-    ? t('overrides.sidebarChats.awaitingApproval', 'Needs approval')
-    : t('overrides.sidebarChats.awaitingAnswer', 'Needs answer')
-}
+type StatusIconComponent = (props: Readonly<{ className?: string }>) => React.JSX.Element
 
-export function SidebarStatusIcon({
-  state
-}: {
-  state: ThreadInboxState
-}): React.JSX.Element | null {
-  switch (state.kind) {
-    case 'attention':
-      return state.reason === 'approval' ? (
-        <span className="i-appr">
-          <ApprovalStatusIcon />
-        </span>
-      ) : (
-        <span className="i-input">
-          <InputStatusIcon />
-        </span>
-      )
-    case 'unread':
-      return (
-        <span className="i-done">
-          <DoneStatusIcon />
-        </span>
-      )
-    case 'running':
-      return <WaveSpinner />
-    case 'idle':
-      return null
+export const INBOX_STATUS_PRESENTATION: Readonly<
+  Record<
+    InboxStatus,
+    Readonly<{
+      Icon: StatusIconComponent
+      colorClass: string
+      motionClass: string
+      labelKey: string
+      label: string
+      emphasized: boolean
+    }>
+  >
+> = {
+  approval: {
+    Icon: ApprovalStatusIcon,
+    colorClass: 'text-(--chat-state-approval)',
+    motionClass: '',
+    labelKey: 'overrides.sidebarChats.awaitingApproval',
+    label: 'Needs approval',
+    emphasized: true
+  },
+  question: {
+    Icon: InputStatusIcon,
+    colorClass: 'text-(--chat-state-question)',
+    motionClass: '',
+    labelKey: 'overrides.sidebarChats.awaitingAnswer',
+    label: 'Needs answer',
+    emphasized: true
+  },
+  failed: {
+    Icon: FailedStatusIcon,
+    colorClass: 'text-(--chat-state-failed)',
+    motionClass: '',
+    labelKey: 'overrides.sidebarChats.failed',
+    label: 'Failed',
+    emphasized: true
+  },
+  unread: {
+    Icon: DoneStatusIcon,
+    colorClass: 'text-(--chat-state-unread)',
+    motionClass: '',
+    labelKey: 'overrides.sidebarChats.unreadDone',
+    label: 'Done (unread)',
+    emphasized: true
+  },
+  running: {
+    Icon: RunningStatusIcon,
+    colorClass: 'text-muted-foreground',
+    motionClass: 'animate-[spin_1.3s_steps(26,end)_infinite] motion-reduce:animate-none',
+    labelKey: 'overrides.sidebarChats.running',
+    label: 'Running',
+    emphasized: false
   }
 }
 
-export function SidebarChatStatusGlyph({
-  state
-}: {
-  state: ThreadInboxState
-}): React.JSX.Element | null {
+export function InboxStatusIcon({
+  status,
+  className
+}: Readonly<{ status: InboxStatus; className?: string }>): React.JSX.Element {
   const t = useTranslate()
-  if (state.kind === 'idle') {
-    return null
-  }
+  const { Icon, colorClass, motionClass, labelKey, label } = INBOX_STATUS_PRESENTATION[status]
   return (
-    <>
-      {state.kind === 'attention' ? (
-        <span className="appr">{attentionLabel(state.reason, t)}</span>
-      ) : null}
-      <span className="st" role="img" aria-label={statusLabel(state, t)}>
-        <SidebarStatusIcon state={state} />
-      </span>
-    </>
+    <span role="img" aria-label={t(labelKey, label)} className={cn('flex shrink-0', className)}>
+      <Icon className={cn('size-4', colorClass, motionClass)} />
+    </span>
   )
 }
 
 export function statusLabel(state: ThreadInboxState, t: Translate): string {
-  switch (state.kind) {
-    case 'attention':
-      return attentionLabel(state.reason, t)
-    case 'unread':
-      return t('overrides.sidebarChats.unreadDone', 'Done (unread)')
-    case 'running':
-      return t('overrides.sidebarChats.running', 'Running')
-    case 'idle':
-      return ''
+  const status = inboxStatusOf(state)
+  if (!status) {
+    return ''
   }
+  const { labelKey, label } = INBOX_STATUS_PRESENTATION[status]
+  return t(labelKey, label)
 }

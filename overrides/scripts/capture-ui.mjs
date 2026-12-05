@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
@@ -30,6 +30,7 @@ function parseCaptureArgs(argv) {
       out: { type: 'string', default: 'C:/scratchpad/orca-ui-redesign/captures' },
       name: { type: 'string', default: 'shell' },
       theme: { type: 'string', default: 'dark' },
+      profile: { type: 'string' },
       width: { type: 'string', default: '1440' },
       height: { type: 'string', default: '900' },
       settle: { type: 'string', default: '3000' },
@@ -49,6 +50,7 @@ function parseCaptureArgs(argv) {
     outDir: resolve(values.out),
     name: values.name,
     theme: values.theme,
+    profileDir: values.profile ? resolve(values.profile) : null,
     viewport: { width: Number(values.width), height: Number(values.height) },
     settleMs: Number(values.settle),
     clickSelectors: values.click,
@@ -64,8 +66,12 @@ function parseCaptureArgs(argv) {
   }
 }
 
-function createProfile(outDir, theme) {
-  const userDataDir = mkdtempSync(join(outDir, 'profile-'))
+function createProfile(outDir, theme, profileDir) {
+  if (profileDir && existsSync(join(profileDir, 'orca-data.json'))) {
+    return profileDir
+  }
+  const userDataDir = profileDir ?? mkdtempSync(join(outDir, 'profile-'))
+  mkdirSync(userDataDir, { recursive: true })
   createCompletedOnboardingProfile(userDataDir)
   const profilePath = join(userDataDir, 'orca-data.json')
   const profile = JSON.parse(readFileSync(profilePath, 'utf8'))
@@ -207,7 +213,7 @@ async function readProbes(page, selectors, allSelectors, headerSelector) {
 async function capture(options) {
   mkdirSync(options.outDir, { recursive: true })
   const cdpPort = await pickFreePort()
-  const userDataDir = createProfile(options.outDir, options.theme)
+  const userDataDir = createProfile(options.outDir, options.theme, options.profileDir)
   const child = launchIsolatedDevApp({ cdpPort, userDataDir })
   try {
     const { browser, page } = await connectToApp(cdpPort)

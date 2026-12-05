@@ -13,6 +13,8 @@ import {
   type ExecutionHostId
 } from '@shared/execution-host/execution-host'
 import { getRepoIdFromWorktreeId } from '@shared/worktree/id'
+import { folderWorkspaceKey, parseWorkspaceKey } from '@shared/workspace/identity/workspace-scope'
+import { getFolderWorkspaceHostId } from '@shared/folder-workspaces/folder-workspace-host-id'
 import { createNonSecureContextUuid } from '@shared/identifiers/non-secure-context-uuid'
 import type { Repo } from '@shared/repository/repo-types'
 import type { Worktree } from '@shared/worktree/types'
@@ -39,12 +41,34 @@ export async function openProjectNewChat(repo: Repo): Promise<void> {
     openHeaderCreateComposer(repo, { pinHost: true })
     return
   }
-  await openNewChatInWorktree(worktree, hostId)
+  await openNewChatInWorkspace(worktree.id, hostId)
+}
+
+export async function openNewChatInFolderWorkspace(folderWorkspaceId: string): Promise<boolean> {
+  const state = useAppStore.getState()
+  const folder = state.folderWorkspaces.find(
+    (candidate) => candidate.id === folderWorkspaceId && !candidate.isArchived
+  )
+  if (!folder) {
+    return false
+  }
+  await openNewChatInWorkspace(
+    folderWorkspaceKey(folder.id),
+    getFolderWorkspaceHostId(folder, state.projectGroups)
+  )
+  return true
 }
 
 export async function openNewChat(): Promise<void> {
   const state = useAppStore.getState()
   const activeId = state.activeWorktreeId
+  const activeScope = activeId ? parseWorkspaceKey(activeId) : null
+  if (
+    activeScope?.type === 'folder' &&
+    (await openNewChatInFolderWorkspace(activeScope.folderWorkspaceId))
+  ) {
+    return
+  }
   const repo =
     state.repos.find(
       (candidate) => candidate.id === (activeId ? getRepoIdFromWorktreeId(activeId) : '')
@@ -59,14 +83,17 @@ export async function openNewChat(): Promise<void> {
       )
     : undefined
   if (active) {
-    await openNewChatInWorktree(active, hostId)
+    await openNewChatInWorkspace(active.id, hostId)
     return
   }
   await openProjectNewChat(repo)
 }
 
-async function openNewChatInWorktree(worktree: Worktree, hostId: ExecutionHostId): Promise<void> {
-  const activated = activateAndRevealWorkspace(worktree.id, {
+export async function openNewChatInWorkspace(
+  workspaceId: string,
+  hostId: ExecutionHostId
+): Promise<void> {
+  const activated = activateAndRevealWorkspace(workspaceId, {
     executionHostId: hostId,
     revealInSidebar: false,
     clearSidebarFilters: false
@@ -74,11 +101,11 @@ async function openNewChatInWorktree(worktree: Worktree, hostId: ExecutionHostId
   if (activated === false) {
     return
   }
-  const context = captureAgentTabLaunchContext(worktree.id)
-  const knownAgent = readNewAgentTabDefault(useAppStore.getState(), worktree.id)
+  const context = captureAgentTabLaunchContext(workspaceId)
+  const knownAgent = readNewAgentTabDefault(useAppStore.getState(), workspaceId)
   const agent =
-    knownAgent ?? (await resolveDefaultAgentForWorktreeNewTab(useAppStore.getState, worktree.id))
-  if (!agent || (!knownAgent && useAppStore.getState().activeWorktreeId !== worktree.id)) {
+    knownAgent ?? (await resolveDefaultAgentForWorktreeNewTab(useAppStore.getState, workspaceId))
+  if (!agent || (!knownAgent && useAppStore.getState().activeWorktreeId !== workspaceId)) {
     context.focusIntent.cancel()
     if (!agent) {
       toast.message(
@@ -94,7 +121,7 @@ async function openNewChatInWorktree(worktree: Worktree, hostId: ExecutionHostId
     requestId: createNonSecureContextUuid(),
     focusIntent: context.focusIntent,
     agent,
-    worktreeId: worktree.id,
+    worktreeId: workspaceId,
     groupId: context.groupId,
     preferredSurface: 'chat',
     workspaceExecutionHostId: hostId

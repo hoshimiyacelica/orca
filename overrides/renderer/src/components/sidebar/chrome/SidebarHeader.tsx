@@ -3,29 +3,22 @@ import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { PROJECTS_SECTION_GROUP_KEY } from '@shared/sidebar-list/sections/group-keys'
-import { useProjectsCollapseShortcut } from '@/components/sidebar/worktree-list/controls/use-projects-collapse-shortcut'
-import { sidebarProjectId } from '@/components/sidebar-chats/sidebar-chat-rows'
-import { splitDone } from '@/components/sidebar-chats/sidebar-chat-projections'
-import {
-  useSidebarChatView,
-  useSidebarProjectCollapse
-} from '@/components/sidebar-chats/sidebar-chats-view-state'
-import {
-  useSidebarChatRows,
-  useSidebarProjects
-} from '@/components/sidebar-chats/use-sidebar-chat-rows'
-import { useSidebarChatMarks } from '@/components/sidebar-chats/sidebar-chat-marks'
+import { useSidebarChatPreference } from '@/components/sidebar-chats/sidebar-chats-view-state'
 import { openNewChat } from '@/components/sidebar-chats/open-project-new-chat'
+import { SidebarScopeDropdown } from '@/components/sidebar-chats/SidebarScopeDropdown'
+import { SidebarViewOptionsMenu } from '@/components/sidebar-chats/SidebarViewOptionsMenu'
+import { SidebarHiddenWorkspacesNotice } from '@/components/sidebar-chats/SidebarHiddenWorkspacesNotice'
+import { NewChatIcon, SearchIcon } from '@/components/sidebar-chats/sidebar-chat-icons'
+import { formatPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
+import { cn } from '@/lib/class-names'
 import {
-  BellIcon,
-  NewChatIcon,
-  PlusIcon,
-  SearchIcon
-} from '@/components/sidebar-chats/sidebar-chat-icons'
+  BAR_ICON_BUTTON_CLASS,
+  FOCUS_RING_CLASS,
+  CONTROL_HEIGHT
+} from '@/components/ui/flat-surface-classes'
+import { Inbox, Plus } from 'lucide-react'
 import { openWorkspaceCreationComposerWithTourHandoff } from '@/components/contextual-tours/workspace-creation-tour-handoff'
 import '@/i18n/ja-overrides-catalog'
-
-const NEW_CHAT_SHORTCUT_LABEL = 'Ctrl+N'
 
 function useKeepChatListShown(): void {
   const sidebarBody = useAppStore((s) => s.sidebarBody ?? 'workspaces')
@@ -46,27 +39,34 @@ function useKeepChatListShown(): void {
   }, [projectsSectionFolded, toggleCollapsedGroup])
 }
 
-function useCollapseAllShortcut(): void {
-  const projects = useSidebarProjects()
-  const { collapsed, setAll } = useSidebarProjectCollapse()
-  const ids = React.useMemo(
-    () => projects.map((project) => sidebarProjectId(project.key)),
-    [projects]
-  )
-  const allCollapsed = ids.length > 0 && ids.every((id) => collapsed.has(id))
-  const toggleAll = React.useCallback(() => setAll(ids, !allCollapsed), [ids, allCollapsed, setAll])
-  useProjectsCollapseShortcut(ids.length > 0, toggleAll)
-}
+type TopRowProps = Readonly<{
+  icon: React.ReactNode
+  label: string
+  shortcut: string | null
+  emphasized: boolean
+  onClick: () => void
+}>
 
-function useNeedsAttention(): boolean {
-  const { rows } = useSidebarChatRows()
-  const { done } = useSidebarChatMarks()
-  return React.useMemo(
-    () =>
-      splitDone(rows, done).live.some(
-        (row) => row.state.kind === 'attention' || row.state.kind === 'unread'
-      ),
-    [rows, done]
+function TopRow({ icon, label, shortcut, emphasized, onClick }: TopRowProps): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        CONTROL_HEIGHT.md,
+        'flex w-full cursor-default items-center rounded-[6px] text-left text-[13px] text-foreground hover:bg-surface-hover active:bg-surface-pressed',
+        emphasized && 'font-medium',
+        FOCUS_RING_CLASS
+      )}
+    >
+      <span className="flex h-8 w-[30px] shrink-0 items-center justify-center text-muted-foreground">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {shortcut ? (
+        <span className="shrink-0 pr-2 text-[11px] text-foreground-tertiary">{shortcut}</span>
+      ) : null}
+    </button>
   )
 }
 
@@ -74,76 +74,67 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
   const t = useTranslate()
   useTranslation()
   useKeepChatListShown()
-  useCollapseAllShortcut()
   const openModal = useAppStore((s) => s.openModal)
-  const [view, setView] = useSidebarChatView()
-  const attention = useNeedsAttention()
-  const inbox = view === 'inbox'
-  const title = inbox
-    ? t('overrides.sidebarChats.inboxTitle', 'Activity')
-    : t('overrides.sidebarChats.projectsTitle', 'By project')
-  const toggleLabel = inbox
-    ? t('overrides.sidebarChats.switchToProjects', 'Switch to projects view')
-    : t('overrides.sidebarChats.switchToInbox', 'Switch to activity view')
-  const searchLabel = t('overrides.sidebarChats.search', 'Search')
-  const newChatLabel = t('overrides.sidebarChats.newChat', 'New chat')
+  const [view, setView] = useSidebarChatPreference('view')
+  const keybindings = useAppStore((s) => s.keybindings)
+  const searchShortcut = formatPrimaryShortcutLabel('worktree.palette', keybindings)
+  const activity = view === 'activity'
+  const toggleLabel = activity
+    ? t('overrides.sidebarChats.switchToOrganized', 'Switch to organized view')
+    : t('overrides.sidebarChats.switchToActivity', 'Switch to activity view')
   const newWorkspaceLabel = t('auto.components.sidebar.SidebarHeader.92154beb7e', 'New workspace')
   const openSearch = (): void => openModal('worktree-palette')
   return (
     <div
       data-sidebar-chat-header={view}
       data-contextual-tour-target="sidebar-navigation"
-      className="ob shrink-0"
+      className="flex shrink-0 flex-col px-2 pt-2"
     >
-      <div className="hd">
-        <span className="ttl">{title}</span>
+      <TopRow
+        icon={<NewChatIcon className="size-4" />}
+        label={t('overrides.sidebarChats.newChat', 'New chat')}
+        shortcut={null}
+        emphasized
+        onClick={() => void openNewChat()}
+      />
+      <TopRow
+        icon={<SearchIcon className="size-4" />}
+        label={t('overrides.sidebarChats.search', 'Search')}
+        shortcut={searchShortcut}
+        emphasized={false}
+        onClick={openSearch}
+      />
+      <div className="flex items-center gap-1 pt-2 pb-1.5">
+        <div className="flex min-w-0 flex-1">
+          <SidebarScopeDropdown />
+        </div>
         <button
           type="button"
-          className="ib"
-          title={searchLabel}
-          aria-label={searchLabel}
-          onClick={openSearch}
-        >
-          <SearchIcon />
-        </button>
-        <button
-          type="button"
-          className="ib new-ws"
           title={newWorkspaceLabel}
           aria-label={newWorkspaceLabel}
           data-contextual-tour-target="workspace-create-control"
+          className={BAR_ICON_BUTTON_CLASS}
           onClick={openWorkspaceCreationComposerWithTourHandoff}
         >
-          <PlusIcon />
+          <Plus className="size-4" />
         </button>
         <button
           type="button"
-          className="ib bell"
           title={toggleLabel}
           aria-label={toggleLabel}
-          aria-pressed={inbox}
+          aria-pressed={activity}
           data-sidebar-chat-view-toggle=""
-          onClick={() => setView(inbox ? 'projects' : 'inbox')}
+          className={cn(
+            BAR_ICON_BUTTON_CLASS,
+            'aria-pressed:bg-surface-selected aria-pressed:text-foreground'
+          )}
+          onClick={() => setView(activity ? 'organized' : 'activity')}
         >
-          <BellIcon />
-          {attention ? <span className="dot" /> : null}
+          <Inbox className="size-4" />
         </button>
+        <SidebarViewOptionsMenu activity={activity} />
       </div>
-      <div className="nav">
-        <button type="button" className="nrow" onClick={() => void openNewChat()}>
-          <span className="lead-ic">
-            <NewChatIcon />
-          </span>
-          <span>{newChatLabel}</span>
-          <span className="k">{NEW_CHAT_SHORTCUT_LABEL}</span>
-        </button>
-        <button type="button" className="nrow srch" onClick={openSearch}>
-          <span className="lead-ic">
-            <SearchIcon />
-          </span>
-          <span>{searchLabel}</span>
-        </button>
-      </div>
+      <SidebarHiddenWorkspacesNotice />
     </div>
   )
 })

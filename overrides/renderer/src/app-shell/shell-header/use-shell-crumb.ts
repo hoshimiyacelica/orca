@@ -1,10 +1,7 @@
 import { selectWorktreeCenterMode } from '@/app-shell/shell-center-mode'
 import type { AppChromeLayout } from '@/app-shell/chrome/use-app-chrome-layout'
-import {
-  groupReposById,
-  resolveRepo,
-  useSidebarChatRows
-} from '@/components/sidebar-chats/use-sidebar-chat-rows'
+import { groupReposById, resolveRepo } from '@/components/sidebar-chats/sidebar-chat-row-sources'
+import { useSidebarChatRows } from '@/components/sidebar-chats/use-sidebar-chat-rows'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import { projectedStructuredChatTabSavedName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 import { selectActiveTabForWorktree } from '@/store/slices/tabs/active-tab-selection'
@@ -34,9 +31,9 @@ export function useShellCrumb(
   const repos = useAppStore((s) => s.repos)
   const worktreesByRepo = useAppStore((s) => s.worktreesByRepo)
   const names = useStructuredChatTabNames()
-  const { rows, openRowKey } = useSidebarChatRows()
+  const { allRows, openRowKey } = useSidebarChatRows()
 
-  const openRow = openRowKey ? (rows.find((row) => row.key === openRowKey) ?? null) : null
+  const openRow = openRowKey ? (allRows.find((row) => row.key === openRowKey) ?? null) : null
   const repo = activeWorktreeId
     ? resolveRepo(
         activeWorktreeId,

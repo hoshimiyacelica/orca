@@ -1,7 +1,6 @@
 @import '../../../../src/renderer/src/assets/main.css';
 @import './charcoal-tokens.css';
 @import './shell-frame.css';
-@import './sidebar-mock.css';
 @source '../';
 
 @theme inline {
@@ -12,4 +11,9 @@
   --color-menu-selected: var(--menu-selected);
   --color-foreground-tertiary: var(--foreground-tertiary);
   --color-foreground-quaternary: var(--foreground-quaternary);
+}
+
+[data-text-clipped='true'] {
+  -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, black 0, black calc(100% - 24px), transparent 100%);
 }

@@ -1,150 +1,148 @@
 import React from 'react'
 import { cn } from '@/lib/class-names'
-import type {
-  SidebarChatChild,
-  SidebarChatRow as SidebarChatRowModel
+import { FOCUS_RING_CLASS } from '@/components/ui/flat-surface-classes'
+import { FadingText } from '@/components/fading-text/FadingText'
+import {
+  inboxStatusOf,
+  type SidebarChatRow as SidebarChatRowModel,
+  type SidebarChatRowPullRequest
 } from '@/components/sidebar-chats/sidebar-chat-rows'
+import type { SidebarChatRowLines } from '@/components/sidebar-chats/sidebar-chat-row-lines'
 import type { SidebarChatMarks } from '@/components/sidebar-chats/sidebar-chat-marks'
-import { SidebarChatStatusGlyph } from '@/components/sidebar-chats/SidebarChatStatusGlyph'
-import { AgentMark } from '@/components/sidebar-chats/sidebar-chat-icons'
+import { INBOX_STATUS_PRESENTATION } from '@/components/sidebar-chats/SidebarChatStatusGlyph'
+import { AgentMark, BranchIcon, FolderIcon } from '@/components/sidebar-chats/sidebar-chat-icons'
+import { SidebarPullRequestMeta } from '@/components/sidebar-chats/SidebarPullRequestMeta'
 import { openSidebarChat } from '@/components/sidebar-chats/open-sidebar-chat'
 import {
   activateOnKey,
-  ChildrenChip,
-  isEmphasized,
-  JumpBadge,
-  RowActions
+  RowCorner,
+  SubagentCount
 } from '@/components/sidebar-chats/sidebar-chat-row-parts'
 
-const PROJECT_CHILD_STEM_LEFT = 38
+type SecondLine = NonNullable<SidebarChatRowLines['second']>
 
-function ChildThreadRow({
-  parent,
-  child,
-  last,
-  jump
-}: {
-  parent: SidebarChatRowModel
-  child: SidebarChatChild
-  last: boolean
-  jump: number | undefined
-}): React.JSX.Element {
-  const open = (): void => {
-    openSidebarChat(parent.address)
-  }
-  return (
-    <div className="tw crow">
-      {last ? (
-        <span
-          className="stem"
-          style={{
-            left: PROJECT_CHILD_STEM_LEFT,
-            top: -1,
-            width: 14,
-            height: 15,
-            borderLeft: '1px solid',
-            borderBottom: '1px solid',
-            borderBottomLeftRadius: 6
-          }}
-        />
-      ) : (
-        <span
-          className="stem"
-          style={{ left: PROJECT_CHILD_STEM_LEFT, top: -1, bottom: -1, borderLeft: '1px solid' }}
-        />
-      )}
-      <div
-        role="button"
-        tabIndex={0}
-        data-hc={child.key}
-        data-sidebar-chat-child=""
-        className={cn('tr', isEmphasized(child) && 'em')}
-        style={{ paddingLeft: 56 }}
-        onClick={open}
-        onKeyDown={(event) => activateOnKey(event, open)}
-      >
-        <AgentMark agent={child.agent} />
-        <span className="tx">{child.title}</span>
-        <span className="tail">
-          <JumpBadge number={jump} />
-          <span className="stslot">
-            <SidebarChatStatusGlyph state={child.state} />
+function MetaIcon({ children }: Readonly<{ children: React.ReactNode }>): React.JSX.Element {
+  return <span className="flex w-3.5 shrink-0 justify-center">{children}</span>
+}
+
+function PullRequestMeta({
+  pullRequest
+}: Readonly<{ pullRequest: SidebarChatRowPullRequest | null }>): React.JSX.Element | null {
+  return pullRequest ? (
+    <SidebarPullRequestMeta state={pullRequest.state} number={pullRequest.number} />
+  ) : null
+}
+
+function SecondLineContent({ second }: Readonly<{ second: SecondLine }>): React.JSX.Element {
+  switch (second.lead) {
+    case 'place':
+      return (
+        <>
+          <span className="flex min-w-0 flex-1 items-center gap-1">
+            <MetaIcon>
+              <FolderIcon className="size-3" />
+            </MetaIcon>
+            <FadingText>{second.place}</FadingText>
           </span>
+          <PullRequestMeta pullRequest={second.pullRequest} />
+          {second.trail.branch ? (
+            <span className="flex max-w-36 min-w-0 items-center gap-1 text-foreground-quaternary">
+              <MetaIcon>
+                <BranchIcon className="size-3" />
+              </MetaIcon>
+              <FadingText>{second.trail.branch}</FadingText>
+            </span>
+          ) : null}
+          {second.trail.folderPath ? (
+            <FadingText className="max-w-36 text-foreground-quaternary">
+              {second.trail.folderPath}
+            </FadingText>
+          ) : null}
+        </>
+      )
+    case 'branch':
+    case 'folder':
+      return (
+        <>
+          <span className="flex min-w-0 flex-1 items-center gap-1">
+            <MetaIcon>
+              {second.lead === 'branch' ? (
+                <BranchIcon className="size-3" />
+              ) : (
+                <FolderIcon className="size-3" />
+              )}
+            </MetaIcon>
+            <FadingText>{second.text}</FadingText>
+          </span>
+          <PullRequestMeta pullRequest={second.pullRequest} />
+        </>
+      )
+    case 'none':
+      return (
+        <span className="flex flex-1 justify-end">
+          <PullRequestMeta pullRequest={second.pullRequest} />
         </span>
-      </div>
-    </div>
-  )
+      )
+  }
 }
 
 export const SidebarChatRow = React.memo(function SidebarChatRow({
   row,
+  lines,
   open,
-  marks,
-  childrenOpen,
-  onToggleChildren,
-  jumpNumbers
-}: {
+  completed,
+  jump,
+  marks
+}: Readonly<{
   row: SidebarChatRowModel
+  lines: SidebarChatRowLines
   open: boolean
+  completed: boolean
+  jump: number | undefined
   marks: SidebarChatMarks
-  childrenOpen: boolean
-  onToggleChildren: (rowKey: string) => void
-  jumpNumbers: ReadonlyMap<string, number>
-}): React.JSX.Element {
+}>): React.JSX.Element {
   const openChat = (): void => {
     openSidebarChat(row.address)
   }
-  const hasChildren = row.children.length > 0
+  const status = inboxStatusOf(row.state)
+  const emphasized = open || (status !== null && INBOX_STATUS_PRESENTATION[status].emphasized)
   return (
-    <>
-      <div className="tw">
-        {hasChildren && childrenOpen ? (
-          <span
-            className="stem"
-            style={{ left: PROJECT_CHILD_STEM_LEFT, top: 23, bottom: -3, borderLeft: '1px solid' }}
-          />
+    <div
+      role="button"
+      tabIndex={0}
+      data-hc={row.key}
+      data-sidebar-chat-row=""
+      data-inbox-status={status ?? undefined}
+      data-current={open ? 'true' : undefined}
+      aria-current={open ? 'page' : undefined}
+      className={cn(
+        'group/row flex min-w-0 cursor-default rounded-[6px] select-none hover:bg-surface-hover active:bg-surface-pressed data-[current=true]:bg-surface-selected',
+        FOCUS_RING_CLASS,
+        lines.second ? 'flex-col gap-[5px] p-2' : 'h-8 items-center px-2'
+      )}
+      onClick={openChat}
+      onKeyDown={(event) => activateOnKey(event, openChat)}
+    >
+      <span className="flex h-5 w-full min-w-0 items-center gap-1.5">
+        {lines.agent ? (
+          <AgentMark agent={row.agent} className={emphasized ? 'opacity-90' : 'opacity-50'} />
         ) : null}
-        {hasChildren ? (
-          <ChildrenChip
-            count={row.children.length}
-            open={childrenOpen}
-            onToggle={() => onToggleChildren(row.key)}
-            style={{ left: 10, top: 5 }}
-          />
-        ) : null}
-        <div
-          role="button"
-          tabIndex={0}
-          data-hc={row.key}
-          data-sidebar-chat-row=""
-          data-current={open ? 'true' : undefined}
-          aria-current={open ? 'page' : undefined}
-          className={cn('tr', isEmphasized(row) && 'em')}
-          onClick={openChat}
-          onKeyDown={(event) => activateOnKey(event, openChat)}
+        <FadingText
+          className={cn(
+            'flex-1 text-[13px] leading-[18px]',
+            emphasized ? 'font-medium text-foreground' : 'text-muted-foreground'
+          )}
         >
-          <AgentMark agent={row.agent} />
-          <span className="tx">{row.title}</span>
-          <span className="tail">
-            <JumpBadge number={jumpNumbers.get(row.key)} />
-            <span className="stslot">
-              <SidebarChatStatusGlyph state={row.state} />
-            </span>
-            <RowActions row={row} settled={false} marks={marks} />
-          </span>
-        </div>
-      </div>
-      {hasChildren && childrenOpen
-        ? row.children.map((child, index) => (
-            <ChildThreadRow
-              key={child.key}
-              parent={row}
-              child={child}
-              last={index === row.children.length - 1}
-              jump={jumpNumbers.get(child.key)}
-            />
-          ))
-        : null}
-    </>
+          {row.title}
+        </FadingText>
+        <SubagentCount count={row.runningSubagentCount} />
+        <RowCorner row={row} open={open} completed={completed} jump={jump} marks={marks} />
+      </span>
+      {lines.second ? (
+        <span className="flex h-4 w-full min-w-0 items-center gap-1.5 text-[12px] leading-4 text-foreground-tertiary">
+          <SecondLineContent second={lines.second} />
+        </span>
+      ) : null}
+    </div>
   )
 })
