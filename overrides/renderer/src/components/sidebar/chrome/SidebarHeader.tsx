@@ -16,7 +16,13 @@ import {
 } from '@/components/sidebar-chats/use-sidebar-chat-rows'
 import { useSidebarChatMarks } from '@/components/sidebar-chats/sidebar-chat-marks'
 import { openNewChat } from '@/components/sidebar-chats/open-project-new-chat'
-import { BellIcon, NewChatIcon, SearchIcon } from '@/components/sidebar-chats/sidebar-chat-icons'
+import {
+  BellIcon,
+  NewChatIcon,
+  PlusIcon,
+  SearchIcon
+} from '@/components/sidebar-chats/sidebar-chat-icons'
+import { openWorkspaceCreationComposerWithTourHandoff } from '@/components/contextual-tours/workspace-creation-tour-handoff'
 import '@/i18n/ja-overrides-catalog'
 
 const NEW_CHAT_SHORTCUT_LABEL = 'Ctrl+N'
@@ -81,6 +87,7 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
     : t('overrides.sidebarChats.switchToInbox', 'Switch to activity view')
   const searchLabel = t('overrides.sidebarChats.search', 'Search')
   const newChatLabel = t('overrides.sidebarChats.newChat', 'New chat')
+  const newWorkspaceLabel = t('auto.components.sidebar.SidebarHeader.92154beb7e', 'New workspace')
   const openSearch = (): void => openModal('worktree-palette')
   return (
     <div
@@ -98,6 +105,16 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
           onClick={openSearch}
         >
           <SearchIcon />
+        </button>
+        <button
+          type="button"
+          className="ib new-ws"
+          title={newWorkspaceLabel}
+          aria-label={newWorkspaceLabel}
+          data-contextual-tour-target="workspace-create-control"
+          onClick={openWorkspaceCreationComposerWithTourHandoff}
+        >
+          <PlusIcon />
         </button>
         <button
           type="button"
