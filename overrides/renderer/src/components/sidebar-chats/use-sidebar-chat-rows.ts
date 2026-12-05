@@ -67,7 +67,7 @@ export function useSidebarChatRows(): SidebarChatListModel {
         repos,
         worktreesByRepo,
         visibility,
-        state: useAppStore.getState()
+        state: { ...useAppStore.getState(), folderWorkspaces, prCache, workspaceStatuses }
       }),
     [
       tabs,

@@ -71,12 +71,17 @@ function addressIdentity(addresses: readonly StructuredThreadAddress[]): string 
 export function useStructuredSessionPhases(
   addresses: readonly StructuredThreadAddress[]
 ): ReadonlyMap<string, SessionLifecycle> {
+  const identity = addressIdentity(addresses)
+  const stable = React.useRef({ identity, addresses })
+  if (stable.current.identity !== identity) {
+    stable.current = { identity, addresses }
+  }
+  const tracked = stable.current.addresses
   const latest = React.useRef(addresses)
   latest.current = addresses
-  const identity = addressIdentity(addresses)
   const subscribe = React.useCallback(
     (listener: () => void) => {
-      const releases = latest.current.flatMap((address) => {
+      const releases = tracked.flatMap((address) => {
         if (!address.target) {
           return []
         }
@@ -86,7 +91,7 @@ export function useStructuredSessionPhases(
       releases.push(subscribeStructuredAgentLaunchStatus(() => listener()))
       return () => releases.forEach((release) => release())
     },
-    [identity]
+    [tracked]
   )
   const encoded = React.useSyncExternalStore(
     subscribe,
