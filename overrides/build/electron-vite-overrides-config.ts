@@ -5,6 +5,10 @@ import type {
   UserConfig
 } from 'electron-vite'
 import type { ConfigEnv, PluginOption } from 'vite'
+import {
+  createForkMainChunkGrouping,
+  MAIN_CHUNK_GROUPING_PLUGIN_NAME
+} from './main-chunk-groups-fork'
 import { createUpstreamOverridesPlugin, type OverrideRootPair } from './upstream-overrides-plugin'
 
 const repoRoot = resolve(__dirname, '..', '..')
@@ -39,6 +43,37 @@ const PRELOAD_ROOT_PAIRS: readonly OverrideRootPair[] = [
   SHARED_ROOT_PAIR
 ]
 
+type MainBuildOptions = NonNullable<NonNullable<UserConfig['main']>['build']>
+
+function withForkMainChunkGrouping(build: MainBuildOptions | undefined): MainBuildOptions {
+  const rollupOptions = build?.rollupOptions ?? {}
+  const { output, plugins } = rollupOptions
+  if (!output || Array.isArray(output) || !Array.isArray(plugins)) {
+    throw new Error('main build must have one rollup output and a flat plugin list')
+  }
+  const grouping = createForkMainChunkGrouping()
+  const replaced = plugins.map((plugin) =>
+    plugin && 'name' in plugin && plugin.name === MAIN_CHUNK_GROUPING_PLUGIN_NAME
+      ? grouping.plugin
+      : plugin
+  )
+  if (!replaced.includes(grouping.plugin)) {
+    throw new Error(`main build has no ${MAIN_CHUNK_GROUPING_PLUGIN_NAME} plugin to replace`)
+  }
+  return {
+    ...build,
+    rollupOptions: {
+      ...rollupOptions,
+      plugins: replaced,
+      output: {
+        ...output,
+        codeSplitting: grouping.codeSplitting,
+        chunkFileNames: grouping.chunkFileNames
+      }
+    }
+  }
+}
+
 function withOverridesPlugin(config: UserConfig): UserConfig {
   const main = config.main ?? {}
   const preload = config.preload ?? {}
@@ -48,7 +83,8 @@ function withOverridesPlugin(config: UserConfig): UserConfig {
     ...config,
     main: {
       ...main,
-      plugins: [createUpstreamOverridesPlugin(MAIN_ROOT_PAIRS), ...(main.plugins ?? [])]
+      plugins: [createUpstreamOverridesPlugin(MAIN_ROOT_PAIRS), ...(main.plugins ?? [])],
+      build: withForkMainChunkGrouping(main.build)
     },
     preload: {
       ...preload,

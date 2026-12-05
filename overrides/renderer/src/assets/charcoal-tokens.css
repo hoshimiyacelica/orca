@@ -13,7 +13,7 @@
   --foreground-quaternary: var(--muted-foreground);
   --tree-line: var(--border);
   --brand-accent: var(--ring);
-  --chat-state-approval: var(--status-warning);
+  --chat-state-approval: var(--agent-working-text);
   --chat-state-question: var(--callout-note);
   --chat-state-unread: var(--status-success);
   --chat-state-failed: var(--destructive);
