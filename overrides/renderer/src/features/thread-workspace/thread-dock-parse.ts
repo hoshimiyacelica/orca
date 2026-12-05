@@ -2,6 +2,7 @@ import { normalizeRightSidebarRoute } from '@/store/slices/right-sidebar/right-s
 import { chatPaneKeySessionId } from '@shared/agent-session/view/chat-pane-address'
 import type { GitStagingArea } from '@shared/git/status/git-status-types'
 import type { ThreadDiffSelection } from '@/features/thread-workspace/thread-diff-selection'
+import type { ThreadTerminalSelection } from '@/features/thread-workspace/thread-terminal-selection'
 import type {
   ThreadDockFrame,
   ThreadDockRecord,
@@ -10,7 +11,11 @@ import type {
   ThreadDockTab
 } from '@/features/thread-workspace/thread-dock-store'
 
-export const NO_THREAD_DOCK_SELECTION: ThreadDockSelections = { subagent: null, diff: null }
+export const NO_THREAD_DOCK_SELECTION: ThreadDockSelections = {
+  subagent: null,
+  diff: null,
+  terminal: null
+}
 
 const STAGING_AREAS: readonly GitStagingArea[] = ['staged', 'unstaged', 'untracked']
 
@@ -19,7 +24,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function parseTab(raw: unknown): ThreadDockTab {
-  return raw === 'subagent' || raw === 'diff' ? raw : 'sidebar'
+  return raw === 'subagent' || raw === 'diff' || raw === 'terminal' ? raw : 'sidebar'
 }
 
 function parseDiffSelection(raw: unknown): ThreadDiffSelection | null {
@@ -28,6 +33,12 @@ function parseDiffSelection(raw: unknown): ThreadDiffSelection | null {
   }
   const area = STAGING_AREAS.find((candidate) => candidate === raw.area)
   return area ? { worktreeId: raw.worktreeId, path: raw.path, area } : null
+}
+
+function parseTerminalSelection(raw: unknown): ThreadTerminalSelection | null {
+  return isRecord(raw) && typeof raw.worktreeId === 'string' && typeof raw.tabId === 'string'
+    ? { worktreeId: raw.worktreeId, tabId: raw.tabId }
+    : null
 }
 
 function parseSelection(raw: unknown): ThreadDockSelections {
@@ -39,7 +50,8 @@ function parseSelection(raw: unknown): ThreadDockSelections {
       isRecord(raw.subagent) && typeof raw.subagent.agentId === 'string'
         ? { agentId: raw.subagent.agentId }
         : null,
-    diff: parseDiffSelection(raw.diff)
+    diff: parseDiffSelection(raw.diff),
+    terminal: parseTerminalSelection(raw.terminal)
   }
 }
 

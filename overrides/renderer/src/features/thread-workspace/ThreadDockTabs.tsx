@@ -19,12 +19,19 @@ import {
   ThreadDiffTab
 } from '@/features/thread-workspace/ThreadDiffPanel'
 import { THREAD_DIFF_PREVIEW_SELECTOR } from '@/features/thread-workspace/thread-diff-selection'
+import {
+  leaveShownThreadTerminal,
+  THREAD_TERMINAL_TAB_ID,
+  ThreadTerminalPanel,
+  ThreadTerminalTab
+} from '@/features/thread-workspace/ThreadTerminalPanel'
 
 export type ThreadDockOwnTab = Exclude<ThreadDockTab, 'sidebar'>
 
 const ACTIVITY_TAB_IDS: Record<ThreadDockOwnTab, ActiveRightSidebarTab> = {
   diff: THREAD_DIFF_TAB_ID,
-  subagent: THREAD_SUBAGENT_TAB_ID
+  subagent: THREAD_SUBAGENT_TAB_ID,
+  terminal: THREAD_TERMINAL_TAB_ID
 }
 
 export function threadDockOwnTab(tab: ThreadDockTab | undefined): ThreadDockOwnTab | null {
@@ -44,6 +51,7 @@ export function ThreadDockTabs({
 }): React.JSX.Element {
   return (
     <>
+      <ThreadTerminalTab paneKey={paneKey} active={tab === 'terminal'} />
       <ThreadDiffTab paneKey={paneKey} active={tab === 'diff'} />
       <ThreadSubagentTab paneKey={paneKey} active={tab === 'subagent'} />
     </>
@@ -57,11 +65,14 @@ export function ThreadDockBody({
   paneKey: string
   tab: ThreadDockOwnTab
 }): React.JSX.Element {
-  return tab === 'diff' ? (
-    <ThreadDiffPanel paneKey={paneKey} />
-  ) : (
-    <ThreadSubagentPanel paneKey={paneKey} />
-  )
+  switch (tab) {
+    case 'diff':
+      return <ThreadDiffPanel paneKey={paneKey} />
+    case 'terminal':
+      return <ThreadTerminalPanel paneKey={paneKey} />
+    case 'subagent':
+      return <ThreadSubagentPanel paneKey={paneKey} />
+  }
 }
 
 function escapeOwnedByDock(target: Element): boolean {
@@ -92,6 +103,9 @@ export function handleThreadDockEscape(event: React.KeyboardEvent, paneKey: stri
   }
   event.preventDefault()
   if (dock.tab === 'diff' && leaveShownThreadDiffPreview(paneKey)) {
+    return
+  }
+  if (dock.tab === 'terminal' && leaveShownThreadTerminal(paneKey)) {
     return
   }
   closeThreadDock(paneKey)

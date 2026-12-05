@@ -21,6 +21,7 @@ import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/activ
 import { ThreadWorkspaceRow } from '@/features/thread-workspace/ThreadWorkspaceRow'
 import { useThreadDockFrameSync } from '@/features/thread-workspace/use-thread-dock-frame-sync'
 import { useThreadDiffSelectionFollow } from '@/features/thread-workspace/thread-diff-selection'
+import { useThreadTerminalSelectionPrune } from '@/features/thread-workspace/thread-terminal-selection'
 
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 
@@ -182,6 +183,7 @@ export function AppWorkspaceShell(props: {
   const threadPaneKey = useAppStore(selectActiveChatThreadPaneKey)
   useThreadDockFrameSync()
   useThreadDiffSelectionFollow()
+  useThreadTerminalSelectionPrune()
   const toggleFloatingWorkspace = useCallback(
     () => setOpenWithFocus((open) => !open),
     [setOpenWithFocus]

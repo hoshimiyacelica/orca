@@ -9,12 +9,14 @@ import {
   parseThreadDockRecord,
   parseThreadDockWidth
 } from '@/features/thread-workspace/thread-dock-parse'
+import type { ThreadTerminalSelection } from '@/features/thread-workspace/thread-terminal-selection'
 
-export type ThreadDockTab = 'sidebar' | 'subagent' | 'diff'
+export type ThreadDockTab = 'sidebar' | 'subagent' | 'diff' | 'terminal'
 
 export type ThreadDockSelections = Readonly<{
   subagent: Readonly<{ agentId: string }> | null
   diff: ThreadDiffSelection | null
+  terminal: ThreadTerminalSelection | null
 }>
 
 export type ThreadDockState = ThreadDockFrame &
@@ -97,7 +99,8 @@ function sameDock(left: ThreadDockState, right: ThreadDockState): boolean {
     sameThreadDockFrame(left, right) &&
     left.tab === right.tab &&
     left.selection.subagent?.agentId === right.selection.subagent?.agentId &&
-    sameThreadDiffSelection(left.selection.diff, right.selection.diff)
+    sameThreadDiffSelection(left.selection.diff, right.selection.diff) &&
+    sameThreadTerminalSelection(left.selection.terminal, right.selection.terminal)
   )
 }
 
@@ -110,6 +113,13 @@ export function sameThreadDiffSelection(
     left?.path === right?.path &&
     left?.area === right?.area
   )
+}
+
+function sameThreadTerminalSelection(
+  left: ThreadTerminalSelection | null,
+  right: ThreadTerminalSelection | null
+): boolean {
+  return left?.worktreeId === right?.worktreeId && left?.tabId === right?.tabId
 }
 
 export function sameThreadDockFrame(left: ThreadDockFrame, right: ThreadDockFrame): boolean {
@@ -204,21 +214,29 @@ export function selectThreadDiff(paneKey: string, diff: ThreadDiffSelection | nu
   }
 }
 
-export function mapThreadDiffSelections(
+export function selectThreadTerminal(
+  paneKey: string,
+  terminal: ThreadTerminalSelection | null
+): void {
+  updateThreadDock(paneKey, (dock) => ({ ...dock, selection: { ...dock.selection, terminal } }))
+}
+
+export function mapThreadDockSelections<K extends 'diff' | 'terminal'>(
+  kind: K,
   worktreeId: string,
-  follow: (selection: ThreadDiffSelection) => ThreadDiffSelection | null
+  follow: (selection: NonNullable<ThreadDockSelections[K]>) => ThreadDockSelections[K]
 ): void {
   const current = currentRecord()
   let next: Record<string, ThreadDockState> | null = null
   for (const [paneKey, dock] of Object.entries(current)) {
-    const selection = dock.selection.diff
-    if (selection?.worktreeId !== worktreeId) {
+    const selection = dock.selection[kind]
+    if (selection === null || selection.worktreeId !== worktreeId) {
       continue
     }
     const followed = follow(selection)
-    if (!sameThreadDiffSelection(selection, followed)) {
+    if (followed !== selection) {
       next ??= { ...current }
-      next[paneKey] = { ...dock, selection: { ...dock.selection, diff: followed } }
+      next[paneKey] = { ...dock, selection: { ...dock.selection, [kind]: followed } }
     }
   }
   if (next) {
