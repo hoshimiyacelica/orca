@@ -8,13 +8,18 @@
   --warn: var(--status-warning);
   --unr: var(--worktree-sidebar-foreground);
   --cl: #d97757;
-  --s-appr: var(--chat-state-approval);
+  --s-appr: var(--agent-working-text);
   --s-done: var(--chat-state-unread);
   --s-work: var(--muted-foreground);
   --s-input: var(--chat-state-question);
   --s-fail: var(--chat-state-failed);
-  --s-lbl: var(--chat-state-approval);
+  --s-lbl: var(--agent-working-text);
   --ob-wave-color: var(--worktree-sidebar-foreground);
+  --mut-90: var(--mut);
+  --mut-85: var(--mut);
+  --mut-60: var(--mut);
+  --settled-op: 1;
+  --settled-hover-op: 1;
   color: var(--fg);
   font-family:
     'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI',
@@ -39,6 +44,11 @@
   --s-fail: #f9837b;
   --s-lbl: #e9a64b;
   --ob-wave-color: rgb(237 237 239 / 0.8);
+  --mut-90: color-mix(in srgb, var(--mut) 90%, transparent);
+  --mut-85: color-mix(in srgb, var(--mut) 85%, transparent);
+  --mut-60: color-mix(in srgb, var(--mut) 60%, transparent);
+  --settled-op: 0.55;
+  --settled-hover-op: 0.85;
 }
 .ob *,
 .ob *::before,
@@ -609,7 +619,7 @@
   padding: 0 8px;
   font-size: 12px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--mut) 90%, transparent);
+  color: var(--mut-90);
   user-select: none;
 }
 .ob .slab .cs {
@@ -670,11 +680,11 @@
 }
 .ob .ar.settled .abtn,
 .ob .ar.settled .abody {
-  opacity: 0.55;
+  opacity: var(--settled-op);
 }
 .ob .ar.settled:hover .abtn,
 .ob .ar.settled:hover .abody {
-  opacity: 0.85;
+  opacity: var(--settled-hover-op);
 }
 .ob .aline {
   display: flex;
@@ -715,7 +725,7 @@
   padding-left: 22px;
 }
 .ob .reply.seen {
-  color: color-mix(in srgb, var(--mut) 60%, transparent);
+  color: var(--mut-60);
 }
 .ob .afoot {
   display: flex;
@@ -724,7 +734,7 @@
   gap: 6px;
   padding-left: 22px;
   font-size: 12px;
-  color: color-mix(in srgb, var(--mut) 85%, transparent);
+  color: var(--mut-85);
 }
 .ob .afoot svg {
   width: 12px;
