@@ -172,6 +172,8 @@ overrides/
     src/
       app-shell/
         AppWorkspaceShell.tsx
+        chrome/
+          workspace-chrome-metrics.ts
         shell-center-mode.ts
         shell-header/
           ShellBreadcrumb.tsx
@@ -241,6 +243,8 @@ overrides/
           repo-icon.tsx
         right-sidebar/  # 配下はすべて新規
           RightSidebar.tsx
+          activity-bar/
+            right-sidebar-top-activity-bar.tsx
           ai-vault/
             panel/
               AiVaultPanelHeader.tsx
@@ -299,6 +303,7 @@ overrides/
           sidebar-chat-row-lines.ts
           sidebar-chat-row-parts.tsx
           sidebar-chat-row-sources.ts
+          sidebar-chat-rows-context.tsx
           sidebar-chat-rows.ts
           sidebar-chat-time.ts
           sidebar-chat-visibility.ts
@@ -815,11 +820,14 @@ export function sessionRowTitle(title: string): string
 
 チャット画面とワークスペース画面の区別は、`app-shell/shell-center-mode.ts` の `selectWorktreeCenterMode` が決める。タブグループが分割されておらず、開いているタブが構造化チャットのときだけチャット画面になり、会話ペインのカードにタブ列を出さない。分割しているとき、または開いているタブが端末・エディター・ブラウザーなどのときは、ワークスペース画面としてタブ列を出す。ワークスペース画面へは `Ctrl+K` のパレットから入る。
 
-| 対象ファイル                                              | 変更内容                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app-shell/AppWorkspaceShell.tsx`                         | `AppRail`、タイトルバーの行、右上に浮く右サイドバーのトグルを描かず、`ShellHeader` とカードの行を描く。ウィンドウ操作ボタン `WindowControls` は [App.tsx#L166](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/App.tsx#L166) が描くため、差し替えの対象ではない |
-| `components/tab-group/TabGroupSplitLayout.tsx`            | チャット画面では `TabGroupSplitNodeTree` に `tabStrip="external"` を渡す。サイドバーとの継ぎ目の線と 4px のドラッグ帯は、どの画面でも描かない                                                                                                                                    |
-| `main/window/main-window/main-window-visual-lifecycle.ts` | `TITLEBAR_CSS_CENTER` を `22` にして、macOS の信号機ボタンを 44px の行の中心に置く                                                                                                                                                                                               |
+| 対象ファイル                                                               | 変更内容                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app-shell/AppWorkspaceShell.tsx`                                          | `AppRail`、タイトルバーの行、右上に浮く右サイドバーのトグルを描かず、`ShellHeader` とカードの行を描く。ウィンドウ操作ボタン `WindowControls` は [App.tsx#L166](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/App.tsx#L166) が描くため、差し替えの対象ではない |
+| `app-shell/chrome/workspace-chrome-metrics.ts`                             | `WORKSPACE_TOP_CHROME_HEIGHT` を `44` にして、ボードとダッシュボードのドロワーを 44px のヘッダの下から開く                                                                                                                                                                       |
+| `components/right-sidebar/activity-bar/right-sidebar-top-activity-bar.tsx` | 右カードの上端に閉じるボタンだけの行を作らず、タブの行を 1 行目に置く。右カードの開閉はヘッダの右トグルで行う                                                                                                                                                                    |
+| `components/sidebar-chats/sidebar-chat-rows-context.tsx`                   | `SidebarChatRowsProvider` が行の配列を 1 回だけ作り、サイドバーの一覧とヘッダのパンくずが `useSidebarChatRows` で同じ配列を読む                                                                                                                                                  |
+| `components/tab-group/TabGroupSplitLayout.tsx`                             | チャット画面では `TabGroupSplitNodeTree` に `tabStrip="external"` を渡す。サイドバーとの継ぎ目の線と 4px のドラッグ帯は、どの画面でも描かない                                                                                                                                    |
+| `main/window/main-window/main-window-visual-lifecycle.ts`                  | `TITLEBAR_CSS_CENTER` を `22` にして、macOS の信号機ボタンを 44px の行の中心に置く                                                                                                                                                                                               |
 
 次の 4 ファイルは、現在の上流のコードのままで目的を満たすため、差し替えない。
 
@@ -1075,7 +1083,7 @@ export function openThreadSubagent(input: {
 
 アクティビティ表示（§3.2）と整理した表示（[ui-spec.md](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/docs/ui-spec.md) §3.6）は、同じチャットの行の配列から作る。行の配列を作る処理は 1 つだけとし、アクティビティ表示は区分に、整理した表示はグループにまとめる。2 つの表示が別々に行を作ると、状態の判定や表示する項目が食い違うためである。チャットの行の形（ui-spec §3.10）も 2 つの表示で同じにする。
 
-コード（`overrides/renderer/src/components/sidebar-chats/`）は、行の配列を `use-sidebar-chat-rows.ts` の `useSidebarChatRows` で 1 つだけ作る。`SidebarChatList.tsx` は `view` の値（`'activity'` か `'organized'`）に応じて `planSidebarList` で区分かグループの木を作り、2 つの表示とも `SidebarChatRow.tsx` の行の部品で描く。表示の切り替えは、`SidebarHeader.tsx`（`components/sidebar/chrome/` の差し替え）の絞り込みの行にあるボタン（`aria-pressed`）で行う。
+コード（`overrides/renderer/src/components/sidebar-chats/`）は、行の配列を `use-sidebar-chat-rows.ts` の `useSidebarChatRowsModel` で 1 つだけ作る。このフックは `AppWorkspaceShell.tsx` に置いた `SidebarChatRowsProvider`（`sidebar-chat-rows-context.tsx`）だけが呼び、サイドバーとヘッダのパンくずは `useSidebarChatRows` で同じ配列を読む。`SidebarChatList.tsx` は `view` の値（`'activity'` か `'organized'`）に応じて `planSidebarList` で区分かグループの木を作り、2 つの表示とも `SidebarChatRow.tsx` の行の部品で描く。表示の切り替えは、`SidebarHeader.tsx`（`components/sidebar/chrome/` の差し替え）の絞り込みの行にあるボタン（`aria-pressed`）で行う。
 
 ピン留めは削除した。子セッション（サブエージェント）は子の行を出さず、実行中の子セッションの件数だけを行に出す（`SubagentCount`）。`ChildrenChip` は削除し、`children` は件数を数えるためだけに残した。行のホバー中の操作は「完了にする」（完了の行では「受信箱に戻す」）だけである。
 

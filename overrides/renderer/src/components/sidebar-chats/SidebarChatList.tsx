@@ -16,10 +16,8 @@ import {
   useSidebarChatPreference,
   useSidebarGroupCollapse
 } from '@/components/sidebar-chats/sidebar-chats-view-state'
-import {
-  useSidebarChatRows,
-  useSidebarProjects
-} from '@/components/sidebar-chats/use-sidebar-chat-rows'
+import { useSidebarProjects } from '@/components/sidebar-chats/use-sidebar-chat-rows'
+import { useSidebarChatRows } from '@/components/sidebar-chats/sidebar-chat-rows-context'
 import { useSidebarChatMarks } from '@/components/sidebar-chats/sidebar-chat-marks'
 import {
   SidebarListNodes,

@@ -16,6 +16,7 @@ import { useRailPageFocusRecovery } from '@/app-shell/chrome/use-rail-page-focus
 import type { AppChromeLayout } from '@/app-shell/chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '@/components/floating-terminal/workspace/use-floating-workspace-panel'
 import { ShellHeader } from '@/app-shell/shell-header/ShellHeader'
+import { SidebarChatRowsProvider } from '@/components/sidebar-chats/sidebar-chat-rows-context'
 
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 
@@ -190,92 +191,94 @@ export function AppWorkspaceShell(props: {
         'The app is still running. Retry the shell or use the menu to report the crash details.'
       )}
     >
-      <div
-        data-shell-frame=""
-        className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background"
-      >
-        <ShellHeader layout={layout} />
-        <div data-shell-cards="" className="flex min-h-0 flex-1 flex-row px-3 pb-3">
-          {layout.showSidebar ? (
-            <div className={`flex min-h-0 shrink-0${layout.sidebarOpen ? ' mr-3' : ''}`}>
-              <WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />
-            </div>
-          ) : null}
-          <main
-            data-shell-conversation-card=""
-            data-workspace-shell-content=""
-            className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip rounded-[12px] border border-border bg-chat-canvas"
-          >
-            <div
-              ref={pageColumnRef}
-              data-app-page-column=""
-              className="flex min-h-0 min-w-0 flex-1 flex-col"
+      <SidebarChatRowsProvider>
+        <div
+          data-shell-frame=""
+          className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background"
+        >
+          <ShellHeader layout={layout} />
+          <div data-shell-cards="" className="flex min-h-0 flex-1 flex-row px-3 pb-3">
+            {layout.showSidebar ? (
+              <div className={`flex min-h-0 shrink-0${layout.sidebarOpen ? ' mr-3' : ''}`}>
+                <WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />
+              </div>
+            ) : null}
+            <main
+              data-shell-conversation-card=""
+              data-workspace-shell-content=""
+              className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip rounded-[12px] border border-border bg-chat-canvas"
             >
-              {layout.shouldMountTerminalWorkbench ? (
-                <TerminalWorkbenchContainer isVisible={layout.terminalWorkbenchVisible}>
-                  <Suspense fallback={null}>
-                    <RecoverableRenderErrorBoundary
-                      boundaryId="terminal.workbench"
-                      surface="terminal-workbench"
-                      resetKey="terminal"
-                      title={t('auto.App.5a9519aef0', 'The workspace workbench hit an error.')}
-                      description={t(
-                        'auto.App.98d4ea2823',
-                        'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'
-                      )}
-                    >
-                      <Terminal />
-                    </RecoverableRenderErrorBoundary>
-                  </Suspense>
-                </TerminalWorkbenchContainer>
+              <div
+                ref={pageColumnRef}
+                data-app-page-column=""
+                className="flex min-h-0 min-w-0 flex-1 flex-col"
+              >
+                {layout.shouldMountTerminalWorkbench ? (
+                  <TerminalWorkbenchContainer isVisible={layout.terminalWorkbenchVisible}>
+                    <Suspense fallback={null}>
+                      <RecoverableRenderErrorBoundary
+                        boundaryId="terminal.workbench"
+                        surface="terminal-workbench"
+                        resetKey="terminal"
+                        title={t('auto.App.5a9519aef0', 'The workspace workbench hit an error.')}
+                        description={t(
+                          'auto.App.98d4ea2823',
+                          'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'
+                        )}
+                      >
+                        <Terminal />
+                      </RecoverableRenderErrorBoundary>
+                    </Suspense>
+                  </TerminalWorkbenchContainer>
+                ) : null}
+                <Suspense fallback={null}>
+                  <RecoverableRenderErrorBoundary
+                    boundaryId={`page.${layout.activeView}`}
+                    surface="page"
+                    resetKey={layout.activeView}
+                    title={t('auto.App.b7a714db1e', 'This page hit an error.')}
+                    description={t(
+                      'auto.App.03a14f6b5b',
+                      'Retry the page or navigate to another Orca surface.'
+                    )}
+                  >
+                    <ActivePage layout={layout} />
+                  </RecoverableRenderErrorBoundary>
+                </Suspense>
+              </div>
+              {floatingWorkspace.showToggleButton && !capturingPluginShot ? (
+                <MemoFloatingTerminalToggleButton
+                  open={floatingWorkspace.open}
+                  onToggle={toggleFloatingWorkspace}
+                />
               ) : null}
-              <Suspense fallback={null}>
+            </main>
+            {layout.showRightSidebarControls ? (
+              <div
+                data-shell-right-card=""
+                className={`flex min-h-0 shrink-0 overflow-hidden rounded-[12px]${layout.rightSidebarOpen ? ' ml-3' : ''}`}
+              >
                 <RecoverableRenderErrorBoundary
-                  boundaryId={`page.${layout.activeView}`}
-                  surface="page"
-                  resetKey={layout.activeView}
-                  title={t('auto.App.b7a714db1e', 'This page hit an error.')}
+                  boundaryId="right-sidebar"
+                  surface="right-sidebar"
+                  resetKey={
+                    layout.rightSidebarTab === 'explorer'
+                      ? `${layout.rightSidebarTab}:${layout.rightSidebarExplorerView}`
+                      : layout.rightSidebarTab
+                  }
+                  title={t('auto.App.ed6b168d00', 'The right sidebar hit an error.')}
                   description={t(
-                    'auto.App.03a14f6b5b',
-                    'Retry the page or navigate to another Orca surface.'
+                    'auto.App.8d1e160ed1',
+                    'Retry the sidebar or switch tabs to reload this surface.'
                   )}
                 >
-                  <ActivePage layout={layout} />
+                  <RightSidebar />
                 </RecoverableRenderErrorBoundary>
-              </Suspense>
-            </div>
-            {floatingWorkspace.showToggleButton && !capturingPluginShot ? (
-              <MemoFloatingTerminalToggleButton
-                open={floatingWorkspace.open}
-                onToggle={toggleFloatingWorkspace}
-              />
+              </div>
             ) : null}
-          </main>
-          {layout.showRightSidebarControls ? (
-            <div
-              data-shell-right-card=""
-              className={`flex min-h-0 shrink-0 overflow-hidden rounded-[12px]${layout.rightSidebarOpen ? ' ml-3' : ''}`}
-            >
-              <RecoverableRenderErrorBoundary
-                boundaryId="right-sidebar"
-                surface="right-sidebar"
-                resetKey={
-                  layout.rightSidebarTab === 'explorer'
-                    ? `${layout.rightSidebarTab}:${layout.rightSidebarExplorerView}`
-                    : layout.rightSidebarTab
-                }
-                title={t('auto.App.ed6b168d00', 'The right sidebar hit an error.')}
-                description={t(
-                  'auto.App.8d1e160ed1',
-                  'Retry the sidebar or switch tabs to reload this surface.'
-                )}
-              >
-                <RightSidebar />
-              </RecoverableRenderErrorBoundary>
-            </div>
-          ) : null}
+          </div>
         </div>
-      </div>
+      </SidebarChatRowsProvider>
     </RecoverableRenderErrorBoundary>
   )
 }
