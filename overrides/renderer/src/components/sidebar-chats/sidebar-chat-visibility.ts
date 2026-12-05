@@ -8,6 +8,7 @@ import { computeVisibleWorktrees } from '@/components/sidebar/worktree-list/list
 import { getVisibleWorkspaceHostIdSet } from '@/components/sidebar/worktree-list/listing/visible-worktree-host-scope'
 import { getFolderWorkspaceHostId } from '@shared/folder-workspaces/folder-workspace-host-id'
 import { getWorktreeHostIdentity } from '@shared/worktree/host-qualified-identity'
+import { useBotListedWorktreeIdentities } from '@/components/bots/use-bot-listed-worktree-identities'
 import { isFolderWorkspaceFromOtherDevice } from '@shared/workspace-view/workspace-creator-visibility'
 
 export type SidebarChatVisibility = Readonly<{
@@ -45,11 +46,14 @@ function selectVisibilityKey(state: AppState): string {
 
 export function useSidebarChatVisibility(): SidebarChatVisibility {
   const key = useAppStore(selectVisibilityKey)
+  const botListed = useBotListedWorktreeIdentities()
   return React.useMemo(() => {
     const parsed: VisibilityKey = JSON.parse(key)
     return {
-      worktreeIdentities: new Set(parsed.worktreeIdentities),
+      worktreeIdentities: new Set(
+        parsed.worktreeIdentities.filter((identity) => !botListed.has(identity))
+      ),
       hiddenFolderWorkspaceIds: new Set(parsed.hiddenFolderWorkspaceIds)
     }
-  }, [key])
+  }, [key, botListed])
 }

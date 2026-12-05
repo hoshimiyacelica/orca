@@ -228,6 +228,10 @@ export function visibleChatOrder(nodes: readonly SidebarListNode[]): readonly Vi
   return order
 }
 
+export function topGroupIdsOf(nodes: readonly SidebarListNode[]): readonly string[] {
+  return nodes.flatMap((node) => (node.kind === 'group' ? [node.group.id] : []))
+}
+
 export function ancestorGroupIdsOf(
   nodes: readonly SidebarListNode[],
   rowKey: string

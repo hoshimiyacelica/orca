@@ -5,7 +5,13 @@ import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-wor
 import { sidebarProjectId, type SidebarChatRow } from '@/components/sidebar-chats/sidebar-chat-rows'
 import type { SidebarSectionId } from '@/components/sidebar-chats/sidebar-chat-projections'
 import { sidebarChatSortOf } from '@/components/sidebar-chats/sidebar-chat-groups'
-import { planSidebarList, visibleChatOrder } from '@/components/sidebar-chats/sidebar-list-plan'
+import {
+  planSidebarList,
+  topGroupIdsOf,
+  visibleChatOrder,
+  type SidebarListNode
+} from '@/components/sidebar-chats/sidebar-list-plan'
+import { useProjectsCollapseShortcut } from '@/components/sidebar/worktree-list/controls/use-projects-collapse-shortcut'
 import {
   useSidebarChatPreference,
   useSidebarGroupCollapse
@@ -75,6 +81,17 @@ function useHoverEntries(
   return React.useCallback((key: string) => entries.get(key) ?? null, [entries])
 }
 
+function useCollapseAllShortcut(
+  nodes: readonly SidebarListNode[],
+  collapsed: ReadonlySet<string>,
+  setAll: (ids: readonly string[], collapse: boolean) => void
+): void {
+  const ids = React.useMemo(() => topGroupIdsOf(nodes), [nodes])
+  const allCollapsed = ids.length > 0 && ids.every((id) => collapsed.has(id))
+  const toggleAll = React.useCallback(() => setAll(ids, !allCollapsed), [ids, allCollapsed, setAll])
+  useProjectsCollapseShortcut(ids.length > 0, toggleAll)
+}
+
 export function SidebarChatList(): React.JSX.Element {
   const t = useTranslate()
   const [view] = useSidebarChatPreference('view')
@@ -91,7 +108,7 @@ export function SidebarChatList(): React.JSX.Element {
   const { rows, openRowKey } = useSidebarChatRows()
   const projects = useSidebarProjects()
   const marks = useSidebarChatMarks()
-  const { collapsed, toggle: toggleGroup } = useSidebarGroupCollapse()
+  const { collapsed, toggle: toggleGroup, setAll: setAllGroups } = useSidebarGroupCollapse()
   const [expandedGroups, setExpandedGroups] = React.useState<ReadonlySet<string>>(() => new Set())
   const modifierHeld = useCtrlHeld()
   const now = useMinuteClock()
@@ -140,6 +157,7 @@ export function SidebarChatList(): React.JSX.Element {
       now
     ]
   )
+  useCollapseAllShortcut(nodes, collapsed, setAllGroups)
   const visible = React.useMemo(() => visibleChatOrder(nodes), [nodes])
   useSidebarChatReveal(listRef, { view, nodes, openRowKey })
   const jumpNumbers = React.useMemo(
