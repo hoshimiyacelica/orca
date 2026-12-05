@@ -144,5 +144,8 @@
   "overrides.sidebarChats.allHosts": "すべてのホスト",
   "overrides.sidebarChats.newProject": "新しいプロジェクト",
   "overrides.sidebarChats.markedDone": "完了にしました",
-  "overrides.sidebarChats.undo": "元に戻す"
+  "overrides.sidebarChats.undo": "元に戻す",
+  "overrides.composerMetrics.cacheHitRate": "キャッシュ {{percent}}%",
+  "overrides.composerMetrics.cacheHitRateTurn": "直前のターン全体のキャッシュヒット率",
+  "overrides.composerMetrics.cacheHitRateResponse": "直前の応答のキャッシュヒット率"
 }
