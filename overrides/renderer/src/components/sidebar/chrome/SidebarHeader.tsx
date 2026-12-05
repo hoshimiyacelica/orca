@@ -42,7 +42,7 @@ function useKeepChatListShown(): void {
 type TopRowProps = Readonly<{
   icon: React.ReactNode
   label: string
-  shortcut: string
+  shortcut: string | null
   emphasized: boolean
   onClick: () => void
 }>
@@ -63,7 +63,9 @@ function TopRow({ icon, label, shortcut, emphasized, onClick }: TopRowProps): Re
         {icon}
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span className="shrink-0 pr-2 text-[11px] text-foreground-tertiary">{shortcut}</span>
+      {shortcut ? (
+        <span className="shrink-0 pr-2 text-[11px] text-foreground-tertiary">{shortcut}</span>
+      ) : null}
     </button>
   )
 }
@@ -75,7 +77,6 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
   const openModal = useAppStore((s) => s.openModal)
   const [view, setView] = useSidebarChatPreference('view')
   const keybindings = useAppStore((s) => s.keybindings)
-  const newChatShortcut = formatPrimaryShortcutLabel('workspace.create', keybindings)
   const searchShortcut = formatPrimaryShortcutLabel('worktree.palette', keybindings)
   const activity = view === 'activity'
   const toggleLabel = activity
@@ -92,7 +93,7 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
       <TopRow
         icon={<NewChatIcon className="size-4" />}
         label={t('overrides.sidebarChats.newChat', 'New chat')}
-        shortcut={newChatShortcut}
+        shortcut={null}
         emphasized
         onClick={() => void openNewChat()}
       />
