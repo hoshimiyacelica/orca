@@ -16,6 +16,7 @@ import {
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import {
   getRepoExecutionHostId,
+  getWorktreeExecutionHostId,
   isLocalExecutionHost,
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
@@ -79,14 +80,21 @@ function knownAgent(agent: AgentType | null | undefined): AgentType | null {
 }
 
 function worktreeOf(
-  tab: StructuredTab,
-  thread: AgentPaneThread | undefined,
-  worktreesByRepo: AppState['worktreesByRepo']
+  input: Readonly<{
+    tab: StructuredTab
+    thread: AgentPaneThread | undefined
+    worktreesByRepo: AppState['worktreesByRepo']
+    repo: Repo | null
+    owner: ExecutionHostId | null
+  }>
 ): Worktree | null {
+  const { tab, repo, owner } = input
   return (
-    thread?.worktree ??
-    worktreesByRepo[getRepoIdFromWorktreeId(tab.worktreeId)]?.find(
-      (worktree) => worktree.id === tab.worktreeId
+    input.thread?.worktree ??
+    input.worktreesByRepo[getRepoIdFromWorktreeId(tab.worktreeId)]?.find(
+      (worktree) =>
+        worktree.id === tab.worktreeId &&
+        (owner === null || getWorktreeExecutionHostId(worktree, repo ?? undefined) === owner)
     ) ??
     null
   )
@@ -232,7 +240,13 @@ export function toRowSources(input: {
     const thread = threadsByPaneKey.get(paneKey)
     const owner = input.names.get(tab)?.owner ?? structuredAgentSessionOwnerForTab(input.state, tab)
     const repo = resolveRepo(tab.worktreeId, owner, thread?.repo, reposById)
-    const worktree = worktreeOf(tab, thread, input.worktreesByRepo)
+    const worktree = worktreeOf({
+      tab,
+      thread,
+      worktreesByRepo: input.worktreesByRepo,
+      repo,
+      owner
+    })
     const folder = folderWorkspaceOf(tab, input.state.folderWorkspaces)
     if (repo?.hiddenAt !== undefined) {
       continue
