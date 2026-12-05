@@ -152,7 +152,7 @@ PR 本文には、旧基準コミットと新基準コミットの SHA、上流�
 
 #### `overrides/` ディレクトリ全体構成
 
-次の構成は Phase 2 までを終えたときの配置である。現在ないファイルには `# 新規` を付ける。現在あって Phase 2 で削除するファイル（`assets/sidebar-mock.css`、`sidebar-chats/SidebarActivityRow.tsx`）は含めない。
+次の構成は Phase 2 までを終えたときの配置である。現在ないファイルには `# 新規` を付ける。左サイドバーの `sidebar-chats/` と `fading-text/` は、左サイドバーの設計（§3.2、§3.6）を実装した後の配置である。
 
 ```text
 overrides/
@@ -269,32 +269,50 @@ overrides/
               WorktreeList.tsx
             rows/
               RepoHeaderProjectActionsMenuContent.tsx
+        fading-text/
+          FadingText.tsx
+          use-text-clipped.ts
         sidebar-chats/
           ProjectGlyph.tsx
-          SidebarActivitySection.tsx
           SidebarChatHoverCard.tsx
           SidebarChatList.tsx
           SidebarChatRow.tsx
           SidebarChatStatusGlyph.tsx
-          SidebarProjectRow.tsx
-          SidebarProjectsSection.tsx
-          SidebarScopeDropdown.tsx  # 新規
-          SidebarViewOptionsMenu.tsx  # 新規
+          SidebarGroupHeader.tsx
+          SidebarHiddenWorkspacesNotice.tsx
+          SidebarListNodes.tsx
+          SidebarListPager.tsx
+          SidebarListSection.tsx
+          SidebarProjectMenu.tsx
+          SidebarPullRequestMeta.tsx
+          SidebarScopeDropdown.tsx
+          SidebarViewOptionsMenu.tsx
           open-project-new-chat.ts
           open-sidebar-chat.ts
+          sidebar-chat-completion.ts
+          sidebar-chat-groups.ts
           sidebar-chat-hover.ts
           sidebar-chat-icons.tsx
           sidebar-chat-marks.ts
           sidebar-chat-projections.ts
           sidebar-chat-row-parts.tsx
+          sidebar-chat-row-sources.ts
           sidebar-chat-rows.ts
-          sidebar-chat-spinners.tsx
           sidebar-chat-time.ts
+          sidebar-chat-visibility.ts
           sidebar-chats-view-state.ts
+          sidebar-group-actions.ts
+          sidebar-group-presentation.ts
+          sidebar-hide-filters.ts
+          sidebar-list-plan.ts
+          sidebar-pull-request-states.ts
+          sidebar-view-option-choices.ts
           use-ctrl-held.ts
+          use-list-edge-fade.ts
           use-minute-clock.ts
           use-sidebar-chat-reveal.ts
           use-sidebar-chat-rows.ts
+          use-structured-session-phases.ts
           visible-chat-order.ts
         status-bar/
           StatusBarUsageArea.tsx
@@ -380,7 +398,7 @@ overrides/
 
 Tailwind v4 は設定ファイルを持たず（[components.json#L4-L10](file:///C:/devs/github.com/hoshimiyacelica/orca/components.json#L4-L10)）、[main.css#L60-L232](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/assets/main.css#L60-L232) の `@theme inline` が `--color-*` を CSS 変数へ結び付けている。JS 入口が相対パスで import する `assets/main.css`（[main.tsx#L4](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/main.tsx#L4)）だけを差し替え、組み込み Dark テーマを選んだときに [ui-spec.md](file:///C:/devs/github.com/hoshimiyacelica/orca/overrides/docs/ui-spec.md) §1.2 と §1.3 の Zeron の値を適用する。ライトテーマ（`:root`）の上流の値は変えない。
 
-`overrides/renderer/src/assets/main.css`（現在ある）は、上流の `src/renderer/src/assets/main.css` に続けて `charcoal-tokens.css` と `sidebar-mock.css` を読み込み、renderer root（`./src/renderer`）の外のクラスも生成するため `@source '../';` を指定している。`sidebar-mock.css` は、左サイドバーの差し替え（§3.6）が使うクラスと、`.ob` の下で定義した固定の色（`--bg: #191919` など）を持つ。Phase 2 で左サイドバーの部品を §2.1 の変数のクラスで書き直し、`sidebar-mock.css` と、その `@import` を削除する。Phase 1 では、新しく足す変数を Tailwind のクラスで使えるようにする `@theme inline` をこのファイルに加える。次は Phase 2 を終えたときの中身である。
+`overrides/renderer/src/assets/main.css`（現在ある）は、上流の `src/renderer/src/assets/main.css` に続けて `charcoal-tokens.css` と `shell-frame.css` を読み込み、renderer root（`./src/renderer`）の外のクラスも生成するため `@source '../';` を指定している。左サイドバーの部品は §2.1 の変数のクラスだけで描き、固定の色を持つ `sidebar-mock.css` は削除した。新しく足す変数を Tailwind のクラスで使えるようにする `@theme inline` もこのファイルに置く。次は中身の骨格である。
 
 ```css
 @import '../../../../src/renderer/src/assets/main.css';
@@ -826,7 +844,7 @@ ui-spec との差は次のとおりで、Phase 2 で直す。
 - 実行中に起動中と停止処理中を含めていない。これらを読む値は §5 の未確認事項とする。
 - 期間の区分に `過去 7 日間` と `過去 30 日間` がなく、期間の表示を選べない。区分の見出しは ui-spec の `優先`・`今日`・`昨日`・`それ以前` にする。
 - `完了` を下端の帯ではなく、一覧の最後の区分にする。
-- ピン留めは ui-spec の行にない。扱いは §5 の未確認事項とし、決まるまでは `pinnedFirst` を変えない。
+- ピン留めは ui-spec の行にない。行のピン留めは外し、`pinnedFirst`、`togglePin`、`PinIcon` と `orca.overrides.sidebarChats.pinned` の読み取りを削除した。
 
 `activitySections` と `orderInboxRows` は、下の `buildActivitySections` に置き換えて削除する。
 
@@ -877,7 +895,7 @@ export function buildActivitySections(input: {
 5. **中央で開いているチャットを完了にしたとき**: アクティビティ表示の並び順で次の未完了のチャット（なければ空ドラフト）を開き、`sonner` の `toast` で Undo を出す。Undo は完了の記録を消し、元のチャットを開き直す。
 6. **自動復帰**: 完了の行で、新しいユーザー送信、承認待ちか入力待ちの発生、実行開始、または記録値より新しい活動番号を観測したら、記録を消して元の区分へ戻す。旧ホストでは状態遷移と確認できるテキスト更新で判定する。完了の行のホバー中とフォーカス中には「受信箱に戻す」ボタンを出し、押すと記録を消す。このボタンは現在の `RowActions` に「Move back to inbox」（`RestartIcon`）としてある。現在の自動復帰は、`isRowDone` が `lastActivityAt` の更新を見るだけである。
 7. **行を開く**: 行のクリックは、現在ある `openSidebarChat(address)`（`open-sidebar-chat.ts`）を使う。この関数は `activateAndRevealWorkspace`（[worktree-activation.ts#L301-L328](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/workspace/activation/worktree-activation.ts#L301-L328)）と `activateStructuredAgentSessionTab`（[structured-agent-session-tab-activation.ts#L32-L60](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/agent-session/structured-agent-session-tab-activation.ts#L32-L60)）を同じ `target` で呼び、後者には `flashPane: true` を渡す。
-8. **部品**: アクティビティ表示は、現在ある `SidebarActivitySection.tsx` を書き換え、`buildActivitySections` の区分を順に描く。`SidebarDoneBar` は削除する。区分の見出しは `sm`（28px）、`11px`・medium の 3 段目の文字色とする。状態のアイコンは現在ある `SidebarChatStatusGlyph.tsx` を ui-spec §3.2 の `16px` のアイコン（承認待ちの盾、入力待ちの疑問符、失敗の感嘆符、未読の完了のチェック、実行中の段階回転スピナー `1.3s`・`steps(26)`）に書き換える。現在は、承認待ちと入力待ちで文字ラベル（`.appr`）とアイコンを並べ、未読の完了にチェックのアイコン（`DoneStatusIcon`）、実行中に 3×3 の点の波（`WaveSpinner`、`1.2s`・`steps(24)`）を出す。プロジェクトの行は、実行中のチャットを含むと点字のスピナー（`BrailleSpinner`、`0.8s`・`steps(10)`）を出す。
+8. **部品**: アクティビティ表示と整理した表示は、`sidebar-list-plan.ts` の `planSidebarList` が作る 1 つの木を `SidebarListNodes.tsx` で描く。区分の見出しは `SidebarListSection.tsx`、グループの見出しは `SidebarGroupHeader.tsx`、`さらに N 件を表示` は `SidebarListPager.tsx` が描く。`SidebarActivitySection.tsx`、`SidebarProjectsSection.tsx`、`SidebarProjectRow.tsx`、`SidebarActivityRow.tsx`、`sidebar-chat-spinners.tsx` と `SidebarDoneBar` は削除した。区分の見出しは `sm`（28px）、`11px`・medium の 3 段目の文字色とする。状態のアイコンは現在ある `SidebarChatStatusGlyph.tsx` を ui-spec §3.2 の `16px` のアイコン（承認待ちの盾、入力待ちの疑問符、失敗の感嘆符、未読の完了のチェック、実行中の段階回転スピナー `1.3s`・`steps(26)`）に書き換える。現在は、承認待ちと入力待ちで文字ラベル（`.appr`）とアイコンを並べ、未読の完了にチェックのアイコン（`DoneStatusIcon`）、実行中に 3×3 の点の波（`WaveSpinner`、`1.2s`・`steps(24)`）を出す。プロジェクトの行は、実行中のチャットを含むと点字のスピナー（`BrailleSpinner`、`0.8s`・`steps(10)`）を出す。
 
 ### 3.3 即座に書ける新規ドラフト、ピルの入力欄、単色アイコン付きモデル選択（`ModelProviderIcon.tsx`）
 
@@ -1159,7 +1177,7 @@ export function groupSidebarChatRows(input: {
 8. **チャットの行**: 現在の `SidebarChatRow.tsx` を ui-spec §3.10 の 2 行の行に書き換え、アクティビティ表示もこの部品を使う。`SidebarActivityRow.tsx` は削除する。行の下に出している最新の返信は、ホバーカード（10.）だけに出す。2 行目に何を出すかは、行と表示の文脈から決める副作用のない関数 `sidebarChatRowLines`（新規、`sidebar-chat-rows.ts`）で決める。文脈は、範囲を 1 つのプロジェクトに絞り込んでいるか、`groupBy`、ワークツリーの見出しの下か、`表示` で外した項目、`コンパクト` の 5 つとする。2 行目に何も残らない行と、`コンパクト` がオンのときは `md`（32px）の 1 行の行にする。行の色はホバー中 `bg-surface-hover`、押下中 `bg-surface-pressed`、中央で開いている行 `bg-surface-selected` とする。はみ出す文字は省略記号を使わず、はみ出したときだけ右端 `24px` を `mask-image` でフェードさせる。
 9. **数字キーでの移動**: 現在ある。上流の `workspace.selectByIndex`（既定 `Mod+1`、1〜9 のどれでも発火する。[definitions-core-1.ts#L147-L166](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/keybindings/definitions-core-1.ts#L147-L166)）は、`workspace-shortcut-ipc-bridge.ts` が `window.api.ui.onJumpToWorktreeIndex` で受け取る（[workspace-shortcut-ipc-bridge.ts#L80](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/hooks/app-commands/workspace-shortcut-ipc-bridge.ts#L80)）。差し替えたこのファイルは、チャット画面（`activeView === 'terminal'`）で `visible-chat-order.ts` の `openVisibleChatAt(index)` を呼び、ワークスペースではなく一覧の上から N 番目のチャットを開く。一覧の並びは `SidebarChatList.tsx` が `visibleChatOrder` で作って `publishVisibleChatOrder` で渡し、開いている子の行も 1 つと数える。`Ctrl` を押している間に行の右端へ `Ctrl+1`〜`Ctrl+9`（`JumpBadge`）を出す表示は、`use-ctrl-held.ts` が `window` の `keydown`・`keyup`・`blur` を見て切り替える。Phase 2 では、並びを新しい区分とグループの順に合わせる。
 10. **ホバーカード**: 現在ある `SidebarChatHoverCard.tsx` を使う。現在のカードは `components/ui/hover-card.tsx` ではなく、`document.body` へのポータルで、行の `data-hc` の要素に `mouseover` かフォーカスが入るとすぐに出る。幅は `248px`、`pointer-events: none` で、タイトル、相対時刻、状態、プロジェクト、ブランチ、ワークツリー、サブエージェントの件数を出す。ui-spec §3.10 に合わせ、表示まで `350ms` 待つようにし、幅を `284px` にし、最新の返信と、ui-spec が挙げる残りの項目を足す。
-11. **部品の構成と差し込み位置**: 一覧は、現在と同じく上流の `WorktreeList`（[index.tsx#L278-L287](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L278-L287)）の位置に、差し替えた `worktree-list/listing/WorktreeList.tsx` から `SidebarChatList` を描く。差し替えた `chrome/SidebarHeader.tsx` は、現在の見出しの行（「Activity」か「By project」の文字、検索のアイコンボタン、ベルのボタン）を外し、上段の 2 行（§2.3）の下に ui-spec §3.1 の絞り込みの行（範囲のドロップダウン、表示の切り替え、表示オプション）を置く。全グループを開閉するキーの操作（`useCollapseAllShortcut`）は ui-spec に定めがないため残す。`SidebarChatList.tsx` は `SidebarActivitySection.tsx` と `SidebarProjectsSection.tsx` を切り替え、後者を整理した表示に書き換える。グループの見出しは現在の `SidebarProjectRow.tsx` を書き換えて使い、右クリックメニュー（`ProjectMenuLeadingItems`、`ProjectMenuTrailingItems`）、キーボードでのメニュー位置（`menuPointFor`）、`+` の処理（`openProjectNewChat`）を残す。見出しは `md`（32px）とし、左の `30px` の枠に `18px` のアイコンを置き、木の線（`--tree-line`）をアイコンの中心から下ろす。行と見出しの高さは `CONTROL_HEIGHT`（§2.2）を使い、色は 8. の行の色と `FOCUS_RING_CLASS` にする。すべての部品が `sidebar-mock.css` のクラスを使わなくなったら、このファイルを削除する（§2.1）。`index.tsx` は差し替えない。
+11. **部品の構成と差し込み位置**: 一覧は、現在と同じく上流の `WorktreeList`（[index.tsx#L278-L287](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/sidebar/index.tsx#L278-L287)）の位置に、差し替えた `worktree-list/listing/WorktreeList.tsx` から `SidebarChatList` を描く。差し替えた `chrome/SidebarHeader.tsx` は、現在の見出しの行（「Activity」か「By project」の文字、検索のアイコンボタン、ベルのボタン）を外し、上段の 2 行（§2.3）の下に ui-spec §3.1 の絞り込みの行（範囲のドロップダウン、表示の切り替え、表示オプション）を置く。全グループを開閉するキーの操作（`useCollapseAllShortcut`）は ui-spec に定めがないため残し、`SidebarChatList.tsx` で表示中の最上位のグループの ID に当てる。`SidebarChatList.tsx` は 2 つの表示を `planSidebarList` の 1 つの木として `SidebarListNodes.tsx` で描く。グループの見出しは `SidebarGroupHeader.tsx` が描き、右クリックメニュー（`ProjectMenuLeadingItems`、`ProjectMenuTrailingItems`）、キーボードでのメニュー位置（`menuPointFor`）、`+` の処理（`openProjectNewChat`）を残す。見出しは `md`（32px）とし、左の `30px` の枠に `18px` のアイコンを置き、木の線（`--tree-line`）をアイコンの中心から下ろす。行と見出しの高さは `CONTROL_HEIGHT`（§2.2）を使い、色は 8. の行の色と `FOCUS_RING_CLASS` にする。`sidebar-mock.css` は削除した（§2.1）。`index.tsx` は差し替えない。
 
 ### 3.7 プロジェクトの編集（名前とアイコン）
 
@@ -1307,13 +1325,10 @@ renderer の i18n カタログは [i18n.ts#L27-L69](file:///C:/devs/github.com/h
 | Phase 2 | プロジェクトを解決できない行               | ui-spec の整理した表示には「その他」のグループがない。プロジェクトを解決できない行をどこに置くかを決める                                                                                                                                                                                                                                                                                         |
 | Phase 2 | 表示オプションの `表示` の保存先           | ui-spec §3.6 の対応先 `VIEW_OPTIONS` は上流の構造と合わない（本書 §3.6 の 5.）。`worktreeCardProperties` を使うか新しい UI 設定にするかを決める。`場所 (プロジェクトとホスト)` のプロジェクトには上流に対応する値がない                                                                                                                                                                          |
 | Phase 2 | `ボットで作成` の絞り込み                  | 上流の `WorkspaceRowFilters` に対応する項目がない。新しい UI 設定にするか、項目を外すかを決める                                                                                                                                                                                                                                                                                                  |
-| Phase 2 | 並べ替えの `手動`                          | 上流の `manual` はワークスペースをドラッグで並べ替える設定である。チャットの行をドラッグで並べ替えられるようにするかを決める                                                                                                                                                                                                                                                                     |
 | Phase 2 | パレットのワークスペースとブラウザーのタブ | ui-spec §3.9 の範囲にワークスペースとブラウザーのタブがない。ui-spec §2.3 はワークスペースの機能をコマンドパレット経由で使えるようにするとしているため、その導線を決める                                                                                                                                                                                                                         |
 | Phase 2 | 会話の列の幅と文字の大きさ                 | ui-spec §5.1 は列の最大幅 `684px` と本文 `15px` を決めている。上流の幅の設定（既定、`wide`、`full`）と文字の大きさの設定を残すかを決める                                                                                                                                                                                                                                                         |
 | Phase 2 | 変更ファイルのカード                       | `元に戻す` がターンのファイルの変更を戻すのか、上流の巻き戻し（`NativeChatRewindAction`）を使うのかを決める。上流のカードにある非表示のボタン（設定 `nativeChatTurnDiffSummary`）を残すかも決める                                                                                                                                                                                                |
 | Phase 2 | 作業中の言葉                               | ui-spec §5.3 は「考えています」「読み進めています」を例に挙げるだけである。言葉の一覧と順序を決める                                                                                                                                                                                                                                                                                              |
-| Phase 2 | 行のピン留め                               | ui-spec の未確認事項のとおり、参照用モックには行のピン留めがない。現在のコードは、`RowActions` のピンのボタン、ピンの印、`activitySections` の `pinnedFirst` でピン留めした行を先頭に置く（§3.2）。新しい設計で残すか外すかを決める。決まるまでは現在の動きを残す                                                                                                                                |
-| Phase 2 | サブエージェントの子の行                   | ui-spec の未確認事項のとおり、参照用モックはサブエージェントを 1 行目の件数だけで表す。現在のコードは、`ChildrenChip` で親の行の下に子の行を開く（§3.6）。件数だけにするか、子の行を残すかを決める。決まるまでは現在の動きを残す                                                                                                                                                                 |
 | Phase 2 | リサイズハンドルの線の色                   | ui-spec の未確認事項のとおり、`index.tsx` を差し替えずに `overrides/` の CSS だけで線の色を変えられるかが決まっていない。§3.8 の方法で足りない場合の扱いを決める                                                                                                                                                                                                                                 |
 | Phase 2 | ui-spec の「未確認事項」のほかの 4 点      | セッション履歴を開く導線、タッチとモバイルでのホバー表示、参照用モックの会話ペインのヘッダーとタイトルバーの関係、チャットの途中でのアカウントの切り替えは、それぞれ `AiVaultPanel`（§2.5）、ホバー中だけの操作（§3.2、§3.6）、`AppWorkspaceShell`（§3.1）、アカウントのチップ（§3.3）の設計に影響する                                                                                           |
 
