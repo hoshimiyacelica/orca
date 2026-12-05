@@ -1,12 +1,11 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store'
-import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { useTranslate } from '@/i18n/use-translate'
-import { clearSidebarFiltersKeepingActiveRow } from '@/components/sidebar/worktree-list/controls/sleeping-workspaces-visibility'
 import {
   activeHideFilterIds,
-  SIDEBAR_HIDE_FILTERS
+  announcedHideFilters,
+  showHiddenWorkspaces
 } from '@/components/sidebar-chats/sidebar-hide-filters'
 import '@/i18n/ja-overrides-catalog'
 
@@ -15,29 +14,31 @@ export const SidebarHiddenWorkspacesNotice = React.memo(
     const t = useTranslate()
     const { i18n } = useTranslation()
     const activeKey = useAppStore(activeHideFilterIds)
-    const hasBots = useBots(useBotsEnabled()).length > 0
-    const shown = SIDEBAR_HIDE_FILTERS.filter(
-      (filter) => activeKey.split(',').includes(filter.id) && (filter.id !== 'bot' || hasBots)
-    )
+    const shown = React.useMemo(() => announcedHideFilters(activeKey), [activeKey])
     if (shown.length === 0) {
       return null
     }
     const kinds = new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, {
       type: 'conjunction',
       style: 'narrow'
-    }).format(shown.map((filter) => t(filter.noticeKey, filter.notice)))
+    }).format(
+      shown.flatMap((filter) => (filter.notice ? [t(filter.notice.key, filter.notice.text)] : []))
+    )
+    const message = t('overrides.sidebarChats.hiddenNotice', 'Hiding {{kinds}} workspaces', {
+      kinds
+    })
     return (
       <div
         data-sidebar-hidden-notice=""
         className="flex items-baseline gap-1.5 px-2 pb-1.5 text-[11px] leading-[14px] text-foreground-tertiary"
       >
-        <span className="min-w-0 flex-1">
-          {t('overrides.sidebarChats.hiddenNotice', 'Hiding {{kinds}} workspaces', { kinds })}
+        <span title={message} className="min-w-0 flex-1 truncate">
+          {message}
         </span>
         <button
           type="button"
           className="shrink-0 text-muted-foreground hover:text-foreground hover:underline"
-          onClick={clearSidebarFiltersKeepingActiveRow}
+          onClick={() => showHiddenWorkspaces(shown)}
         >
           {t('overrides.sidebarChats.showAll', 'Show all')}
         </button>

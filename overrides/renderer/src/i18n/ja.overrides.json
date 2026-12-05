@@ -134,7 +134,6 @@
   "overrides.sidebarChats.noticeCli": "CLI で作成した",
   "overrides.sidebarChats.noticeOtherClients": "ほかのクライアントの",
   "overrides.sidebarChats.noticeDetachedHead": "detached HEAD の",
-  "overrides.sidebarChats.noticeBot": "ボットが作成した",
   "overrides.sidebarChats.hiddenNotice": "{{kinds}}ワークスペースを隠しています",
   "overrides.sidebarChats.showAll": "すべて表示",
   "overrides.sidebarChats.allProjects": "すべてのプロジェクト",
