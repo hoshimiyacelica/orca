@@ -15,6 +15,22 @@ const UPSTREAM_BUILD_DEPENDENCIES = [
   'electron.vite.config.ts',
   'config/build-plugins/main-chunk-groups.ts'
 ]
+const UPSTREAM_TWIN_DEPENDENCIES = {
+  'overrides/main/ai-vault/parse-cache/session-parse-cache-store.ts': [
+    'src/main/ai-vault/parse-cache/session-parse-cache-database.ts',
+    'src/main/ai-vault/parse-cache/session-parse-cache-persistence.ts',
+    'src/main/ai-vault/parse-cache/session-parse-cache-row.ts',
+    'src/main/ai-vault/parse-cache/session-scanner-parse-cache.ts',
+    'src/main/ai-vault/parse-cache/session-sidecar-stat.ts',
+    'src/main/ai-vault/parsing/session-scanner-candidate-parse.ts',
+    'src/main/ai-vault/scan-service/session-scanner-service-entry.ts',
+    'src/main/ai-vault/scanners/session-scanner-graph-parsers.ts',
+    'src/main/ai-vault/session-scanner-types.ts',
+    'src/main/ai-vault/transcripts/session-transcript-channel.ts',
+    'src/main/ai-vault/transcripts/session-transcript-record-budget.ts',
+    'src/shared/ai-vault/contracts/ai-vault-types.ts'
+  ]
+}
 const ROOT_FILES_OUTSIDE_OVERRIDES = ['electron.vite.config.js']
 const GITHUB_REMOTE_URL = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/
 const EXIT_FAILURE = 1
@@ -121,7 +137,8 @@ export function findOverrideDrift(repoRoot, forkHead, currentBase, latestBase) {
   ])
     .stdout.split('\0')
     .filter(Boolean)
-  const upstreamPaths = new Set(UPSTREAM_BUILD_DEPENDENCIES)
+  const twinDependencies = overriddenPaths.flatMap((path) => UPSTREAM_TWIN_DEPENDENCIES[path] ?? [])
+  const upstreamPaths = new Set([...UPSTREAM_BUILD_DEPENDENCIES, ...twinDependencies])
   for (const path of overriddenPaths) {
     upstreamPaths.add(path.replace(/^overrides\//, 'src/'))
   }
@@ -133,7 +150,8 @@ export function findOverrideDrift(repoRoot, forkHead, currentBase, latestBase) {
     latestBase,
     '--',
     ...sourceDirs.map((sourceDir) => `src/${sourceDir}`),
-    ...UPSTREAM_BUILD_DEPENDENCIES
+    ...UPSTREAM_BUILD_DEPENDENCIES,
+    ...twinDependencies
   ]).stdout
   return changed
     .split('\n')
