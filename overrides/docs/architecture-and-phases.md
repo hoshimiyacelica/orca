@@ -289,12 +289,14 @@ overrides/
           SidebarViewOptionsMenu.tsx
           open-project-new-chat.ts
           open-sidebar-chat.ts
+          sidebar-bots-mode.ts
           sidebar-chat-completion.ts
           sidebar-chat-groups.ts
           sidebar-chat-hover.ts
           sidebar-chat-icons.tsx
           sidebar-chat-marks.ts
           sidebar-chat-projections.ts
+          sidebar-chat-row-lines.ts
           sidebar-chat-row-parts.tsx
           sidebar-chat-row-sources.ts
           sidebar-chat-rows.ts
@@ -619,16 +621,17 @@ export const getCmdJQuickActions: () => CmdJQuickAction[]
 
 遷移処理は `tasks`, `automations`, `artifacts`, `skills`, `plugins`, `mobile` では `activateRailDestination(id)`（[app-rail-destinations.ts#L81-L92](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-destinations.ts#L81-L92)）を呼び、`space` と `activity` では `navigateFromRail`（[app-rail-navigation.ts#L145-L147](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/app-rail/app-rail-navigation.ts#L145-L147)）経由で各 store アクションを呼び出し、Settings の未保存破棄確認を迂回しない。`settings` は表示中でなければ `openSettingsPage()` を呼ぶ。`openSpacePage()` は `window.api.workspaceSpace.openWindow` があれば別ウィンドウを開く（[ui-slice-view-actions.ts#L74-L79](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/store/slices/ui/ui-slice-view-actions.ts#L74-L79)）。
 
-`SidebarNav` は上流のナビゲーション行をすべて隠すだけで、Phase 2 でも変えない。ui-spec §3.1 の上段の 2 行（`新しいチャット` と `検索`）は、差し替えた `components/sidebar/chrome/SidebarHeader.tsx` の `TopRow` が描く。
+`SidebarNav` は上流のナビゲーション行をすべて隠すだけで、Phase 2 でも変えない。ui-spec §3.1 の上段の行（`新しいチャット`、`検索`、`ボット`）は、差し替えた `components/sidebar/chrome/SidebarHeader.tsx` の `TopRow` が描く。
 
-- 2 行は `md`（32px）の 1 行のリストの行で、左に `16px` のアイコン、右端にショートカットを 3 段目の文字色で置く。ホバー中は `bg-surface-hover`、押下中は `bg-surface-pressed` にする。
+- 各行は `md`（32px）の 1 行のリストの行で、左に `16px` のアイコン、右端にショートカットを 3 段目の文字色で置く。ホバー中は `bg-surface-hover`、押下中は `bg-surface-pressed` にする。
 - `新しいチャット` は `open-project-new-chat.ts` の `openNewChat()` を呼び、開いているワークスペース（フォルダーワークスペースを含む。なければ非表示でない先頭のプロジェクト）で、エージェントの新しいタブを開く。§3.3 の空ドラフトを開く形にはまだ変えていない。`Mod+N` は今も新しいワークスペースの作成画面を開くため（§3.3 の `Mod+N` の割り当ての変更は未実装）、この行にはショートカットを表示しない。
 - `検索` は `openModal('worktree-palette')` で §3.9 のコマンドパレットを開き、`worktree.palette` の割り当てを表示する。
+- `ボット` は `useBotsEnabled()` が `true` のときだけ表示し、`sidebar-bots-mode.ts` の `useSidebarBotsMode` が持つ開閉（`orca.overrides.sidebarChats.botsOpen`）を切り替える。開いている行は `aria-pressed` で `bg-surface-selected` にする。開いている間、`SidebarHeader` は絞り込みの行と隠している旨の 1 行を描かない。
 
 ui-spec §2.3 の残りの項目は、次のファイルで現在ある。
 
 - **ステータスバーを既定で隠す**: `components/status-bar/status-bar-hidden-by-default.ts` の `hideStatusBarByDefault()` が、`localStorage` の `orca.overrides.statusBar.hiddenByDefault` が `true` でなければ、永続化した UI の読み込み（`persistedUIReady`）を待って `setStatusBarVisible(false)` を 1 回だけ呼び、その記録を書く。呼び出し元は差し替えた `hooks/app-commands/workspace-shortcut-ipc-bridge.ts` である。同じファイルの `onToggleStatusBar` と、上の `toggle-status-bar` のアクションが表示を切り替える。
-- **Bots の区分と下端のツールバー**: 差し替えた `components/sidebar/SidebarBotsSplit.tsx` は Bots の区分を `<div hidden />` にし、プロジェクトの一覧の枠（`SidebarProjectsListSlot`）だけを描く。下端の帯は §2.4 の `SidebarToolbar.tsx` が描く。
+- **Bots の区分と下端のツールバー**: 差し替えた `components/sidebar/SidebarBotsSplit.tsx` は、上流の一覧の上に置く Bots の区分を `<div hidden />` にする。プロジェクトの一覧の枠（`SidebarProjectsListSlot`）は、ボットの一覧を開いている間、チャットの一覧を `hidden` で隠し（スクロール位置を保つため）、上流の `SidebarBotsSection` を同じ枠に描く。下端の帯は §2.4 の `SidebarToolbar.tsx` が描く。
 - **チャットの一覧の横に出る上流のカード**: 差し替えた `setup-script-prompts/SetupScriptPromptCard.tsx` と `workspace-card/template/WorktreeCardsIntroNotice.tsx` は `null` を返し、チャットの一覧の横にカードを出さない。
 
 ### 2.4 使用量メーター設計
