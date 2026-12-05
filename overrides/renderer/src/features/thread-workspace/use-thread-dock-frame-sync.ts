@@ -5,12 +5,12 @@ import type { AppState } from '@/store/types'
 import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/active-chat-thread'
 import {
   noteThreadDockOpener,
-  parseThreadDockFrame,
   readThreadDock,
   sameThreadDockFrame,
   writeThreadDockFrame,
   type ThreadDockFrame
 } from '@/features/thread-workspace/thread-dock-store'
+import { parseThreadDockFrame } from '@/features/thread-workspace/thread-dock-parse'
 
 const WORKSPACE_FRAME_KEY = 'orca.overrides.threadDock.workspaceFrame'
 

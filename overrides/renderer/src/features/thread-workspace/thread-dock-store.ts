@@ -2,12 +2,13 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { readStored, writeStored } from '@/lib/local-preference'
 import { useAppStore } from '@/store/index'
 import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/active-chat-thread'
-import {
-  normalizeRightSidebarRoute,
-  type RightSidebarRoute
-} from '@/store/slices/right-sidebar/right-sidebar-route'
-import { chatPaneKeySessionId } from '@shared/agent-session/view/chat-pane-address'
+import type { RightSidebarRoute } from '@/store/slices/right-sidebar/right-sidebar-route'
 import type { GitStagingArea } from '@shared/git/status/git-status-types'
+import {
+  NO_THREAD_DOCK_SELECTION,
+  parseThreadDockRecord,
+  parseThreadDockWidth
+} from '@/features/thread-workspace/thread-dock-parse'
 
 export type ThreadDockTab = 'sidebar' | 'subagent' | 'diff'
 
@@ -27,7 +28,7 @@ export type ThreadDockState = ThreadDockFrame &
 
 export type ThreadDockFrame = Readonly<RightSidebarRoute & { open: boolean; width: number }>
 
-type ThreadDockRecord = Readonly<Record<string, ThreadDockState>>
+export type ThreadDockRecord = Readonly<Record<string, ThreadDockState>>
 
 export type ThreadSubagentSlot = Readonly<{ paneKey: string; element: HTMLElement }>
 
@@ -37,95 +38,13 @@ const STORAGE_KEY = 'orca.overrides.threadDock'
 const LAST_WIDTH_KEY = 'orca.overrides.threadDock.lastWidth'
 export const THREAD_DOCK_DEFAULT_WIDTH = 400
 const MAX_STORED_THREADS = 200
-const NO_SELECTION: ThreadDockSelections = { subagent: null, diff: null }
-const STAGING_AREAS: readonly GitStagingArea[] = ['staged', 'unstaged', 'untracked']
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function parseTab(raw: unknown): ThreadDockTab {
-  return raw === 'subagent' || raw === 'diff' ? raw : 'sidebar'
-}
-
-function parseDiffSelection(raw: unknown): ThreadDiffSelection | null {
-  if (!isRecord(raw) || typeof raw.path !== 'string') {
-    return null
-  }
-  const area = STAGING_AREAS.find((candidate) => candidate === raw.area)
-  return area ? { path: raw.path, area } : null
-}
-
-function parseSelection(raw: unknown): ThreadDockSelections {
-  if (!isRecord(raw)) {
-    return NO_SELECTION
-  }
-  return {
-    subagent:
-      isRecord(raw.subagent) && typeof raw.subagent.agentId === 'string'
-        ? { agentId: raw.subagent.agentId }
-        : null,
-    diff: parseDiffSelection(raw.diff)
-  }
-}
-
-export function parseThreadDockFrame(raw: unknown): ThreadDockFrame | null {
-  if (!isRecord(raw) || typeof raw.width !== 'number' || !Number.isFinite(raw.width)) {
-    return null
-  }
-  const route = normalizeRightSidebarRoute(raw.rightSidebarTab)
-  return {
-    open: raw.open === true,
-    width: raw.width,
-    ...route,
-    rightSidebarExplorerView:
-      route.rightSidebarTab === 'explorer' && raw.rightSidebarExplorerView === 'search'
-        ? 'search'
-        : route.rightSidebarExplorerView
-  }
-}
-
-function parseDock(raw: unknown): ThreadDockState | null {
-  if (!isRecord(raw)) {
-    return null
-  }
-  const frame = parseThreadDockFrame(raw)
-  if (!frame) {
-    return null
-  }
-  return {
-    ...frame,
-    tab: parseTab(raw.tab),
-    selection: parseSelection(raw.selection),
-    touchedAt: typeof raw.touchedAt === 'number' ? raw.touchedAt : 0
-  }
-}
-
-function parseRecord(raw: unknown): ThreadDockRecord | null {
-  if (!isRecord(raw)) {
-    return null
-  }
-  const record: Record<string, ThreadDockState> = {}
-  for (const [key, value] of Object.entries(raw)) {
-    const dock = parseDock(value)
-    if (dock && chatPaneKeySessionId(key) !== null) {
-      record[key] = dock
-    }
-  }
-  return record
-}
-
-function parseWidth(raw: unknown): number | null {
-  return typeof raw === 'number' && Number.isFinite(raw) ? raw : null
-}
-
 let record: ThreadDockRecord | null = null
 let subagentSlot: ThreadSubagentSlot | null = null
 const openerByPaneKey = new Map<string, WeakRef<HTMLElement>>()
 const listeners = new Set<() => void>()
 
 function currentRecord(): ThreadDockRecord {
-  record ??= readStored(STORAGE_KEY, parseRecord, {})
+  record ??= readStored(STORAGE_KEY, parseThreadDockRecord, {})
   return record
 }
 
@@ -162,11 +81,11 @@ function commit(next: ThreadDockRecord): void {
 function defaultDock(): ThreadDockState {
   return {
     open: false,
-    width: readStored(LAST_WIDTH_KEY, parseWidth, THREAD_DOCK_DEFAULT_WIDTH),
+    width: readStored(LAST_WIDTH_KEY, parseThreadDockWidth, THREAD_DOCK_DEFAULT_WIDTH),
     rightSidebarTab: 'explorer',
     rightSidebarExplorerView: 'files',
     tab: 'sidebar',
-    selection: NO_SELECTION,
+    selection: NO_THREAD_DOCK_SELECTION,
     touchedAt: 0
   }
 }
