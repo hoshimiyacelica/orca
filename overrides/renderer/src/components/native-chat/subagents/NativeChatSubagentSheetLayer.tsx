@@ -1,16 +1,13 @@
-import { createContext, useContext, useEffect, useMemo, useRef } from 'react'
+import { createContext, useContext, useEffect, useMemo } from 'react'
 import {
   NativeChatSubagentSheetHost,
   NativeChatSubagentSheetLayer as UpstreamNativeChatSubagentSheetLayer,
   NativeChatSubagentSheetPromptSlot as UpstreamNativeChatSubagentSheetPromptSlot,
   type NativeChatSubagentSheetHostValue
 } from '@upstream/components/native-chat/subagents/NativeChatSubagentSheetLayer'
-import { chatPaneKeySessionId } from '@shared/agent-session/view/chat-pane-address'
+import { releaseNativeChatSubagentInPlace } from '@/components/native-chat/subagents/native-chat-open-subagent'
 import { useActiveChatDock } from '@/features/thread-workspace/active-chat-thread'
-import {
-  selectThreadSubagent,
-  useThreadSubagentSlot
-} from '@/features/thread-workspace/thread-dock-store'
+import { useThreadSubagentSlot } from '@/features/thread-workspace/thread-dock-store'
 
 export { NativeChatSubagentSheetHost, type NativeChatSubagentSheetHostValue }
 
@@ -46,10 +43,33 @@ export function NativeChatSubagentSheetLayer({
   sessionKey: string | null
   children: React.ReactNode
 }): React.JSX.Element {
+  return (
+    <UpstreamNativeChatSubagentSheetLayer
+      paneKey={paneKey}
+      sessionKey={sessionKey}
+      stop={stop}
+      waiting={waiting}
+    >
+      <NativeChatSubagentDockHost paneKey={paneKey} stop={stop} waiting={waiting}>
+        {children}
+      </NativeChatSubagentDockHost>
+    </UpstreamNativeChatSubagentSheetLayer>
+  )
+}
+
+function NativeChatSubagentDockHost({
+  paneKey,
+  stop,
+  waiting,
+  children
+}: Pick<NativeChatSubagentSheetHostValue, 'paneKey' | 'stop' | 'waiting'> & {
+  children: React.ReactNode
+}): React.JSX.Element {
   const inDock = useActiveChatDock(paneKey)
+  const upstreamHost = useContext(NativeChatSubagentSheetHost)
   const slot = useThreadSubagentSlot()
   const element = slot?.paneKey === paneKey ? slot.element : null
-  const host = useMemo<NativeChatSubagentSheetHostValue>(
+  const dockHost = useMemo<NativeChatSubagentSheetHostValue>(
     () => ({
       paneKey,
       element,
@@ -61,36 +81,16 @@ export function NativeChatSubagentSheetLayer({
     }),
     [element, paneKey, stop, waiting]
   )
-  const sessionRef = useRef({ paneKey, sessionKey })
   useEffect(() => {
-    const previous = sessionRef.current
-    if (previous.paneKey !== paneKey) {
-      sessionRef.current = { paneKey, sessionKey }
-      return
+    if (inDock) {
+      releaseNativeChatSubagentInPlace(paneKey)
     }
-    if (sessionKey === null || previous.sessionKey === sessionKey) {
-      return
-    }
-    if (previous.sessionKey !== null && chatPaneKeySessionId(paneKey) !== null) {
-      selectThreadSubagent(paneKey, null)
-    }
-    sessionRef.current = { paneKey, sessionKey }
-  }, [paneKey, sessionKey])
-  if (!inDock) {
-    return (
-      <UpstreamNativeChatSubagentSheetLayer
-        paneKey={paneKey}
-        sessionKey={sessionKey}
-        stop={stop}
-        waiting={waiting}
-      >
-        {children}
-      </UpstreamNativeChatSubagentSheetLayer>
-    )
-  }
+  }, [inDock, paneKey])
   return (
-    <NativeChatUsesThreadDock value>
-      <NativeChatSubagentSheetHost value={host}>{children}</NativeChatSubagentSheetHost>
+    <NativeChatUsesThreadDock value={inDock}>
+      <NativeChatSubagentSheetHost value={inDock ? dockHost : upstreamHost}>
+        {children}
+      </NativeChatSubagentSheetHost>
     </NativeChatUsesThreadDock>
   )
 }

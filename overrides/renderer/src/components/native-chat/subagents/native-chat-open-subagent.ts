@@ -109,6 +109,12 @@ export function openNativeChatSubagent(paneKey: string, agentId: string | null):
   publish()
 }
 
+export function releaseNativeChatSubagentInPlace(paneKey: string): void {
+  if (inPlaceByPane.delete(paneKey)) {
+    publish()
+  }
+}
+
 export function closeNativeChatSubagentToPrompt(paneKey: string): void {
   if (openAgentId(paneKey) !== null) {
     openerByPane.set(paneKey, 'prompt')
