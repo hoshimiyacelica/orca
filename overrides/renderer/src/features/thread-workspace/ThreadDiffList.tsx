@@ -1,17 +1,15 @@
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { DiffLineCounts } from '@/components/right-sidebar/source-control/listing/diff-line-counts'
 import { ROW_HIGHLIGHT_CLASS } from '@/components/ui/flat-surface-classes'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { basename, dirname } from '@/lib/path'
 import { STATUS_COLORS } from '@/lib/source-control/paths/git-path-decoration'
 import { STATUS_LABELS } from '@shared/git/status/git-status-labels'
 import type { GitStatusEntry } from '@shared/git/status/git-status-types'
 import type { SourceControlDisplaySectionId } from '@shared/source-control/listing/source-control-section-order'
-import {
-  threadDiffEntryKey,
-  type ThreadDiffWorkspace
-} from '@/features/thread-workspace/use-thread-diff-source'
+import { threadDiffEntryKey } from '@/features/thread-workspace/thread-diff-selection'
+import type { ThreadDiffWorkspace } from '@/features/thread-workspace/use-thread-diff-source'
 import '@/i18n/ja-overrides-catalog'
 
 const SECTION_TITLES: Record<SourceControlDisplaySectionId, { key: string; fallback: string }> = {
@@ -30,15 +28,16 @@ type ThreadDiffRowRef = (element: HTMLButtonElement | null, entryKey: string) =>
 
 function ThreadDiffRow({
   entry,
+  entryKey,
   onOpen,
   rowRef
 }: {
   entry: GitStatusEntry
-  onOpen: (entry: GitStatusEntry) => void
+  entryKey: string
+  onOpen: () => void
   rowRef: ThreadDiffRowRef
 }): React.JSX.Element {
   const directory = dirname(entry.path)
-  const entryKey = threadDiffEntryKey(entry)
   return (
     <button
       ref={(element) => rowRef(element, entryKey)}
@@ -47,7 +46,7 @@ function ThreadDiffRow({
         'flex h-8 w-full min-w-0 items-center gap-2 rounded-[8px] px-2 text-left text-[13px] leading-[18px] outline-none focus-visible:ring-2 focus-visible:ring-ring',
         ROW_HIGHLIGHT_CLASS
       )}
-      onClick={() => onOpen(entry)}
+      onClick={onOpen}
     >
       <FileTypeIcon
         filePath={entry.path}
@@ -71,25 +70,46 @@ function ThreadDiffRow({
   )
 }
 
+export function ThreadDiffNote({ text }: { text: string }): React.JSX.Element {
+  return <p className="px-2 py-1 text-[13px] leading-[18px] text-muted-foreground">{text}</p>
+}
+
+function ThreadDiffTruncatedNote({ limit }: { limit: number }): React.JSX.Element {
+  const t = useTranslate()
+  const intlLocale = useIntlLocale()
+  return (
+    <ThreadDiffNote
+      text={t(
+        'auto.components.right.sidebar.SourceControl.tooManyChanges',
+        'Too many changes detected. Only the first {{value0}} changes are shown.',
+        { value0: limit.toLocaleString(intlLocale) }
+      )}
+    />
+  )
+}
+
 export function ThreadDiffList({
   workspace,
   onOpen,
   rowRef
 }: {
   workspace: ThreadDiffWorkspace
-  onOpen: (entry: GitStatusEntry) => void
+  onOpen: (workspace: ThreadDiffWorkspace, entry: GitStatusEntry) => void
   rowRef: ThreadDiffRowRef
 }): React.JSX.Element {
   const t = useTranslate()
   if (workspace.sections.length === 0) {
     return (
-      <p className="px-4 py-3 text-[13px] leading-[18px] text-muted-foreground">
-        {t('overrides.threadPane.noChanges', 'This workspace has no uncommitted changes.')}
-      </p>
+      <ThreadDiffNote
+        text={t('overrides.threadPane.noChanges', 'This workspace has no uncommitted changes.')}
+      />
     )
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2 scrollbar-sleek">
+    <>
+      {workspace.truncatedAt === null ? null : (
+        <ThreadDiffTruncatedNote limit={workspace.truncatedAt} />
+      )}
       {workspace.sections.map((section) => (
         <section key={section.id} className="flex flex-col gap-px pb-2 last:pb-0">
           <h3 className="flex h-7 items-center gap-1.5 px-2 text-[11px] font-medium text-muted-foreground">
@@ -99,14 +119,22 @@ export function ThreadDiffList({
             <span className="tabular-nums">{section.items.length}</span>
           </h3>
           <ul className="flex flex-col gap-px">
-            {section.items.map((entry) => (
-              <li key={threadDiffEntryKey(entry)}>
-                <ThreadDiffRow entry={entry} onOpen={onOpen} rowRef={rowRef} />
-              </li>
-            ))}
+            {section.items.map((entry) => {
+              const entryKey = threadDiffEntryKey(workspace.worktreeId, entry)
+              return (
+                <li key={entryKey}>
+                  <ThreadDiffRow
+                    entry={entry}
+                    entryKey={entryKey}
+                    onOpen={() => onOpen(workspace, entry)}
+                    rowRef={rowRef}
+                  />
+                </li>
+              )
+            })}
           </ul>
         </section>
       ))}
-    </div>
+    </>
   )
 }

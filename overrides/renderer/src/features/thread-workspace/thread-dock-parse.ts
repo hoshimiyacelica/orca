@@ -1,8 +1,8 @@
 import { normalizeRightSidebarRoute } from '@/store/slices/right-sidebar/right-sidebar-route'
 import { chatPaneKeySessionId } from '@shared/agent-session/view/chat-pane-address'
 import type { GitStagingArea } from '@shared/git/status/git-status-types'
+import type { ThreadDiffSelection } from '@/features/thread-workspace/thread-diff-selection'
 import type {
-  ThreadDiffSelection,
   ThreadDockFrame,
   ThreadDockRecord,
   ThreadDockSelections,
@@ -23,11 +23,11 @@ function parseTab(raw: unknown): ThreadDockTab {
 }
 
 function parseDiffSelection(raw: unknown): ThreadDiffSelection | null {
-  if (!isRecord(raw) || typeof raw.path !== 'string') {
+  if (!isRecord(raw) || typeof raw.path !== 'string' || typeof raw.worktreeId !== 'string') {
     return null
   }
   const area = STAGING_AREAS.find((candidate) => candidate === raw.area)
-  return area ? { path: raw.path, area } : null
+  return area ? { worktreeId: raw.worktreeId, path: raw.path, area } : null
 }
 
 function parseSelection(raw: unknown): ThreadDockSelections {

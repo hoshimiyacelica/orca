@@ -5,7 +5,10 @@ import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
 import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/active-chat-thread'
 import { selectThreadDiff } from '@/features/thread-workspace/thread-dock-store'
-import { opensInEditorOnly } from '@/features/thread-workspace/use-thread-diff-source'
+import {
+  opensInEditorOnly,
+  threadDiffShowsWorktree
+} from '@/features/thread-workspace/use-thread-diff-source'
 
 function opensAsEditableFile(entry: GitStatusEntry): boolean {
   return (
@@ -22,7 +25,7 @@ function threadDiffPaneKey(
 ): string | null {
   const state = useAppStore.getState()
   if (
-    state.activeWorktreeId !== worktreeId ||
+    !threadDiffShowsWorktree(state, worktreeId) ||
     options?.targetGroupId !== undefined ||
     opensInEditorOnly(entry) ||
     opensAsEditableFile(entry)
@@ -44,5 +47,5 @@ export function openUncommittedEntry(
     openUncommittedEntryInEditor(state, worktreeId, worktreePath, entry, options)
     return
   }
-  selectThreadDiff(paneKey, { path: entry.path, area: entry.area })
+  selectThreadDiff(paneKey, { worktreeId, path: entry.path, area: entry.area })
 }

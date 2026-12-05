@@ -20,6 +20,7 @@ import { SidebarChatRowsProvider } from '@/components/sidebar-chats/sidebar-chat
 import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/active-chat-thread'
 import { ThreadWorkspaceRow } from '@/features/thread-workspace/ThreadWorkspaceRow'
 import { useThreadDockFrameSync } from '@/features/thread-workspace/use-thread-dock-frame-sync'
+import { useThreadDiffSelectionFollow } from '@/features/thread-workspace/thread-diff-selection'
 
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 
@@ -180,6 +181,7 @@ export function AppWorkspaceShell(props: {
   const capturingPluginShot = usePluginViewCaptureStore((s) => s.capturing)
   const threadPaneKey = useAppStore(selectActiveChatThreadPaneKey)
   useThreadDockFrameSync()
+  useThreadDiffSelectionFollow()
   const toggleFloatingWorkspace = useCallback(
     () => setOpenWithFocus((open) => !open),
     [setOpenWithFocus]

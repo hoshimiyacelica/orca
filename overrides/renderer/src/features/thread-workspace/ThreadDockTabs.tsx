@@ -13,15 +13,12 @@ import {
   ThreadSubagentTab
 } from '@/features/thread-workspace/ThreadSubagentPanel'
 import {
-  leaveThreadDiffPreview,
+  leaveShownThreadDiffPreview,
   THREAD_DIFF_TAB_ID,
   ThreadDiffPanel,
   ThreadDiffTab
 } from '@/features/thread-workspace/ThreadDiffPanel'
-import {
-  threadDiffEntryKey,
-  threadDiffPreviewShown
-} from '@/features/thread-workspace/use-thread-diff-source'
+import { THREAD_DIFF_PREVIEW_SELECTOR } from '@/features/thread-workspace/thread-diff-selection'
 
 export type ThreadDockOwnTab = Exclude<ThreadDockTab, 'sidebar'>
 
@@ -67,6 +64,13 @@ export function ThreadDockBody({
   )
 }
 
+function escapeOwnedByDock(target: Element): boolean {
+  return (
+    (!isEditableTarget(target) || target.closest(THREAD_DIFF_PREVIEW_SELECTOR) !== null) &&
+    target.closest('[role="menu"], [role="listbox"], [role="dialog"]') === null
+  )
+}
+
 export function handleThreadDockEscape(event: React.KeyboardEvent, paneKey: string): void {
   const target = event.target
   if (
@@ -74,8 +78,7 @@ export function handleThreadDockEscape(event: React.KeyboardEvent, paneKey: stri
     event.defaultPrevented ||
     !(target instanceof Element) ||
     !event.currentTarget.contains(target) ||
-    isEditableTarget(target) ||
-    target.closest('[role="menu"], [role="listbox"], [role="dialog"]')
+    !escapeOwnedByDock(target)
   ) {
     return
   }
@@ -88,8 +91,7 @@ export function handleThreadDockEscape(event: React.KeyboardEvent, paneKey: stri
     return
   }
   event.preventDefault()
-  if (dock.tab === 'diff' && dock.selection.diff && threadDiffPreviewShown(dock.selection.diff)) {
-    leaveThreadDiffPreview(paneKey, threadDiffEntryKey(dock.selection.diff))
+  if (dock.tab === 'diff' && leaveShownThreadDiffPreview(paneKey)) {
     return
   }
   closeThreadDock(paneKey)

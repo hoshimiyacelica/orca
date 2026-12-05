@@ -3,7 +3,7 @@ import { readStored, writeStored } from '@/lib/local-preference'
 import { useAppStore } from '@/store/index'
 import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/active-chat-thread'
 import type { RightSidebarRoute } from '@/store/slices/right-sidebar/right-sidebar-route'
-import type { GitStagingArea } from '@shared/git/status/git-status-types'
+import type { ThreadDiffSelection } from '@/features/thread-workspace/thread-diff-selection'
 import {
   NO_THREAD_DOCK_SELECTION,
   parseThreadDockRecord,
@@ -11,8 +11,6 @@ import {
 } from '@/features/thread-workspace/thread-dock-parse'
 
 export type ThreadDockTab = 'sidebar' | 'subagent' | 'diff'
-
-export type ThreadDiffSelection = Readonly<{ path: string; area: GitStagingArea }>
 
 export type ThreadDockSelections = Readonly<{
   subagent: Readonly<{ agentId: string }> | null
@@ -107,7 +105,11 @@ export function sameThreadDiffSelection(
   left: ThreadDiffSelection | null,
   right: ThreadDiffSelection | null
 ): boolean {
-  return left?.path === right?.path && left?.area === right?.area
+  return (
+    left?.worktreeId === right?.worktreeId &&
+    left?.path === right?.path &&
+    left?.area === right?.area
+  )
 }
 
 export function sameThreadDockFrame(left: ThreadDockFrame, right: ThreadDockFrame): boolean {
@@ -199,6 +201,28 @@ export function selectThreadDiff(paneKey: string, diff: ThreadDiffSelection | nu
   updateThreadDock(paneKey, (dock) => ({ ...dock, selection: { ...dock.selection, diff } }))
   if (diff !== null) {
     openThreadDock(paneKey, 'diff')
+  }
+}
+
+export function mapThreadDiffSelections(
+  worktreeId: string,
+  follow: (selection: ThreadDiffSelection) => ThreadDiffSelection | null
+): void {
+  const current = currentRecord()
+  let next: Record<string, ThreadDockState> | null = null
+  for (const [paneKey, dock] of Object.entries(current)) {
+    const selection = dock.selection.diff
+    if (selection?.worktreeId !== worktreeId) {
+      continue
+    }
+    const followed = follow(selection)
+    if (!sameThreadDiffSelection(selection, followed)) {
+      next ??= { ...current }
+      next[paneKey] = { ...dock, selection: { ...dock.selection, diff: followed } }
+    }
+  }
+  if (next) {
+    commit(next)
   }
 }
 

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ExternalLink } from 'lucide-react'
 import { openUncommittedEntry as openUncommittedEntryInEditor } from '@upstream/components/right-sidebar/source-control/listing/open-uncommitted-entry'
 import { DiffViewer, ImageDiffViewer } from '@/components/editor/editor-lazy-views'
@@ -26,10 +26,10 @@ import { useAppStore } from '@/store/index'
 import { detectLanguage } from '@shared/editor-language/editor-language-detect'
 import type { GitDiffResult } from '@shared/git/diff/git-diff-compare-types'
 import type { GitStatusEntry } from '@shared/git/status/git-status-types'
+import { threadDiffEntryKey } from '@/features/thread-workspace/thread-diff-selection'
 import {
-  threadDiffEntryKey,
   threadDiffGitContext,
-  type ThreadDiffWorkspace
+  type ThreadDiffTarget
 } from '@/features/thread-workspace/use-thread-diff-source'
 import '@/i18n/ja-overrides-catalog'
 
@@ -38,10 +38,10 @@ type ThreadDiffRead =
   | Readonly<{ key: string; error: string }>
 
 async function readThreadDiff(
-  workspace: ThreadDiffWorkspace,
+  target: ThreadDiffTarget,
   entry: GitStatusEntry
 ): Promise<GitDiffResult> {
-  const context = threadDiffGitContext(workspace)
+  const context = threadDiffGitContext(target)
   if (!context) {
     throw new Error(UNRESOLVED_GIT_HOST_ERROR)
   }
@@ -57,12 +57,34 @@ async function readThreadDiff(
   )
 }
 
-function useThreadDiffRead(workspace: ThreadDiffWorkspace, entry: GitStatusEntry) {
-  const key = threadDiffEntryKey(entry)
+function entryRevision(target: ThreadDiffTarget, entry: GitStatusEntry): string {
+  return JSON.stringify([
+    target.worktreeId,
+    target.worktreePath,
+    target.executionHostId,
+    entry.path,
+    entry.area,
+    entry.status,
+    entry.oldPath,
+    entry.added,
+    entry.removed,
+    entry.conflictKind,
+    entry.conflictStatus,
+    entry.submoduleRoot
+  ])
+}
+
+function useThreadDiffRead(target: ThreadDiffTarget, entry: GitStatusEntry) {
+  const key = threadDiffEntryKey(target.worktreeId, entry)
+  const revision = entryRevision(target, entry)
+  const latest = useRef({ target, entry })
+  useEffect(() => {
+    latest.current = { target, entry }
+  })
   const [read, setRead] = useState<ThreadDiffRead | null>(null)
   useEffect(() => {
     let current = true
-    readThreadDiff(workspace, entry).then(
+    readThreadDiff(latest.current.target, latest.current.entry).then(
       (result) => current && setRead({ key, result }),
       (error: unknown) =>
         current && setRead({ key, error: error instanceof Error ? error.message : String(error) })
@@ -70,7 +92,7 @@ function useThreadDiffRead(workspace: ThreadDiffWorkspace, entry: GitStatusEntry
     return () => {
       current = false
     }
-  }, [workspace, entry, key])
+  }, [key, revision])
   return read?.key === key ? read : null
 }
 
@@ -105,10 +127,12 @@ function CenteredNote({ title, detail }: { title: string; detail?: string }): Re
 
 function ThreadDiffBody({
   paneKey,
+  entryKey,
   entry,
   read
 }: {
   paneKey: string
+  entryKey: string
   entry: GitStatusEntry
   read: ThreadDiffRead | null
 }): React.JSX.Element {
@@ -155,7 +179,6 @@ function ThreadDiffBody({
       />
     )
   }
-  const entryKey = threadDiffEntryKey(entry)
   return (
     <Suspense fallback={loading}>
       <DiffViewer
@@ -179,23 +202,24 @@ function ThreadDiffBody({
 
 export default function ThreadDiffPreview({
   paneKey,
-  workspace,
+  target,
   entry,
   onBack
 }: {
   paneKey: string
-  workspace: ThreadDiffWorkspace
+  target: ThreadDiffTarget
   entry: GitStatusEntry
   onBack: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const read = useThreadDiffRead(workspace, entry)
-  useThreadDiffModelSweep(`thread-diff:${paneKey}`, threadDiffEntryKey(entry))
+  const entryKey = threadDiffEntryKey(target.worktreeId, entry)
+  const read = useThreadDiffRead(target, entry)
+  useThreadDiffModelSweep(`thread-diff:${paneKey}`, entryKey)
   const directory = dirname(entry.path)
   const backLabel = t('overrides.threadPane.diffBack', 'Back to changes')
   const openLabel = t('overrides.threadPane.diffOpenInEditor', 'Open in editor')
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col" data-thread-diff-preview="">
       <TooltipProvider>
         <div className="flex h-10 shrink-0 items-center gap-1.5 px-2">
           <Tooltip>
@@ -230,8 +254,8 @@ export default function ThreadDiffPreview({
                 onClick={() =>
                   openUncommittedEntryInEditor(
                     useAppStore.getState(),
-                    workspace.worktreeId,
-                    workspace.worktreePath,
+                    target.worktreeId,
+                    target.worktreePath,
                     entry
                   )
                 }
@@ -244,7 +268,7 @@ export default function ThreadDiffPreview({
         </div>
       </TooltipProvider>
       <div className="flex min-h-0 flex-1 flex-col">
-        <ThreadDiffBody paneKey={paneKey} entry={entry} read={read} />
+        <ThreadDiffBody paneKey={paneKey} entryKey={entryKey} entry={entry} read={read} />
       </div>
     </div>
   )
