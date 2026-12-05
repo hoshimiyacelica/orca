@@ -24,15 +24,11 @@ export function ThreadSubagentList({
     )
   }
   return (
-    <ul
-      data-thread-subagent-list=""
-      className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto p-2 scrollbar-sleek"
-    >
+    <ul className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto p-2 scrollbar-sleek">
       {rows.map((row) => (
         <li key={row.id}>
           <button
             type="button"
-            data-thread-subagent-row={row.providerId ?? row.id}
             className={cn(
               'flex h-8 w-full min-w-0 items-center gap-2 rounded-[8px] px-2 text-left text-[13px] leading-[18px] outline-none focus-visible:ring-2 focus-visible:ring-ring',
               ROW_HIGHLIGHT_CLASS

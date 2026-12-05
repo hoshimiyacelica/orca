@@ -36,17 +36,11 @@ export function ThreadWorkspaceRow({
   )
   const overlay = dockOpen && context?.placement.kind === 'overlay'
   return (
-    <div
-      ref={measureRow}
-      data-shell-thread-row=""
-      className="relative flex min-h-0 min-w-0 flex-1 flex-row"
-    >
+    <div ref={measureRow} className="relative flex min-h-0 min-w-0 flex-1 flex-row">
       {children}
       {dock === null ? null : (
         <div
           data-shell-right-card=""
-          data-thread-right-pane={context && dockOpen ? '' : undefined}
-          data-thread-dock-placement={context === null ? undefined : context.placement.kind}
           className={cn(
             'flex min-h-0 shrink-0 rounded-[12px]',
             paneKey === null && 'overflow-hidden',
