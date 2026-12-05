@@ -103,6 +103,10 @@
   color: var(--fg);
   white-space: nowrap;
 }
+.ob .hd .new-ws {
+  width: 28px;
+  height: 28px;
+}
 .ob .bell {
   position: relative;
   width: 26px;
