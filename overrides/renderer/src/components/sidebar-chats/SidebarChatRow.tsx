@@ -5,9 +5,9 @@ import { FadingText } from '@/components/fading-text/FadingText'
 import {
   inboxStatusOf,
   type SidebarChatRow as SidebarChatRowModel,
-  type SidebarChatRowLines,
   type SidebarChatRowPullRequest
 } from '@/components/sidebar-chats/sidebar-chat-rows'
+import type { SidebarChatRowLines } from '@/components/sidebar-chats/sidebar-chat-row-lines'
 import type { SidebarChatMarks } from '@/components/sidebar-chats/sidebar-chat-marks'
 import { INBOX_STATUS_PRESENTATION } from '@/components/sidebar-chats/SidebarChatStatusGlyph'
 import { AgentMark, BranchIcon, FolderIcon } from '@/components/sidebar-chats/sidebar-chat-icons'

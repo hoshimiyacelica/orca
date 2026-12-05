@@ -3,15 +3,17 @@ import type { ProjectOrderBy } from '@shared/ui-chrome/ui-chrome-types'
 import type { WorkspaceStatusDefinition } from '@shared/worktree/types'
 import {
   inboxStatusOf,
-  sidebarChatRowLines,
   topInboxStatus,
   type InboxStatus,
   type SidebarChatRow,
-  type SidebarChatRowLines,
   type SidebarProject,
   type SidebarRowFields,
   type StructuredThreadAddress
 } from '@/components/sidebar-chats/sidebar-chat-rows'
+import {
+  sidebarChatRowLines,
+  type SidebarChatRowLines
+} from '@/components/sidebar-chats/sidebar-chat-row-lines'
 import {
   buildActivitySections,
   isRowCompleted,
