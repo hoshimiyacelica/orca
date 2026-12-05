@@ -96,6 +96,14 @@
   --surface-pressed: var(--accent);
 }
 
+.dark [data-slot='command-item'].jump-palette-item[data-selected='true'],
+.dark [role='option'].jump-palette-item[data-selected='true'],
+.dark .jump-palette-command [data-slot='command-item'][data-selected='true'],
+.dark .jump-palette-command [role='option'][data-selected='true'] {
+  --jump-palette-selection-surface: var(--menu-selected);
+  box-shadow: none;
+}
+
 .dark,
 .dark .native-chat-appearance {
   --chat-composer-border: #c7d2de17;
