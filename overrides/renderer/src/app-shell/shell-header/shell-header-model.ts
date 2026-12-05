@@ -11,7 +11,6 @@ export type ShellProjectCrumb = Readonly<{
 export type ShellThreadCrumb = Readonly<{
   title: string | null
   state: ThreadInboxState
-  subagents: Readonly<{ total: number; running: number }>
 }>
 
 export type ShellCrumb =
@@ -37,15 +36,7 @@ export function deriveThreadCrumb(
   row: SidebarChatRow | null,
   savedName: string | null
 ): ShellThreadCrumb {
-  const children = row?.children ?? []
-  return {
-    title: savedName,
-    state: row?.state ?? { kind: 'idle' },
-    subagents: {
-      total: children.length,
-      running: children.filter((child) => child.state.kind === 'running').length
-    }
-  }
+  return { title: savedName, state: row?.state ?? { kind: 'idle' } }
 }
 
 export function deriveShellCrumb(input: ShellCrumbInput): ShellCrumb {
