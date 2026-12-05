@@ -5,6 +5,7 @@ import {
 } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
 import { subscribeStructuredAgentLaunchStatus } from '@/lib/agent-session/launch/structured-agent-session-launch-state-store'
 import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
+import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
   SessionLifecycle,
   StructuredThreadAddress
@@ -66,29 +67,30 @@ function decodePhases(encoded: string): ReadonlyMap<string, SessionLifecycle> {
   return phases
 }
 
-function addressIdentity(addresses: readonly StructuredThreadAddress[]): string {
-  return addresses.map(sessionPhaseKey).join(ENTRY_SEPARATOR)
+type TrackedSession = Readonly<{ target: RuntimeClientTarget; sessionId: string }>
+
+type SessionPhaseKeyParts = [RuntimeClientTarget | null, string, string]
+
+function trackedSessionsOf(identity: string): readonly TrackedSession[] {
+  return identity.split(ENTRY_SEPARATOR).flatMap((key) => {
+    if (!key) {
+      return []
+    }
+    const [target, , sessionId]: SessionPhaseKeyParts = JSON.parse(key)
+    return target ? [{ target, sessionId }] : []
+  })
 }
 
 export function useStructuredSessionPhases(
   addresses: readonly StructuredThreadAddress[]
 ): ReadonlyMap<string, SessionLifecycle> {
-  const identity = addressIdentity(addresses)
-  const stable = React.useRef({ identity, addresses })
-  if (stable.current.identity !== identity) {
-    stable.current = { identity, addresses }
-  }
-  const tracked = stable.current.addresses
-  const latest = React.useRef(addresses)
-  latest.current = addresses
+  const identity = addresses.map(sessionPhaseKey).join(ENTRY_SEPARATOR)
+  const tracked = React.useMemo(() => trackedSessionsOf(identity), [identity])
   const subscribe = React.useCallback(
     (listener: () => void) => {
-      const releases = tracked.flatMap((address) => {
-        if (!address.target) {
-          return []
-        }
-        const feed = getStructuredAgentSessionStatusFeed(address.target)
-        return [feed.activate(), feed.subscribeSession(address.sessionId, listener)]
+      const releases = tracked.flatMap(({ target, sessionId }) => {
+        const feed = getStructuredAgentSessionStatusFeed(target)
+        return [feed.activate(), feed.subscribeSession(sessionId, listener)]
       })
       releases.push(subscribeStructuredAgentLaunchStatus(() => listener()))
       return () => releases.forEach((release) => release())
@@ -97,7 +99,7 @@ export function useStructuredSessionPhases(
   )
   const encoded = React.useSyncExternalStore(
     subscribe,
-    () => encodePhases(latest.current),
+    () => encodePhases(addresses),
     () => ''
   )
   return React.useMemo(() => decodePhases(encoded), [encoded])
