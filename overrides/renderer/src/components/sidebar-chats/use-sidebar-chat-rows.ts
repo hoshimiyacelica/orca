@@ -51,7 +51,7 @@ export type SidebarChatListModel = Readonly<{
   openRowKey: string | null
 }>
 
-export function useSidebarChatRows(): SidebarChatListModel {
+export function useSidebarChatRowsModel(): SidebarChatListModel {
   const tabs = useAppStore((s) => getStructuredAgentSessionTabs(s.unifiedTabsByWorktree))
   const repos = useAppStore((s) => s.repos)
   const worktreesByRepo = useAppStore((s) => s.worktreesByRepo)
@@ -114,5 +114,5 @@ export function useSidebarChatRows(): SidebarChatListModel {
     )
     return allRows.filter((row) => visibleKeys.has(row.key))
   }, [allRows, baseSources])
-  return { rows, allRows, openRowKey }
+  return React.useMemo(() => ({ rows, allRows, openRowKey }), [rows, allRows, openRowKey])
 }
