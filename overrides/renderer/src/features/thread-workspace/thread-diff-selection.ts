@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
 import type { GitStagingArea, GitStatusEntry } from '@shared/git/status/git-status-types'
-import { mapThreadDiffSelections } from '@/features/thread-workspace/thread-dock-store'
+import { mapThreadDockSelections } from '@/features/thread-workspace/thread-dock-store'
 
 export type ThreadDiffSelection = Readonly<{
   worktreeId: string
@@ -39,10 +39,12 @@ function followSelections(worktreeId: string, state: AppState): void {
     return
   }
   const truncated = state.gitStatusHugeByWorktree[worktreeId] !== undefined
-  mapThreadDiffSelections(worktreeId, (selection) => {
+  mapThreadDockSelections('diff', worktreeId, (selection) => {
     const entry = resolveThreadDiffEntry(entries, selection)
     if (entry) {
-      return { worktreeId, path: entry.path, area: entry.area }
+      return entry.path === selection.path && entry.area === selection.area
+        ? selection
+        : { worktreeId, path: entry.path, area: entry.area }
     }
     return truncated ? selection : null
   })

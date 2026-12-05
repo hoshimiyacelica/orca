@@ -9,10 +9,7 @@ import {
   parseThreadDockRecord,
   parseThreadDockWidth
 } from '@/features/thread-workspace/thread-dock-parse'
-import {
-  sameThreadTerminalSelection,
-  type ThreadTerminalSelection
-} from '@/features/thread-workspace/thread-terminal-source'
+import type { ThreadTerminalSelection } from '@/features/thread-workspace/thread-terminal-selection'
 
 export type ThreadDockTab = 'sidebar' | 'subagent' | 'diff' | 'terminal'
 
@@ -118,6 +115,13 @@ export function sameThreadDiffSelection(
   )
 }
 
+function sameThreadTerminalSelection(
+  left: ThreadTerminalSelection | null,
+  right: ThreadTerminalSelection | null
+): boolean {
+  return left?.worktreeId === right?.worktreeId && left?.tabId === right?.tabId
+}
+
 export function sameThreadDockFrame(left: ThreadDockFrame, right: ThreadDockFrame): boolean {
   return (
     left.open === right.open &&
@@ -217,21 +221,22 @@ export function selectThreadTerminal(
   updateThreadDock(paneKey, (dock) => ({ ...dock, selection: { ...dock.selection, terminal } }))
 }
 
-export function mapThreadDiffSelections(
+export function mapThreadDockSelections<K extends 'diff' | 'terminal'>(
+  kind: K,
   worktreeId: string,
-  follow: (selection: ThreadDiffSelection) => ThreadDiffSelection | null
+  follow: (selection: NonNullable<ThreadDockSelections[K]>) => ThreadDockSelections[K]
 ): void {
   const current = currentRecord()
   let next: Record<string, ThreadDockState> | null = null
   for (const [paneKey, dock] of Object.entries(current)) {
-    const selection = dock.selection.diff
-    if (selection?.worktreeId !== worktreeId) {
+    const selection = dock.selection[kind]
+    if (selection === null || selection.worktreeId !== worktreeId) {
       continue
     }
     const followed = follow(selection)
-    if (!sameThreadDiffSelection(selection, followed)) {
+    if (followed !== selection) {
       next ??= { ...current }
-      next[paneKey] = { ...dock, selection: { ...dock.selection, diff: followed } }
+      next[paneKey] = { ...dock, selection: { ...dock.selection, [kind]: followed } }
     }
   }
   if (next) {

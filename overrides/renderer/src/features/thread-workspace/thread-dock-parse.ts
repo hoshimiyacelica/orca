@@ -2,7 +2,7 @@ import { normalizeRightSidebarRoute } from '@/store/slices/right-sidebar/right-s
 import { chatPaneKeySessionId } from '@shared/agent-session/view/chat-pane-address'
 import type { GitStagingArea } from '@shared/git/status/git-status-types'
 import type { ThreadDiffSelection } from '@/features/thread-workspace/thread-diff-selection'
-import type { ThreadTerminalSelection } from '@/features/thread-workspace/thread-terminal-source'
+import type { ThreadTerminalSelection } from '@/features/thread-workspace/thread-terminal-selection'
 import type {
   ThreadDockFrame,
   ThreadDockRecord,
