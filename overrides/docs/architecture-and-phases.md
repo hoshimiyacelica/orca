@@ -190,6 +190,10 @@ overrides/
           app-rail-layout.ts
         cmd-j/
           quick-actions.ts
+        editor/
+          diff/
+            monaco-view/
+              diff-editor-word-wrap-options.ts
         icons/
           ModelProviderIcon.tsx  # 新規
         native-chat/  # 配下はすべて新規
@@ -330,13 +334,9 @@ overrides/
           status-bar-hidden-by-default.ts
         tab-group/
           TabGroupSplitLayout.tsx
-        terminal/  # 配下はすべて新規
+        terminal/
           workbench/
-            TerminalLegacyTerminalPanes.tsx
-        terminal-pane/  # 配下はすべて新規
-          mounting/
-            TerminalOverlaySlot.tsx
-            TerminalPaneOverlayLayer.tsx
+            use-terminal-workspace-store-bindings.ts
         ui/
           ButtonKeyHint.tsx
           badge.tsx
@@ -378,10 +378,15 @@ overrides/
           ThreadDockTabs.tsx
           ThreadSubagentList.tsx
           ThreadSubagentPanel.tsx
+          ThreadTerminalPanel.tsx
           ThreadWorkspaceRow.tsx
           active-chat-thread.ts
+          thread-diff-selection.ts
           thread-dock-layout.ts
+          thread-dock-parse.ts
           thread-dock-store.ts
+          thread-terminal-portal.ts
+          thread-terminal-source.ts
           use-thread-diff-source.ts
           use-thread-dock-frame-sync.ts
           use-thread-subagent-rows.ts
@@ -1058,16 +1063,18 @@ export type QueueTailProps = Pick<
 
 ### 3.5 親チャットの右ドック
 
-チャット画面では `AppWorkspaceShell` の右カードを選択中のチャットのドックとして使う。`RightSidebar` の既存タブを並べ、同じ行の右端に `Diff` と `Subagent` のタブをこの順に置く。ドック独自のタブは `ThreadDockTabs.tsx` が上流の `ActivityBarButton` で描き、上流のタブ行の `closeButton` の位置（`right-sidebar-top-activity-bar.tsx` の `dockTabs`）に入れる。本体の切り替えとドック内の Esc の扱いも `ThreadDockTabs.tsx` が受け持つ。エクスプローラーやソース管理などのパネルは上流の `RightSidebarPanelContent` が描く。`RightSidebar.tsx` はドック用に、タブ行を常に上に置く、`Subagent` 表示中は上流のタブを選択中にしない、配置に合わせた幅の上下限、間隔の中のハンドル、Esc の扱いを加えたコピーとして上書きする。ワークスペース画面では既存の右サイドバーを使う。ヘッダの右トグルと `sidebar.right.toggle` は、表示中の画面の右カードを開閉する。
+チャット画面では `AppWorkspaceShell` の右カードを選択中のチャットのドックとして使う。`RightSidebar` の既存タブを並べ、同じ行の右端に `Terminal`、`Diff`、`Subagent` のタブをこの順に置く。ドック独自のタブは `ThreadDockTabs.tsx` が上流の `ActivityBarButton` で描き、上流のタブ行の `closeButton` の位置（`right-sidebar-top-activity-bar.tsx` の `dockTabs`）に入れる。本体の切り替えとドック内の Esc の扱いも `ThreadDockTabs.tsx` が受け持つ。エクスプローラーやソース管理などのパネルは上流の `RightSidebarPanelContent` が描く。`RightSidebar.tsx` はドック用に、タブ行を常に上に置く、`Subagent` 表示中は上流のタブを選択中にしない、配置に合わせた幅の上下限、間隔の中のハンドル、Esc の扱いを加えたコピーとして上書きする。ワークスペース画面では既存の右サイドバーを使う。ヘッダの右トグルと `sidebar.right.toggle` は、表示中の画面の右カードを開閉する。
 
-- **チャットごとの状態**: `thread-dock-store.ts` は、チャット下書きにも発行される `chatPaneKey(sessionId)` をキーとして、開閉、幅、アクティブタブ、上流のタブとエクスプローラーの表示、選択中のサブエージェント ID、選択中の差分ファイル（パスとステージング区分）を `localStorage` に保存する。新しいチャットは閉じた状態で、最後に調整した幅または `400px` を使う。最後のタブを閉じると、そのチャットの記録を削除する。
+- **チャットごとの状態**: `thread-dock-store.ts` は、チャット下書きにも発行される `chatPaneKey(sessionId)` をキーとして、開閉、幅、アクティブタブ、上流のタブとエクスプローラーの表示、選択中のサブエージェント ID、選択中の差分ファイル（ワークツリー ID、パス、ステージング区分）、選択中の端末（ワークスペース ID と端末タブ ID）を `localStorage` に保存する。保存値の読み込みは `thread-dock-parse.ts` が受け持つ。新しいチャットは閉じた状態で、最後に調整した幅または `400px` を使う。最後のタブを閉じると、そのチャットの記録を削除する。
 - **上流タブとの連携**: `useThreadDockFrameSync` が、表示中のチャットの開閉、幅、上流タブを既存の右サイドバーの状態に反映する。上流のタブ選択や検索コマンドにより別のパネルを指定すると、ドックはそのパネルを表示する。ワークスペース画面の開閉、幅、タブは別に復元する。上流は右サイドバーの状態をそのまま UI 設定へ保存するため、チャット画面で終了すると保存値はチャットのドックの状態になる。起動時の UI 設定の読み込み（`persistedUIReady` が true になる更新）では、読み込んだ値をワークスペース画面の状態として記録せず、表示中の画面の状態を適用し直す。
 - **配置**: `ThreadWorkspaceRow` が会話とドックに使える幅を測る。ウィンドウ幅 `1080px` 以上で、会話 `480px`、ドック `320px`、間隔 `12px` を確保できるときに分割する。それ以外は会話の右端に非モーダルで重ねる。ドックのリサイズハンドルは、角丸でクリップする要素の外側、間隔 `12px` の中に置き、休止中の線を `shell-frame.css` で隠す。重ねるときは右カードに `FLOATING_SURFACE_CLASS` を付け、会話カードを `isolate` にして会話内の重なり順をドックの下に収める。
 - **子詳細**: チャット画面では `openNativeChatSubagent` が `Subagent` タブを開く。未選択時は一覧を表示する。`NativeChatSubagentTranscripts` は親リストを描き続け、子リストを `NativeChatSubagentSheet` からドックへポータル描画する。親の入力欄と承認・回答カードは元の位置にあり、子を開いている間も操作できる。`Back` とドック内の Esc は起動元のサブエージェントへ戻り、一覧で Esc を押すとドックを閉じ、ドックを開いたときにフォーカスがあった要素（`noteThreadDockOpener` が記録する）へフォーカスを戻す。ヘッダのサブエージェント開閉ボタンは、`Subagent` タブを表示中ならドックを閉じ、それ以外ならドックを `Subagent` タブで開く。コンテキストをクリアすると一覧に戻る。ワークスペース画面のチャットと端末内のチャットでは上流のシートを使う。
 
-- **差分**: `use-thread-diff-source.ts` が、アクティブなワークツリーの `gitStatusByWorktree` を上流のソース管理と同じ関数（`groupSourceControlEntries`、`buildSourceControlDisplaySections`）で区分する。リポジトリが Git でない場合とフォルダーワークスペース（`activeWorkspaceKey` が `folder:`）では利用不可とする。`ThreadDiffPreview.tsx` は遅延読み込みし、状態のポーリングで一覧が更新されるたびに `getRuntimeGitDiff` で差分を読み直す。接続先はステータスのポーリングと同じ `resolveWorktreeGitCopyNow` で決めるため、ローカル、SSH、リモートランタイムの経路を共有する。表示は上流の `DiffViewer` をインライン、読み取り専用で使い、画像は `ImageDiffViewer`、大きすぎる差分は `DiffTooLargeNotice` を使う。Monaco のモデルはチャットごとの所有キーで作り、ファイルを切り替えたときとプレビューを閉じたときに未接続のモデルを破棄する。`open-uncommitted-entry.ts` の上書きは、中央が同じワークツリーのチャットを表示している間、競合以外の行の選択をドックへ送る。競合、新規の Markdown（上流が編集で開く分岐）、分割を指定した操作は上流の関数に渡す。差分ヘッダの「エディターで開く」と競合の行は上流の関数を直接呼ぶ。
+- **差分**: `use-thread-diff-source.ts` が、アクティブなワークツリーの `gitStatusByWorktree` を上流のソース管理と同じ関数（`groupSourceControlEntries`、`buildSourceControlDisplaySections`）で区分する。フォルダーワークスペース（`activeWorkspaceKey` が `folder:`）では、上流のフォルダー用ソース管理と同じ `getAttachedWorktreesForFolderWorkspace` で紐づく Git ワークツリーを集め、ワークツリーごとに見出しを付けて並べる。リポジトリが Git でない場合と、紐づく Git ワークツリーがないフォルダーワークスペースでは利用不可とする。上流の監視がそのワークツリーを読んでいない間は、タブ自身が所有者付きの状態監視とファイル監視を登録する。`ThreadDiffPreview.tsx` は遅延読み込みし、表示中のファイル自身の状態が変わったときだけ `getRuntimeGitDiff` で差分を読み直す。選択中のファイルがステージ済みと未ステージの間を移動したときは選択を移し、状態から消えたときは選択を破棄する（`thread-diff-selection.ts`）。接続先はステータスのポーリングと同じ `resolveWorktreeGitCopyNow` で決めるため、ローカル、SSH、リモートランタイムの経路を共有する。表示は上流の `DiffViewer` をインライン、読み取り専用で使い、`diff-editor-word-wrap-options.ts` の上書きでドック内だけ長い行を折り返す。画像は `ImageDiffViewer`、大きすぎる差分は `DiffTooLargeNotice` を使う。Monaco のモデルはチャットごとの所有キーで作り、ファイルを切り替えたときとプレビューを閉じたときに未接続のモデルを破棄する。`open-uncommitted-entry.ts` の上書きは、中央が同じワークツリーのチャットを表示している間、競合以外の行の選択をドックへ送る。競合、新規の Markdown（上流が編集で開く分岐）、分割を指定した操作は上流の関数に渡す。差分ヘッダの「エディターで開く」と競合の行は上流の関数を直接呼ぶ。
 
-**端末**は後続の単位で同じタブ列に加える。端末は既存の端末配置先を右ドックへ切り替え、同じ PTY のマウントと出力を維持する。画面外の実行中サブエージェントを開く浮動チップも後続の単位で扱う。
+- **端末**: `ThreadTerminalPanel.tsx` が、アクティブなワークスペース（フォルダーワークスペースを含む）の `tabsByWorktree` の端末タブを一覧にする。チャット表示の端末タブ（`viewMode: 'chat'`）は除く。行を選ぶと、`thread-terminal-portal.ts` がドック内の要素を、上流の Activity 画面と同じ `setActivityTerminalPortals` で端末の配置先として登録する。上流の `TerminalLegacyTerminalPanes` と `TerminalOverlaySlot` は、その要素へ `TerminalPane` をポータルで描く。表示する葉はタブの `activeLeafId`（ない場合は最初の葉）とし、分割された端末ではその葉だけを表示する。上流は配置先を Activity 画面の表示中にしか読まないため、`use-terminal-workspace-store-bindings.ts` の上書きが、ドックが配置先を登録している間も読むようにする。配置先は表示中の更新では消さず、端末の表示を外したときだけ消す。移動すると上流の `TerminalPane` は再マウントし、xterm のインスタンスを作り直す。PTY はそのまま残り、再接続（`REATTACH`）で既存の出力が戻る。同じ PTY の xterm は常に 1 つである。チャットを切り替えたときとドックを閉じたときは配置先を消し、端末は元のワークスペースの位置に戻る。PTY は終了しない。ドックの端末は、一覧で選んだときか端末内にフォーカスが入ったときだけアクティブにし、チャットを切り替えても親の入力欄からフォーカスを移さない。端末内の Esc は端末に渡し、戻るボタンの Esc は一覧に戻る。「新しいターミナル」は上流の `openNewTerminalTabInWorkspace` と同じ振り分け（リモートランタイムは `createWebRuntimeSessionTerminal`、それ以外は `createTab`）で、`activate: false` を付けて端末タブを作ってドックに表示する。中央はチャット画面のままにする。
+
+画面外の実行中サブエージェントを開く浮動チップは後続の単位で扱う。
 
 ### 3.6 表示の切り替え、範囲、整理した表示、表示オプション、チャットの行
 
@@ -1343,6 +1350,6 @@ renderer の i18n カタログは [i18n.ts#L27-L69](file:///C:/devs/github.com/h
 | Phase 2 | フォルダーワークスペースのプロジェクト              | 現在のコードでは、`resolveRepo` が `getRepoIdFromWorktreeId` でワークスペースの ID から `Repo` を引く。フォルダーワークスペースの ID も `repoId::path` の形のため、行は `kind: 'folder'` の `Repo` へ解決されるとコードから読める（§3.6 の 2.）。フォルダーワークスペースでチャットを開き、プロジェクト別表示でそのフォルダーの見出しの下に行が出るかを実機で確認する |
 | Phase 2 | アカウントのチップと承認のピルの入力                | 選択中のエージェントのアカウントの一覧と、承認の要求（質問と対象のコマンド）を、入力欄の部品へ渡せる上流の値を確認する                                                                                                                                                                                                                                                |
 | Phase 2 | リサイズハンドルの線の色                            | §3.8 の CSS を `overrides/renderer/src/assets/main.css` に加えたビルドで、つかむ要素のホバー中、押下中、ドラッグ中（`isResizing`）の線の色が `#ffffff2e` になるかを、CDP のスクリーンショットで色を測って確認する。ドラッグ中のつかむ要素に付く `bg-ring/10` の面が残るかも確認する                                                                                   |
-| Phase 2 | 右ペイン移動時の端末 xterm 再フィット・出力保持     | `TerminalLegacyTerminalPanes` / `TerminalOverlaySlot` で右ペインへ端末スロットを移動した際、文字サイズ再計算・フォーカス・既存出力が維持されるか確認する                                                                                                                                                                                                              |
+| Phase 2 | 右ペイン移動時の端末 xterm 再フィット・出力保持     | ドックの `Terminal` タブへ端末を移動した際、文字サイズ再計算・フォーカス・既存出力が維持されるか確認する                                                                                                                                                                                                                                                              |
 | Phase 2 | 旧ホスト再接続時の同一テキスト再送識別              | 旧ホスト環境で再接続中に完了した同一テキスト応答の活動判定が誤解除を起こさないか確認する                                                                                                                                                                                                                                                                              |
 | Phase 3 | 各配布版の子通知粒度と直接 `Steer` 受理             | Codex 子 thread への `turn/steer`、Claude SDK・OpenCode・Grok・Antigravity・Pi 管理拡張それぞれで子セッション宛て入力と逐次イベントが受理されるか実機検証する                                                                                                                                                                                                         |
