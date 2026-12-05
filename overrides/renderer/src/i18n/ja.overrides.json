@@ -76,6 +76,7 @@
   "overrides.sidebarChats.settings": "設定",
   "overrides.statusBar.toggle": "ステータスバーの表示を切り替える",
   "overrides.sidebarChats.mainWorktree": "{{project}} (メイン)",
+  "overrides.sidebarChats.failed": "失敗",
   "overrides.sidebarChats.unreadDone": "完了 (未読)",
   "overrides.sidebarChats.justNow": "たった今",
   "overrides.sidebarChats.minutesAgo": "{{n}}分前",
@@ -84,13 +85,14 @@
   "overrides.sidebarChats.yesterday": "昨日",
   "overrides.sidebarChats.markDone": "完了にする",
   "overrides.sidebarChats.backToInbox": "受信箱に戻す",
-  "overrides.sidebarChats.pin": "ピン留め",
-  "overrides.sidebarChats.unpin": "ピン留めを外す",
   "overrides.sidebarChats.childThreads": "子スレッド {{n}} 件",
   "overrides.sidebarChats.childThreadsCount": "サブエージェント {{n}} 件",
-  "overrides.sidebarChats.sectionAttention": "対応が必要",
+  "overrides.sidebarChats.sectionPriority": "優先",
   "overrides.sidebarChats.sectionToday": "今日",
   "overrides.sidebarChats.sectionYesterday": "昨日",
+  "overrides.sidebarChats.sectionLast7Days": "過去 7 日間",
+  "overrides.sidebarChats.sectionLast30Days": "過去 30 日間",
   "overrides.sidebarChats.sectionEarlier": "それ以前",
-  "overrides.sidebarChats.doneBar": "完了"
+  "overrides.sidebarChats.sectionChats": "チャット",
+  "overrides.sidebarChats.sectionCompleted": "完了"
 }

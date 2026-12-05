@@ -41,8 +41,3 @@
 [data-shell-cards] .workspace-tab-drag-handle {
   display: none;
 }
-
-[data-shell-text-clipped='true'] {
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
-}

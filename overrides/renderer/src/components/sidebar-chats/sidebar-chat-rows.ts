@@ -3,10 +3,8 @@ import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/ru
 import type { Repo } from '@shared/repository/repo-types'
 import type { AgentListStatus } from '@shared/agent-status/presentation/agent-list-status'
 import type { AgentType } from '@shared/agent-status/contracts/agent-status-types'
-
-export type SidebarChatView = 'inbox' | 'projects'
-
-export const SIDEBAR_PROJECT_THREAD_PAGE_SIZE = 5
+import type { WorkspaceStatus } from '@shared/worktree/types'
+import type { PRState } from '@shared/github/pull-requests/pull-request-types'
 
 export type StructuredThreadAddress = Readonly<{
   target: RuntimeClientTarget | null
@@ -15,16 +13,41 @@ export type StructuredThreadAddress = Readonly<{
   tabId: string
 }>
 
+export type InboxStatus = 'approval' | 'question' | 'failed' | 'unread' | 'running'
+
+export const INBOX_STATUS_ORDER = [
+  'approval',
+  'question',
+  'failed',
+  'unread',
+  'running'
+] as const satisfies readonly InboxStatus[]
+
 export type ThreadInboxState =
   | Readonly<{ kind: 'attention'; reason: 'approval' | 'question' }>
+  | Readonly<{ kind: 'failed' }>
   | Readonly<{ kind: 'unread' }>
   | Readonly<{ kind: 'running' }>
   | Readonly<{ kind: 'idle' }>
 
-export type SidebarProjectKey = Readonly<{
+export type SidebarRepoProjectKey = Readonly<{
+  kind: 'repo'
   hostId: ExecutionHostId
   repoId: Repo['id']
 }>
+
+export type SidebarProjectKey =
+  | SidebarRepoProjectKey
+  | Readonly<{ kind: 'folder'; hostId: ExecutionHostId; folderWorkspaceId: string }>
+
+export type SidebarChatRowPlace = Readonly<{
+  projectName: string | null
+  hostName: string | null
+  branch: string | null
+  folderPath: string | null
+}>
+
+export type SidebarChatRowPullRequest = Readonly<{ number: number; state: PRState }>
 
 export type SidebarChatChild = Readonly<{
   key: string
@@ -39,31 +62,31 @@ export type SidebarChatRow = Readonly<{
   title: string
   state: ThreadInboxState
   lastActivityAt: number
+  createdAt: number
   project: SidebarProjectKey | null
+  workspaceStatus: WorkspaceStatus | null
   agent: AgentType | null
-  branch: string | null
+  runningSubagentCount: number
+  place: SidebarChatRowPlace
+  pullRequest: SidebarChatRowPullRequest | null
   worktreeLabel: string | null
   reply: string | null
   children: readonly SidebarChatChild[]
 }>
 
+export type SidebarRowFields = Readonly<{
+  branch: boolean
+  pr: boolean
+  agent: boolean
+  location: boolean
+}>
+
 export type SidebarProject = Readonly<{
-  key: SidebarProjectKey
+  key: SidebarRepoProjectKey
   repo: Repo
 }>
 
-export type SidebarProjectGroup = Readonly<{
-  key: SidebarProjectKey
-  id: string
-  repo: Repo
-  rows: readonly SidebarChatRow[]
-  running: boolean
-}>
-
-export type SidebarProjectGroups = Readonly<{
-  projects: readonly SidebarProjectGroup[]
-  unassigned: readonly SidebarChatRow[]
-}>
+export type SessionLifecycle = 'starting' | 'launch-failed' | null
 
 export type SidebarChatChildSource = Readonly<{
   key: string
@@ -79,51 +102,110 @@ export type SidebarChatRowSource = Readonly<{
   title: string
   status: AgentListStatus | null
   unread: boolean
+  lifecycle: SessionLifecycle
   lastActivityAt: number
+  createdAt: number
   project: SidebarProjectKey | null
+  workspaceStatus: WorkspaceStatus | null
   agent: AgentType | null
-  branch: string | null
+  place: SidebarChatRowPlace
+  pullRequest: SidebarChatRowPullRequest | null
   worktreeLabel: string | null
   reply: string | null
   children: readonly SidebarChatChildSource[]
 }>
 
-export const UNASSIGNED_PROJECT_ID = 'unassigned'
-
 export function sidebarProjectId(key: SidebarProjectKey): string {
-  return JSON.stringify([key.hostId, key.repoId])
-}
-
-export function sidebarRowProjectId(row: SidebarChatRow): string {
-  return row.project ? sidebarProjectId(row.project) : UNASSIGNED_PROJECT_ID
+  return key.kind === 'repo'
+    ? JSON.stringify([key.hostId, key.repoId])
+    : JSON.stringify(['folder', key.hostId, key.folderWorkspaceId])
 }
 
 export function sidebarChatRowKey(hostKey: string, address: StructuredThreadAddress): string {
   return JSON.stringify([hostKey, address.workspaceId, address.sessionId])
 }
 
-export function threadInboxState(
+function liveStatusOf(
   status: AgentListStatus | null,
-  unread: boolean
-): ThreadInboxState {
+  lifecycle: SessionLifecycle
+): InboxStatus | null {
+  const candidates = new Set<InboxStatus>()
   switch (status) {
     case 'blocked':
     case 'permission':
-      return { kind: 'attention', reason: 'approval' }
+      candidates.add('approval')
+      break
     case 'waiting':
-      return { kind: 'attention', reason: 'question' }
+      candidates.add('question')
+      break
+    case 'failed':
+      candidates.add('failed')
+      break
     case 'working':
     case 'monitoring':
-      return { kind: 'running' }
+      candidates.add('running')
+      break
     case 'done':
-    case 'failed':
     case 'idle':
     case 'interrupted':
     case 'unconfirmed':
     case 'unverifiable':
     case null:
-      return unread ? { kind: 'unread' } : { kind: 'idle' }
+      break
   }
+  if (lifecycle === 'launch-failed') {
+    candidates.add('failed')
+  }
+  if (lifecycle === 'starting') {
+    candidates.add('running')
+  }
+  return INBOX_STATUS_ORDER.find((candidate) => candidates.has(candidate)) ?? null
+}
+
+export function threadInboxState(
+  input: Readonly<{ status: AgentListStatus | null; unread: boolean; lifecycle: SessionLifecycle }>
+): ThreadInboxState {
+  switch (liveStatusOf(input.status, input.lifecycle)) {
+    case 'approval':
+      return { kind: 'attention', reason: 'approval' }
+    case 'question':
+      return { kind: 'attention', reason: 'question' }
+    case 'failed':
+      return { kind: 'failed' }
+    case 'running':
+      return { kind: 'running' }
+    case 'unread':
+    case null:
+      return input.unread ? { kind: 'unread' } : { kind: 'idle' }
+  }
+}
+
+export function inboxStatusOf(state: ThreadInboxState): InboxStatus | null {
+  switch (state.kind) {
+    case 'attention':
+      return state.reason
+    case 'failed':
+    case 'unread':
+    case 'running':
+      return state.kind
+    case 'idle':
+      return null
+  }
+}
+
+export function compareInboxStatus(a: InboxStatus, b: InboxStatus): number {
+  return INBOX_STATUS_ORDER.indexOf(a) - INBOX_STATUS_ORDER.indexOf(b)
+}
+
+export function topInboxStatus(rows: readonly Pick<SidebarChatRow, 'state'>[]): InboxStatus | null {
+  let top: InboxStatus | null = null
+  for (const row of rows) {
+    const status = inboxStatusOf(row.state)
+    if (status && (top === null || compareInboxStatus(status, top) < 0)) {
+      top = status
+    }
+  }
+  return top
 }
 
 function rowStateOf(
@@ -131,7 +213,11 @@ function rowStateOf(
   children: readonly SidebarChatChild[],
   open: boolean
 ): ThreadInboxState {
-  const state = threadInboxState(source.status, source.unread)
+  const state = threadInboxState({
+    status: source.status,
+    unread: source.unread,
+    lifecycle: source.lifecycle
+  })
   if (state.kind === 'unread' && open) {
     return { kind: 'idle' }
   }
@@ -156,7 +242,7 @@ export function buildSidebarChatRows(
     const children = source.children.map((child): SidebarChatChild => ({
       key: child.key,
       title: child.title,
-      state: threadInboxState(child.status, child.unread),
+      state: threadInboxState({ status: child.status, unread: child.unread, lifecycle: null }),
       agent: child.agent
     }))
     rows.push({
@@ -165,22 +251,19 @@ export function buildSidebarChatRows(
       title: source.title,
       state: rowStateOf(source, children, key === openRowKey),
       lastActivityAt: source.lastActivityAt,
+      createdAt: source.createdAt,
       project: source.project,
+      workspaceStatus: source.workspaceStatus,
       agent: source.agent,
-      branch: source.branch,
+      runningSubagentCount: children.filter((child) => child.state.kind === 'running').length,
+      place: source.place,
+      pullRequest: source.pullRequest,
       worktreeLabel: source.worktreeLabel,
       reply: source.reply,
       children
     })
   }
   return rows
-}
-
-const INBOX_RANK: Record<ThreadInboxState['kind'], number> = {
-  attention: 0,
-  unread: 1,
-  running: 2,
-  idle: 3
 }
 
 export function compareByActivity(a: SidebarChatRow, b: SidebarChatRow): number {
@@ -190,86 +273,54 @@ export function compareByActivity(a: SidebarChatRow, b: SidebarChatRow): number 
   return a.key < b.key ? -1 : a.key > b.key ? 1 : 0
 }
 
-export function orderInboxRows(rows: readonly SidebarChatRow[]): readonly SidebarChatRow[] {
-  return [...rows].sort(
-    (a, b) => INBOX_RANK[a.state.kind] - INBOX_RANK[b.state.kind] || compareByActivity(a, b)
-  )
-}
-
-const NO_PINNED: ReadonlySet<string> = new Set()
-
-export function pinnedFirst<T extends Readonly<{ key: string }>>(
-  rows: readonly T[],
-  pinned: ReadonlySet<string>
-): readonly T[] {
-  if (pinned.size === 0) {
-    return rows
-  }
-  return [
-    ...rows.filter((row) => pinned.has(row.key)),
-    ...rows.filter((row) => !pinned.has(row.key))
-  ]
-}
-
-export function groupRowsByProject(input: {
-  rows: readonly SidebarChatRow[]
-  projects: readonly SidebarProject[]
-  pinned?: ReadonlySet<string>
-}): SidebarProjectGroups {
-  const pinned = input.pinned ?? NO_PINNED
-  const rowsByProject = new Map<string, SidebarChatRow[]>()
-  for (const project of input.projects) {
-    rowsByProject.set(sidebarProjectId(project.key), [])
-  }
-  const unassigned: SidebarChatRow[] = []
-  for (const row of input.rows) {
-    const bucket = row.project ? rowsByProject.get(sidebarProjectId(row.project)) : undefined
-    if (bucket) {
-      bucket.push(row)
-    } else {
-      unassigned.push(row)
-    }
-  }
-  const projects: SidebarProjectGroup[] = []
-  for (const project of input.projects) {
-    const id = sidebarProjectId(project.key)
-    const bucket = rowsByProject.get(id)
-    if (!bucket) {
-      continue
-    }
-    rowsByProject.delete(id)
-    const rows = pinnedFirst(bucket.sort(compareByActivity), pinned)
-    projects.push({
-      key: project.key,
-      id,
-      repo: project.repo,
-      rows,
-      running: rows.some((row) => row.state.kind === 'running')
-    })
-  }
-  return { projects, unassigned: pinnedFirst(unassigned.sort(compareByActivity), pinned) }
-}
-
-export type SidebarProjectPage = Readonly<{
-  rows: readonly SidebarChatRow[]
-  canShowMore: boolean
-  canShowLess: boolean
+export type SidebarChatRowLines = Readonly<{
+  agent: boolean
+  second:
+    | Readonly<{
+        lead: 'place'
+        place: string
+        trail: Readonly<{ branch: string | null; folderPath: string | null }>
+        pullRequest: SidebarChatRowPullRequest | null
+      }>
+    | Readonly<{ lead: 'branch'; text: string; pullRequest: SidebarChatRowPullRequest | null }>
+    | Readonly<{ lead: 'folder'; text: string; pullRequest: SidebarChatRowPullRequest | null }>
+    | Readonly<{ lead: 'none'; pullRequest: SidebarChatRowPullRequest }>
+    | null
 }>
 
-export function pageProjectRows(
-  rows: readonly SidebarChatRow[],
-  extraPages: number,
-  openRowKey: string | null
-): SidebarProjectPage {
-  const limit = SIDEBAR_PROJECT_THREAD_PAGE_SIZE * (1 + extraPages)
-  const visible = rows.slice(0, limit)
-  const openRow = rows.findIndex((row) => row.key === openRowKey)
-  if (openRow >= limit) {
-    visible.push(rows[openRow])
+const PLACE_SEPARATOR = ' · '
+
+export function sidebarChatRowLines(
+  row: SidebarChatRow,
+  context: Readonly<{
+    omitProject: boolean
+    underWorktree: boolean
+    fields: SidebarRowFields
+    compact: boolean
+  }>
+): SidebarChatRowLines {
+  const { fields, underWorktree } = context
+  const agent = fields.agent
+  if (context.compact) {
+    return { agent, second: null }
   }
-  return {
-    rows: visible,
-    canShowMore: rows.length > limit,
-    canShowLess: extraPages > 0
+  const showTrail = fields.branch && !underWorktree
+  const branch = showTrail ? row.place.branch : null
+  const folderPath = showTrail ? row.place.folderPath : null
+  const pullRequest = fields.pr && !underWorktree ? row.pullRequest : null
+  const place = fields.location
+    ? [context.omitProject ? null : row.place.projectName, row.place.hostName]
+        .filter((part): part is string => part !== null)
+        .join(PLACE_SEPARATOR)
+    : ''
+  if (place) {
+    return { agent, second: { lead: 'place', place, trail: { branch, folderPath }, pullRequest } }
   }
+  if (branch) {
+    return { agent, second: { lead: 'branch', text: branch, pullRequest } }
+  }
+  if (folderPath) {
+    return { agent, second: { lead: 'folder', text: folderPath, pullRequest } }
+  }
+  return { agent, second: pullRequest ? { lead: 'none', pullRequest } : null }
 }

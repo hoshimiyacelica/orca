@@ -21,6 +21,9 @@
   --pr-merged: var(--callout-important);
   --pr-closed: var(--destructive);
   --pr-draft: var(--muted-foreground);
+  --workspace-status-in-progress: var(--chat-state-approval);
+  --workspace-status-in-review: var(--pr-merged);
+  --workspace-status-done: var(--chat-state-unread);
 }
 
 .dark {
@@ -73,6 +76,9 @@
   --pr-merged: #ad98fe;
   --pr-closed: #f9837b;
   --pr-draft: #aaaab0;
+  --workspace-status-in-progress: var(--chat-state-approval);
+  --workspace-status-in-review: var(--pr-merged);
+  --workspace-status-done: var(--chat-state-unread);
   --status-warning: #facc15;
   --destructive: #f87171;
   --chat-canvas-mix: 3.5%;

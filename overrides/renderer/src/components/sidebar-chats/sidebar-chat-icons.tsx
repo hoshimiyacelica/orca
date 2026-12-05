@@ -1,4 +1,5 @@
 import React from 'react'
+import { cn } from '@/lib/class-names'
 import type { AgentType } from '@shared/agent-status/contracts/agent-status-types'
 import { agentTypeToIconAgent } from '@shared/agent-status/presentation/agent-type-icon-agent'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
@@ -76,6 +77,44 @@ export function InputStatusIcon({ className }: IconProps): React.JSX.Element {
       <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />
       <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
       <path d="M12 17h.01" />
+    </LucideSvg>
+  )
+}
+
+export function FailedStatusIcon({ className }: IconProps): React.JSX.Element {
+  return (
+    <LucideSvg className={className}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 8v4" />
+      <path d="M12 16h.01" />
+    </LucideSvg>
+  )
+}
+
+export function RunningStatusIcon({ className }: IconProps): React.JSX.Element {
+  return (
+    <LucideSvg className={className}>
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </LucideSvg>
+  )
+}
+
+export function PullRequestIcon({ className }: IconProps): React.JSX.Element {
+  return (
+    <LucideSvg className={className} strokeWidth={1.75}>
+      <circle cx="6" cy="6.25" r="2.25" />
+      <circle cx="6" cy="17.75" r="2.25" />
+      <circle cx="18" cy="17.75" r="2.25" />
+      <path d="M6 8.5v7M18 15.5V9a2 2 0 0 0-2-2h-3M15 4l-2.5 3L15 10" />
+    </LucideSvg>
+  )
+}
+
+export function ClockIcon({ className }: IconProps): React.JSX.Element {
+  return (
+    <LucideSvg className={className} strokeWidth={1.75}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
     </LucideSvg>
   )
 }
@@ -169,15 +208,6 @@ export function CheckCircleIcon({ className }: IconProps): React.JSX.Element {
   )
 }
 
-export function PinIcon({ className }: IconProps): React.JSX.Element {
-  return (
-    <LineSvg className={className}>
-      <path d="M9 3h6l-1 6l3 3v2H7v-2l3-3z" />
-      <path d="M12 14v7" />
-    </LineSvg>
-  )
-}
-
 export function RestartIcon({ className }: IconProps): React.JSX.Element {
   return (
     <LineSvg className={className}>
@@ -229,13 +259,19 @@ export function SettingsIcon({ className }: IconProps): React.JSX.Element {
   )
 }
 
-export function AgentMark({ agent }: Readonly<{ agent: AgentType | null }>): React.JSX.Element {
+export function AgentMark({
+  agent,
+  className
+}: Readonly<{ agent: AgentType | null; className?: string }>): React.JSX.Element {
   const iconAgent = agentTypeToIconAgent(agent)
   return (
-    <span aria-hidden className="mk14">
+    <span
+      aria-hidden
+      className={cn('flex size-3.5 shrink-0 [&_img]:size-full [&_svg]:size-full', className)}
+    >
       {iconAgent === 'claude' || iconAgent === 'claude-agent-teams' ? (
         <svg viewBox="0 0 256 257">
-          <path style={{ fill: 'var(--cl)' }} d={CLAUDE_MARK_PATH} />
+          <path fill="currentColor" d={CLAUDE_MARK_PATH} />
         </svg>
       ) : iconAgent === 'codex' ? (
         <svg viewBox="100 100 411 411" fill="currentColor">

@@ -5,10 +5,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { PROJECTS_SECTION_GROUP_KEY } from '@shared/sidebar-list/sections/group-keys'
 import { useProjectsCollapseShortcut } from '@/components/sidebar/worktree-list/controls/use-projects-collapse-shortcut'
 import { sidebarProjectId } from '@/components/sidebar-chats/sidebar-chat-rows'
-import { splitDone } from '@/components/sidebar-chats/sidebar-chat-projections'
+import { isRowCompleted } from '@/components/sidebar-chats/sidebar-chat-projections'
 import {
-  useSidebarChatView,
-  useSidebarProjectCollapse
+  useSidebarChatPreference,
+  useSidebarGroupCollapse
 } from '@/components/sidebar-chats/sidebar-chats-view-state'
 import {
   useSidebarChatRows,
@@ -48,7 +48,7 @@ function useKeepChatListShown(): void {
 
 function useCollapseAllShortcut(): void {
   const projects = useSidebarProjects()
-  const { collapsed, setAll } = useSidebarProjectCollapse()
+  const { collapsed, setAll } = useSidebarGroupCollapse()
   const ids = React.useMemo(
     () => projects.map((project) => sidebarProjectId(project.key)),
     [projects]
@@ -63,8 +63,12 @@ function useNeedsAttention(): boolean {
   const { done } = useSidebarChatMarks()
   return React.useMemo(
     () =>
-      splitDone(rows, done).live.some(
-        (row) => row.state.kind === 'attention' || row.state.kind === 'unread'
+      rows.some(
+        (row) =>
+          !isRowCompleted(row, done) &&
+          (row.state.kind === 'attention' ||
+            row.state.kind === 'failed' ||
+            row.state.kind === 'unread')
       ),
     [rows, done]
   )
@@ -76,9 +80,9 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
   useKeepChatListShown()
   useCollapseAllShortcut()
   const openModal = useAppStore((s) => s.openModal)
-  const [view, setView] = useSidebarChatView()
+  const [view, setView] = useSidebarChatPreference('view')
   const attention = useNeedsAttention()
-  const inbox = view === 'inbox'
+  const inbox = view === 'activity'
   const title = inbox
     ? t('overrides.sidebarChats.inboxTitle', 'Activity')
     : t('overrides.sidebarChats.projectsTitle', 'By project')
@@ -123,7 +127,7 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
           aria-label={toggleLabel}
           aria-pressed={inbox}
           data-sidebar-chat-view-toggle=""
-          onClick={() => setView(inbox ? 'projects' : 'inbox')}
+          onClick={() => setView(inbox ? 'organized' : 'activity')}
         >
           <BellIcon />
           {attention ? <span className="dot" /> : null}

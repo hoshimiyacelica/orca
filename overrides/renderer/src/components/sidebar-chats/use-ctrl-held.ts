@@ -1,15 +1,17 @@
 import React from 'react'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 
 export function useCtrlHeld(): boolean {
   const [held, setHeld] = React.useState(false)
   React.useEffect(() => {
+    const modifierKey = getShortcutPlatform() === 'darwin' ? 'Meta' : 'Control'
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Control') {
+      if (event.key === modifierKey) {
         setHeld(true)
       }
     }
     const onKeyUp = (event: KeyboardEvent): void => {
-      if (event.key === 'Control') {
+      if (event.key === modifierKey) {
         setHeld(false)
       }
     }

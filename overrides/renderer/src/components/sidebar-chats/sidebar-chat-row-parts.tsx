@@ -1,15 +1,15 @@
 import React from 'react'
 import { cn } from '@/lib/class-names'
+import { FOCUS_RING_CLASS } from '@/components/ui/flat-surface-classes'
 import { useTranslate } from '@/i18n/use-translate'
-import type { SidebarChatRow } from '@/components/sidebar-chats/sidebar-chat-rows'
+import { inboxStatusOf, type SidebarChatRow } from '@/components/sidebar-chats/sidebar-chat-rows'
 import type { SidebarChatMarks } from '@/components/sidebar-chats/sidebar-chat-marks'
-import {
-  CheckCircleIcon,
-  ChevronIcon,
-  PinIcon,
-  RestartIcon
-} from '@/components/sidebar-chats/sidebar-chat-icons'
+import { InboxStatusIcon } from '@/components/sidebar-chats/SidebarChatStatusGlyph'
+import { CheckCircleIcon, RestartIcon } from '@/components/sidebar-chats/sidebar-chat-icons'
 import '@/i18n/ja-overrides-catalog'
+
+const CORNER_REVEAL_CLASS =
+  'transition-opacity duration-150 ease-in-out group-hover/row:opacity-0 group-focus-within/row:opacity-0'
 
 export function activateOnKey(event: React.KeyboardEvent<HTMLElement>, activate: () => void): void {
   if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
@@ -18,97 +18,76 @@ export function activateOnKey(event: React.KeyboardEvent<HTMLElement>, activate:
   }
 }
 
-export function isEmphasized(row: Pick<SidebarChatRow, 'state'>): boolean {
-  return row.state.kind === 'attention' || row.state.kind === 'unread'
-}
-
-export function JumpBadge({ number }: { number: number | undefined }): React.JSX.Element | null {
-  return number === undefined ? null : <kbd className="kbd">Ctrl+{number}</kbd>
-}
-
-export function RowActions({
-  row,
-  settled,
-  marks
-}: {
-  row: SidebarChatRow
-  settled: boolean
-  marks: SidebarChatMarks
-}): React.JSX.Element {
+export function SubagentCount({ count }: Readonly<{ count: number }>): React.JSX.Element | null {
   const t = useTranslate()
-  const pinned = marks.pinned.has(row.key)
-  const primaryLabel = settled
-    ? t('overrides.sidebarChats.backToInbox', 'Move back to inbox')
-    : t('overrides.sidebarChats.markDone', 'Mark as done')
-  const pinLabel = pinned
-    ? t('overrides.sidebarChats.unpin', 'Unpin')
-    : t('overrides.sidebarChats.pin', 'Pin')
+  if (count === 0) {
+    return null
+  }
+  const label = t('overrides.sidebarChats.childThreads', 'Subagents: {{n}}', { n: count })
   return (
-    <span className="hact">
-      <button
-        type="button"
-        className="ib"
-        title={primaryLabel}
-        aria-label={primaryLabel}
-        onClick={(event) => {
-          event.stopPropagation()
-          if (settled) {
-            marks.restore(row.key)
-          } else {
-            marks.markDone(row.key, row.lastActivityAt)
-          }
-        }}
-      >
-        {settled ? <RestartIcon /> : <CheckCircleIcon />}
-      </button>
-      <button
-        type="button"
-        className="ib"
-        title={pinLabel}
-        aria-label={pinLabel}
-        aria-pressed={pinned}
-        onClick={(event) => {
-          event.stopPropagation()
-          marks.togglePin(row.key)
-        }}
-      >
-        <PinIcon />
-      </button>
+    <span
+      title={label}
+      aria-label={label}
+      className="flex h-4 shrink-0 items-center gap-1 rounded-full bg-muted-foreground/10 px-1 text-[11px] leading-none font-medium text-muted-foreground"
+    >
+      <span aria-hidden className="size-[5px] rounded-full bg-current" />
+      <span className="tabular-nums">{count}</span>
     </span>
   )
 }
 
-export function ChildrenChip({
-  count,
-  open,
-  onToggle,
-  style
-}: {
-  count: number
-  open: boolean
-  onToggle: () => void
-  style: React.CSSProperties
-}): React.JSX.Element {
+export function RowCorner({
+  row,
+  completed,
+  jump,
+  marks
+}: Readonly<{
+  row: SidebarChatRow
+  completed: boolean
+  jump: number | undefined
+  marks: SidebarChatMarks
+}>): React.JSX.Element {
   const t = useTranslate()
-  const label = t('overrides.sidebarChats.childThreads', 'Subagents: {{n}}', { n: count })
-  return (
-    <button
-      type="button"
-      data-sidebar-children-chip=""
-      className={cn('chip', !open && 'closed')}
-      style={style}
-      title={label}
-      aria-label={label}
-      aria-expanded={open}
-      onClick={(event) => {
-        event.stopPropagation()
-        onToggle()
-      }}
-    >
-      <span className="n">{count}</span>
-      <span className="cv">
-        <ChevronIcon />
+  const status = inboxStatusOf(row.state)
+  const actionable = completed || (status !== 'running' && row.state.kind !== 'attention')
+  const label = completed
+    ? t('overrides.sidebarChats.backToInbox', 'Move back to inbox')
+    : t('overrides.sidebarChats.markDone', 'Mark as done')
+  if (jump !== undefined) {
+    return (
+      <span className="flex size-4 shrink-0 items-center justify-center text-[11px] leading-none tabular-nums text-foreground-tertiary">
+        {jump}
       </span>
-    </button>
+    )
+  }
+  return (
+    <span className="relative flex size-4 shrink-0 items-center justify-center">
+      {status ? (
+        <InboxStatusIcon status={status} className={cn(actionable && CORNER_REVEAL_CLASS)} />
+      ) : null}
+      {actionable ? (
+        <button
+          type="button"
+          data-sidebar-row-action=""
+          title={label}
+          aria-label={label}
+          className={cn(
+            'absolute -top-1.5 -left-1.5 grid size-7 place-items-center rounded-[4px] text-muted-foreground opacity-0 transition-opacity duration-150 ease-in-out group-hover/row:opacity-100 group-focus-within/row:opacity-100 hover:bg-surface-hover hover:text-foreground',
+            FOCUS_RING_CLASS
+          )}
+          onClick={(event) => {
+            event.stopPropagation()
+            if (completed) {
+              marks.restore(row.key)
+            } else {
+              marks.markDone(row.key, row.lastActivityAt)
+            }
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          {completed ? <RestartIcon className="size-4" /> : <CheckCircleIcon className="size-4" />}
+        </button>
+      ) : null}
+    </span>
   )
 }

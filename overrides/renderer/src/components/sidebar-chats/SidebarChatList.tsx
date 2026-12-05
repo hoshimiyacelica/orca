@@ -1,42 +1,31 @@
 import React from 'react'
-import { cn } from '@/lib/class-names'
+import { useAppStore } from '@/store'
+import { useTranslate } from '@/i18n/use-translate'
+import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
+import type { SidebarChatRow } from '@/components/sidebar-chats/sidebar-chat-rows'
+import type { SidebarSectionId } from '@/components/sidebar-chats/sidebar-chat-projections'
+import { sidebarChatSortOf } from '@/components/sidebar-chats/sidebar-chat-groups'
+import { planSidebarList, visibleChatOrder } from '@/components/sidebar-chats/sidebar-list-plan'
 import {
-  groupRowsByProject,
-  pinnedFirst,
-  sidebarProjectId,
-  type SidebarChatRow
-} from '@/components/sidebar-chats/sidebar-chat-rows'
-import {
-  activitySections,
-  splitDone,
-  visibleChatOrder
-} from '@/components/sidebar-chats/sidebar-chat-projections'
-import {
-  useSidebarChatView,
-  useSidebarProjectCollapse
+  useSidebarChatPreference,
+  useSidebarGroupCollapse
 } from '@/components/sidebar-chats/sidebar-chats-view-state'
 import {
   useSidebarChatRows,
   useSidebarProjects
 } from '@/components/sidebar-chats/use-sidebar-chat-rows'
+import { useSidebarChatMarks } from '@/components/sidebar-chats/sidebar-chat-marks'
 import {
-  useSidebarChatMarks,
-  useSidebarDoneOpen
-} from '@/components/sidebar-chats/sidebar-chat-marks'
-import {
-  SidebarProjectsSection,
-  type SidebarRowContext
-} from '@/components/sidebar-chats/SidebarProjectsSection'
-import {
-  SidebarActivitySection,
-  SidebarDoneBar
-} from '@/components/sidebar-chats/SidebarActivitySection'
+  SidebarListNodes,
+  type SidebarListContext
+} from '@/components/sidebar-chats/SidebarListNodes'
 import {
   SidebarChatHoverCard,
   type SidebarChatHoverEntry
 } from '@/components/sidebar-chats/SidebarChatHoverCard'
 import { setSidebarChatHover } from '@/components/sidebar-chats/sidebar-chat-hover'
 import { useCtrlHeld } from '@/components/sidebar-chats/use-ctrl-held'
+import { useListEdgeFade } from '@/components/sidebar-chats/use-list-edge-fade'
 import { useMinuteClock } from '@/components/sidebar-chats/use-minute-clock'
 import {
   jumpNumbersOf,
@@ -45,185 +34,159 @@ import {
 import { useSidebarChatReveal } from '@/components/sidebar-chats/use-sidebar-chat-reveal'
 import '@/i18n/ja-overrides-catalog'
 
-const NO_EXTRA_PAGES: Readonly<Record<string, number>> = {}
+const EDGE_FADE_DEPTH_PX = 12
+const NO_JUMP_NUMBERS: ReadonlyMap<string, number> = new Map()
 
-function hoverKeyOf(target: EventTarget): HTMLElement | null {
-  if (!(target instanceof Element) || target.closest('.chip') || target.closest('.hact')) {
+function hoverElementOf(target: EventTarget): HTMLElement | null {
+  if (!(target instanceof Element) || target.closest('[data-sidebar-row-action]')) {
     return null
   }
   return target.closest<HTMLElement>('[data-hc]')
 }
 
 function showHoverFor(target: EventTarget): void {
-  const element = hoverKeyOf(target)
+  const element = hoverElementOf(target)
   const key = element?.getAttribute('data-hc')
   setSidebarChatHover(element && key ? { key, element, shownAt: Date.now() } : null)
 }
 
 function useHoverEntries(
-  rows: readonly SidebarChatRow[],
-  projectNames: ReadonlyMap<string, string>
+  rows: readonly SidebarChatRow[]
 ): (key: string) => SidebarChatHoverEntry | null {
-  const entries = React.useMemo(() => {
-    const byKey = new Map<string, SidebarChatHoverEntry>()
-    for (const row of rows) {
-      const project = row.project ? (projectNames.get(sidebarProjectId(row.project)) ?? null) : null
-      const base = {
-        lastActivityAt: row.lastActivityAt,
-        project,
-        branch: row.branch,
-        worktree: row.worktreeLabel
-      }
-      byKey.set(row.key, {
-        ...base,
-        title: row.title,
-        state: row.state,
-        childCount: row.children.length
-      })
-      for (const child of row.children) {
-        byKey.set(child.key, { ...base, title: child.title, state: child.state, childCount: 0 })
-      }
-    }
-    return byKey
-  }, [rows, projectNames])
+  const entries = React.useMemo(
+    () =>
+      new Map<string, SidebarChatHoverEntry>(
+        rows.map((row) => [
+          row.key,
+          {
+            title: row.title,
+            reply: row.reply,
+            lastActivityAt: row.lastActivityAt,
+            state: row.state,
+            place: row.place,
+            pullRequest: row.pullRequest,
+            worktree: row.worktreeLabel,
+            runningSubagentCount: row.runningSubagentCount
+          }
+        ])
+      ),
+    [rows]
+  )
   return React.useCallback((key: string) => entries.get(key) ?? null, [entries])
 }
 
 export function SidebarChatList(): React.JSX.Element {
-  const [view] = useSidebarChatView()
+  const t = useTranslate()
+  const [view] = useSidebarChatPreference('view')
+  const [sectionOpen, setSectionOpen] = useSidebarChatPreference('sectionOpen')
+  const [periods] = useSidebarChatPreference('periods')
+  const [splitByWorktree] = useSidebarChatPreference('splitByWorktree')
+  const [fields] = useSidebarChatPreference('rowFields')
+  const groupBy = useAppStore((s) => s.groupBy)
+  const sortBy = useAppStore((s) => s.sortBy)
+  const projectOrder = useAppStore((s) => s.projectOrderBy)
+  const singleProjectScope = useAppStore((s) => s.filterRepoIds.length === 1)
+  const compact = useAppStore((s) => s.settings?.compactWorktreeCards === true)
+  const workspaceStatuses = useAppStore(selectWorkspaceBoardStatuses)
   const { rows, openRowKey } = useSidebarChatRows()
   const projects = useSidebarProjects()
   const marks = useSidebarChatMarks()
-  const { collapsed, toggle } = useSidebarProjectCollapse()
-  const [doneOpen, setDoneOpen] = useSidebarDoneOpen()
-  const [earlierOpen, setEarlierOpen] = React.useState(false)
-  const [extraPages, setExtraPages] = React.useState(NO_EXTRA_PAGES)
-  const [closedChildren, setClosedChildren] = React.useState<ReadonlySet<string>>(() => new Set())
-  const ctrlHeld = useCtrlHeld()
+  const { collapsed } = useSidebarGroupCollapse()
+  const [expandedGroups] = React.useState<ReadonlySet<string>>(() => new Set())
+  const modifierHeld = useCtrlHeld()
   const now = useMinuteClock()
   const listRef = React.useRef<HTMLDivElement>(null)
-  useSidebarChatReveal(listRef, { view, rows, openRowKey })
+  const scrollRef = React.useRef<HTMLDivElement>(null)
+  const fadeStyle = useListEdgeFade(scrollRef, EDGE_FADE_DEPTH_PX)
+  const shownPeriods = React.useMemo(() => new Set(periods), [periods])
 
-  const split = React.useMemo(() => splitDone(rows, marks.done), [rows, marks.done])
-  const doneRows = React.useMemo(
-    () => pinnedFirst(split.done, marks.pinned),
-    [split.done, marks.pinned]
-  )
-  const groups = React.useMemo(
-    () => groupRowsByProject({ rows: split.live, projects, pinned: marks.pinned }),
-    [split.live, projects, marks.pinned]
-  )
-  const sections = React.useMemo(
-    () => activitySections(split.live, now, marks.pinned),
-    [split.live, marks.pinned, now]
-  )
-  const projectNames = React.useMemo(
+  const nodes = React.useMemo(
     () =>
-      new Map(projects.map((project) => [sidebarProjectId(project.key), project.repo.displayName])),
-    [projects]
-  )
-  const projectNameOf = React.useCallback(
-    (row: SidebarChatRow) =>
-      row.project ? (projectNames.get(sidebarProjectId(row.project)) ?? null) : null,
-    [projectNames]
-  )
-
-  const visible = React.useMemo(
-    () =>
-      view === 'projects'
-        ? visibleChatOrder({
-            view,
-            groups,
-            collapsed,
-            extraPages,
-            openRowKey,
-            closedChildren
-          })
-        : visibleChatOrder({
-            view,
-            sections,
-            earlierOpen,
-            done: doneRows,
-            doneOpen,
-            closedChildren
-          }),
+      planSidebarList({
+        view,
+        rows,
+        done: marks.done,
+        shownPeriods,
+        sectionOpen,
+        collapsedGroups: collapsed,
+        expandedGroups,
+        organize: { groupBy, splitByWorktree, sort: sidebarChatSortOf(sortBy), projectOrder },
+        projects,
+        workspaceStatuses,
+        singleProjectScope,
+        fields,
+        compact,
+        openRowKey,
+        now
+      }),
     [
       view,
-      groups,
+      rows,
+      marks.done,
+      shownPeriods,
+      sectionOpen,
       collapsed,
-      extraPages,
+      expandedGroups,
+      groupBy,
+      splitByWorktree,
+      sortBy,
+      projectOrder,
+      projects,
+      workspaceStatuses,
+      singleProjectScope,
+      fields,
+      compact,
       openRowKey,
-      closedChildren,
-      sections,
-      earlierOpen,
-      doneRows,
-      doneOpen
+      now
     ]
   )
-  const jumpNumbers = React.useMemo(() => jumpNumbersOf(visible), [visible])
+  const visible = React.useMemo(() => visibleChatOrder(nodes), [nodes])
+  useSidebarChatReveal(listRef, { view, nodes, openRowKey })
+  const jumpNumbers = React.useMemo(
+    () => (modifierHeld ? jumpNumbersOf(visible) : NO_JUMP_NUMBERS),
+    [modifierHeld, visible]
+  )
   React.useEffect(() => {
     publishVisibleChatOrder(visible)
     return () => publishVisibleChatOrder(null)
   }, [visible])
   React.useEffect(() => setSidebarChatHover(null), [view])
 
-  const toggleChildren = React.useCallback((rowKey: string) => {
-    setClosedChildren((previous) => {
-      const next = new Set(previous)
-      if (!next.delete(rowKey)) {
-        next.add(rowKey)
-      }
-      return next
-    })
-  }, [])
-  const changeExtraPages = React.useCallback((projectId: string, pages: number) => {
-    setExtraPages((previous) => ({ ...previous, [projectId]: pages }))
-  }, [])
-  const context: SidebarRowContext = React.useMemo(
-    () => ({ marks, openRowKey, closedChildren, onToggleChildren: toggleChildren, jumpNumbers }),
-    [marks, openRowKey, closedChildren, toggleChildren, jumpNumbers]
+  const toggleSection = React.useCallback(
+    (id: SidebarSectionId) => setSectionOpen({ ...sectionOpen, [id]: !sectionOpen[id] }),
+    [sectionOpen, setSectionOpen]
   )
-  const lookupHover = useHoverEntries(rows, projectNames)
+  const context: SidebarListContext = React.useMemo(
+    () => ({ marks, openRowKey, jumpNumbers, onToggleSection: toggleSection }),
+    [marks, openRowKey, jumpNumbers, toggleSection]
+  )
+  const lookupHover = useHoverEntries(rows)
 
   return (
     <div
       ref={listRef}
       data-sidebar-chat-list={view}
-      className={cn('ob ob-list', ctrlHeld && 'mod')}
+      className="flex min-h-0 flex-1 flex-col"
       onMouseOver={(event) => showHoverFor(event.target)}
       onMouseLeave={() => setSidebarChatHover(null)}
       onFocus={(event) => showHoverFor(event.target)}
       onBlur={() => setSidebarChatHover(null)}
     >
-      <div className="scroll">
-        {view === 'projects' ? (
-          <SidebarProjectsSection
-            groups={groups}
-            collapsed={collapsed}
-            onToggleProject={toggle}
-            extraPages={extraPages}
-            onExtraPagesChange={changeExtraPages}
-            context={context}
-          />
-        ) : (
-          <SidebarActivitySection
-            sections={sections}
-            earlierOpen={earlierOpen}
-            onToggleEarlier={() => setEarlierOpen(!earlierOpen)}
-            context={context}
-            projectNameOf={projectNameOf}
-          />
-        )}
+      <div
+        ref={scrollRef}
+        style={fadeStyle}
+        className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 [scrollbar-width:none]"
+      >
+        <div>
+          {nodes.length === 0 ? (
+            <p className="px-4 py-6 text-center text-[11px] text-foreground-tertiary">
+              {t('overrides.sidebarChats.inboxEmpty', 'No chats yet')}
+            </p>
+          ) : (
+            <SidebarListNodes nodes={nodes} context={context} />
+          )}
+        </div>
       </div>
-      {view === 'inbox' ? (
-        <SidebarDoneBar
-          rows={doneRows}
-          open={doneOpen}
-          onToggle={() => setDoneOpen(!doneOpen)}
-          context={context}
-          projectNameOf={projectNameOf}
-        />
-      ) : null}
       <SidebarChatHoverCard lookup={lookupHover} />
     </div>
   )
