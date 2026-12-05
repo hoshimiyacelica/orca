@@ -372,12 +372,17 @@ overrides/
           command-palette-model.ts
       features/  # 配下はすべて新規
         thread-workspace/
+          ThreadDiffList.tsx
+          ThreadDiffPanel.tsx
+          ThreadDiffPreview.tsx
+          ThreadDockTabs.tsx
           ThreadSubagentList.tsx
           ThreadSubagentPanel.tsx
           ThreadWorkspaceRow.tsx
           active-chat-thread.ts
           thread-dock-layout.ts
           thread-dock-store.ts
+          use-thread-diff-source.ts
           use-thread-dock-frame-sync.ts
           use-thread-subagent-rows.ts
       hooks/
@@ -1053,14 +1058,16 @@ export type QueueTailProps = Pick<
 
 ### 3.5 親チャットの右ドック
 
-チャット画面では `AppWorkspaceShell` の右カードを選択中のチャットのドックとして使う。`RightSidebar` の既存タブを並べ、同じ行の右端に `Subagent` タブを置く。`Subagent` タブは上流の `ActivityBarButton` で描き、上流のタブ行の `closeButton` の位置（`right-sidebar-top-activity-bar.tsx` の `dockTabs`）に入れる。エクスプローラーやソース管理などのパネルは上流の `RightSidebarPanelContent` が描く。`RightSidebar.tsx` はドック用に、タブ行を常に上に置く、`Subagent` 表示中は上流のタブを選択中にしない、配置に合わせた幅の上下限、間隔の中のハンドル、Esc の扱いを加えたコピーとして上書きする。ワークスペース画面では既存の右サイドバーを使う。ヘッダの右トグルと `sidebar.right.toggle` は、表示中の画面の右カードを開閉する。
+チャット画面では `AppWorkspaceShell` の右カードを選択中のチャットのドックとして使う。`RightSidebar` の既存タブを並べ、同じ行の右端に `Diff` と `Subagent` のタブをこの順に置く。ドック独自のタブは `ThreadDockTabs.tsx` が上流の `ActivityBarButton` で描き、上流のタブ行の `closeButton` の位置（`right-sidebar-top-activity-bar.tsx` の `dockTabs`）に入れる。本体の切り替えとドック内の Esc の扱いも `ThreadDockTabs.tsx` が受け持つ。エクスプローラーやソース管理などのパネルは上流の `RightSidebarPanelContent` が描く。`RightSidebar.tsx` はドック用に、タブ行を常に上に置く、`Subagent` 表示中は上流のタブを選択中にしない、配置に合わせた幅の上下限、間隔の中のハンドル、Esc の扱いを加えたコピーとして上書きする。ワークスペース画面では既存の右サイドバーを使う。ヘッダの右トグルと `sidebar.right.toggle` は、表示中の画面の右カードを開閉する。
 
-- **チャットごとの状態**: `thread-dock-store.ts` は、チャット下書きにも発行される `chatPaneKey(sessionId)` をキーとして、開閉、幅、アクティブタブ、上流のタブとエクスプローラーの表示、選択中のサブエージェント ID を `localStorage` に保存する。新しいチャットは閉じた状態で、最後に調整した幅または `400px` を使う。最後のタブを閉じると、そのチャットの記録を削除する。
+- **チャットごとの状態**: `thread-dock-store.ts` は、チャット下書きにも発行される `chatPaneKey(sessionId)` をキーとして、開閉、幅、アクティブタブ、上流のタブとエクスプローラーの表示、選択中のサブエージェント ID、選択中の差分ファイル（パスとステージング区分）を `localStorage` に保存する。新しいチャットは閉じた状態で、最後に調整した幅または `400px` を使う。最後のタブを閉じると、そのチャットの記録を削除する。
 - **上流タブとの連携**: `useThreadDockFrameSync` が、表示中のチャットの開閉、幅、上流タブを既存の右サイドバーの状態に反映する。上流のタブ選択や検索コマンドにより別のパネルを指定すると、ドックはそのパネルを表示する。ワークスペース画面の開閉、幅、タブは別に復元する。上流は右サイドバーの状態をそのまま UI 設定へ保存するため、チャット画面で終了すると保存値はチャットのドックの状態になる。起動時の UI 設定の読み込み（`persistedUIReady` が true になる更新）では、読み込んだ値をワークスペース画面の状態として記録せず、表示中の画面の状態を適用し直す。
 - **配置**: `ThreadWorkspaceRow` が会話とドックに使える幅を測る。ウィンドウ幅 `1080px` 以上で、会話 `480px`、ドック `320px`、間隔 `12px` を確保できるときに分割する。それ以外は会話の右端に非モーダルで重ねる。ドックのリサイズハンドルは、角丸でクリップする要素の外側、間隔 `12px` の中に置き、休止中の線を `shell-frame.css` で隠す。重ねるときは右カードに `FLOATING_SURFACE_CLASS` を付け、会話カードを `isolate` にして会話内の重なり順をドックの下に収める。
 - **子詳細**: チャット画面では `openNativeChatSubagent` が `Subagent` タブを開く。未選択時は一覧を表示する。`NativeChatSubagentTranscripts` は親リストを描き続け、子リストを `NativeChatSubagentSheet` からドックへポータル描画する。親の入力欄と承認・回答カードは元の位置にあり、子を開いている間も操作できる。`Back` とドック内の Esc は起動元のサブエージェントへ戻り、一覧で Esc を押すとドックを閉じ、ドックを開いたときにフォーカスがあった要素（`noteThreadDockOpener` が記録する）へフォーカスを戻す。ヘッダのサブエージェント開閉ボタンは、`Subagent` タブを表示中ならドックを閉じ、それ以外ならドックを `Subagent` タブで開く。コンテキストをクリアすると一覧に戻る。ワークスペース画面のチャットと端末内のチャットでは上流のシートを使う。
 
-**差分と端末**は後続の単位で同じタブ列に加える。差分は `open-uncommitted-entry.ts` から選択を送り、`getRuntimeGitDiff` で読み取り専用プレビューを表示する。端末は既存の端末配置先を右ドックへ切り替え、同じ PTY のマウントと出力を維持する。画面外の実行中サブエージェントを開く浮動チップも後続の単位で扱う。
+- **差分**: `use-thread-diff-source.ts` が、アクティブなワークツリーの `gitStatusByWorktree` を上流のソース管理と同じ関数（`groupSourceControlEntries`、`buildSourceControlDisplaySections`）で区分する。リポジトリが Git でない場合とフォルダーワークスペース（`activeWorkspaceKey` が `folder:`）では利用不可とする。`ThreadDiffPreview.tsx` は遅延読み込みし、状態のポーリングで一覧が更新されるたびに `getRuntimeGitDiff` で差分を読み直す。接続先はステータスのポーリングと同じ `resolveWorktreeGitCopyNow` で決めるため、ローカル、SSH、リモートランタイムの経路を共有する。表示は上流の `DiffViewer` をインライン、読み取り専用で使い、画像は `ImageDiffViewer`、大きすぎる差分は `DiffTooLargeNotice` を使う。Monaco のモデルはチャットごとの所有キーで作り、ファイルを切り替えたときとプレビューを閉じたときに未接続のモデルを破棄する。`open-uncommitted-entry.ts` の上書きは、中央が同じワークツリーのチャットを表示している間、競合以外の行の選択をドックへ送る。競合、新規の Markdown（上流が編集で開く分岐）、分割を指定した操作は上流の関数に渡す。差分ヘッダの「エディターで開く」と競合の行は上流の関数を直接呼ぶ。
+
+**端末**は後続の単位で同じタブ列に加える。端末は既存の端末配置先を右ドックへ切り替え、同じ PTY のマウントと出力を維持する。画面外の実行中サブエージェントを開く浮動チップも後続の単位で扱う。
 
 ### 3.6 表示の切り替え、範囲、整理した表示、表示オプション、チャットの行
 
