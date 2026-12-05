@@ -4,6 +4,7 @@ import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
 import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/active-chat-thread'
 import {
+  noteThreadDockOpener,
   parseThreadDockFrame,
   readThreadDock,
   sameThreadDockFrame,
@@ -100,6 +101,9 @@ export function useThreadDockFrameSync(): void {
       if (paneKey === null) {
         keepWorkspaceFrame(frame)
         return
+      }
+      if (frame.open && !previous.rightSidebarOpen) {
+        noteThreadDockOpener(paneKey)
       }
       writeThreadDockFrame(paneKey, frame, sidebarRequested)
     })

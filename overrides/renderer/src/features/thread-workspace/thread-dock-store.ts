@@ -27,6 +27,8 @@ type ThreadDockRecord = Readonly<Record<string, ThreadDockState>>
 
 export type ThreadSubagentSlot = Readonly<{ paneKey: string; element: HTMLElement }>
 
+export const THREAD_DOCK_TOGGLE_ID = 'shell-chat-dock-toggle'
+
 const STORAGE_KEY = 'orca.overrides.threadDock'
 const LAST_WIDTH_KEY = 'orca.overrides.threadDock.lastWidth'
 export const THREAD_DOCK_DEFAULT_WIDTH = 400
@@ -100,6 +102,7 @@ function parseWidth(raw: unknown): number | null {
 
 let record: ThreadDockRecord | null = null
 let subagentSlot: ThreadSubagentSlot | null = null
+const openerByPaneKey = new Map<string, WeakRef<HTMLElement>>()
 const listeners = new Set<() => void>()
 
 function currentRecord(): ThreadDockRecord {
@@ -247,6 +250,11 @@ export function selectThreadSubagent(paneKey: string, agentId: string | null): v
 }
 
 export function retireThreadDocks(paneKeyPrefix: string): void {
+  for (const paneKey of openerByPaneKey.keys()) {
+    if (paneKey.startsWith(paneKeyPrefix)) {
+      openerByPaneKey.delete(paneKey)
+    }
+  }
   const current = currentRecord()
   const kept = Object.entries(current).filter(([key]) => !key.startsWith(paneKeyPrefix))
   if (kept.length !== Object.keys(current).length) {
@@ -268,6 +276,23 @@ export function publishThreadSubagentSlot(slot: ThreadSubagentSlot | null): void
   }
   subagentSlot = slot
   publish()
+}
+
+export function noteThreadDockOpener(paneKey: string): void {
+  const active = document.activeElement
+  if (active instanceof HTMLElement && active !== document.body) {
+    openerByPaneKey.set(paneKey, new WeakRef(active))
+  }
+}
+
+export function returnFocusFromThreadDock(paneKey: string): void {
+  const opener = openerByPaneKey.get(paneKey)?.deref()
+  openerByPaneKey.delete(paneKey)
+  const target =
+    opener?.isConnected && opener.closest('[data-shell-right-card]') === null
+      ? opener
+      : document.getElementById(THREAD_DOCK_TOGGLE_ID)
+  target?.focus({ preventScroll: true })
 }
 
 function readSubagentSlot(): ThreadSubagentSlot | null {

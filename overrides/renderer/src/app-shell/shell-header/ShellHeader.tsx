@@ -1,8 +1,11 @@
 import { Minimize2, MoreHorizontal, Search, UsersRound } from 'lucide-react'
 import { selectActiveChatThreadPaneKey } from '@/features/thread-workspace/active-chat-thread'
-import { toggleThreadDockTab, useThreadDock } from '@/features/thread-workspace/thread-dock-store'
+import {
+  THREAD_DOCK_TOGGLE_ID,
+  toggleThreadDockTab,
+  useThreadDock
+} from '@/features/thread-workspace/thread-dock-store'
 import { useThreadSubagentRows } from '@/features/thread-workspace/use-thread-subagent-rows'
-import { THREAD_DOCK_TOGGLE_ID } from '@/features/thread-workspace/ThreadSubagentPanel'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { ActivityTitlebarControls } from '@/components/activity/ActivityTitlebarControls'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
@@ -114,7 +117,6 @@ function SubagentButton({ paneKey }: { paneKey: string }): React.JSX.Element | n
       {running > 0 ? (
         <span
           aria-hidden
-          data-thread-subagent-badge=""
           className="absolute -right-0.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-secondary px-1 text-3xs font-semibold leading-none text-foreground tabular-nums ring-2 ring-background"
         >
           {running > 99 ? '99+' : running}

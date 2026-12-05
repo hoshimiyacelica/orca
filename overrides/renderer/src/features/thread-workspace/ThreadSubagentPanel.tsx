@@ -13,12 +13,11 @@ import {
   openThreadDock,
   publishThreadSubagentSlot,
   readThreadDock,
+  returnFocusFromThreadDock,
   useThreadDock
 } from '@/features/thread-workspace/thread-dock-store'
 import { useThreadSubagentRows } from '@/features/thread-workspace/use-thread-subagent-rows'
 import '@/i18n/ja-overrides-catalog'
-
-export const THREAD_DOCK_TOGGLE_ID = 'shell-chat-dock-toggle'
 
 export const THREAD_SUBAGENT_TAB_ID = 'plugin:orca.thread-subagent'
 
@@ -44,7 +43,7 @@ export function handleThreadSubagentEscape(event: React.KeyboardEvent, paneKey: 
   }
   event.preventDefault()
   closeThreadDock(paneKey)
-  document.getElementById(THREAD_DOCK_TOGGLE_ID)?.focus({ preventScroll: true })
+  returnFocusFromThreadDock(paneKey)
 }
 
 export function ThreadSubagentTab({
@@ -84,9 +83,7 @@ export function ThreadSubagentPanel({ paneKey }: { paneKey: string }): React.JSX
       <div hidden={selected} className={selected ? undefined : 'flex min-h-0 flex-1 flex-col'}>
         <ThreadSubagentList paneKey={paneKey} rows={rows} />
       </div>
-      {selected ? (
-        <div ref={attachSlot} data-thread-subagent-slot="" className="min-h-0 flex-1" />
-      ) : null}
+      {selected ? <div ref={attachSlot} className="min-h-0 flex-1" /> : null}
     </>
   )
 }
