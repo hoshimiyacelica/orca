@@ -9,12 +9,17 @@ import {
   parseThreadDockRecord,
   parseThreadDockWidth
 } from '@/features/thread-workspace/thread-dock-parse'
+import {
+  sameThreadTerminalSelection,
+  type ThreadTerminalSelection
+} from '@/features/thread-workspace/thread-terminal-source'
 
-export type ThreadDockTab = 'sidebar' | 'subagent' | 'diff'
+export type ThreadDockTab = 'sidebar' | 'subagent' | 'diff' | 'terminal'
 
 export type ThreadDockSelections = Readonly<{
   subagent: Readonly<{ agentId: string }> | null
   diff: ThreadDiffSelection | null
+  terminal: ThreadTerminalSelection | null
 }>
 
 export type ThreadDockState = ThreadDockFrame &
@@ -97,7 +102,8 @@ function sameDock(left: ThreadDockState, right: ThreadDockState): boolean {
     sameThreadDockFrame(left, right) &&
     left.tab === right.tab &&
     left.selection.subagent?.agentId === right.selection.subagent?.agentId &&
-    sameThreadDiffSelection(left.selection.diff, right.selection.diff)
+    sameThreadDiffSelection(left.selection.diff, right.selection.diff) &&
+    sameThreadTerminalSelection(left.selection.terminal, right.selection.terminal)
   )
 }
 
@@ -202,6 +208,13 @@ export function selectThreadDiff(paneKey: string, diff: ThreadDiffSelection | nu
   if (diff !== null) {
     openThreadDock(paneKey, 'diff')
   }
+}
+
+export function selectThreadTerminal(
+  paneKey: string,
+  terminal: ThreadTerminalSelection | null
+): void {
+  updateThreadDock(paneKey, (dock) => ({ ...dock, selection: { ...dock.selection, terminal } }))
 }
 
 export function mapThreadDiffSelections(
