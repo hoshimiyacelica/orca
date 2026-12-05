@@ -1,4 +1,34 @@
 .ob {
+  --bg: var(--worktree-sidebar);
+  --fg: var(--worktree-sidebar-foreground);
+  --mut: var(--muted-foreground);
+  --acc: var(--worktree-sidebar-accent);
+  --div: var(--worktree-sidebar-border);
+  --bd: var(--worktree-sidebar-border);
+  --warn: var(--status-warning);
+  --unr: var(--worktree-sidebar-foreground);
+  --cl: #d97757;
+  --s-appr: var(--agent-working-text);
+  --s-done: var(--chat-state-unread);
+  --s-work: var(--muted-foreground);
+  --s-input: var(--chat-state-question);
+  --s-fail: var(--chat-state-failed);
+  --s-lbl: var(--agent-working-text);
+  --ob-wave-color: var(--worktree-sidebar-foreground);
+  --mut-90: var(--mut);
+  --mut-85: var(--mut);
+  --mut-60: var(--mut);
+  --settled-op: 1;
+  --settled-hover-op: 1;
+  color: var(--fg);
+  font-family:
+    'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI',
+    sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.dark .ob {
   --bg: #191919;
   --fg: #eaeaea;
   --mut: #a0a0a0;
@@ -7,20 +37,18 @@
   --bd: rgb(255 255 255 / 0.1);
   --warn: #eab308;
   --unr: #eaeaea;
-  --cl: #d97757;
   --s-appr: #e9a64b;
   --s-done: #5dc496;
   --s-work: rgba(237, 237, 239, 0.6);
   --s-input: #93a3fe;
   --s-fail: #f9837b;
   --s-lbl: #e9a64b;
-  color: var(--fg);
-  font-family:
-    'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI',
-    sans-serif;
-  font-size: 13px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+  --ob-wave-color: rgb(237 237 239 / 0.8);
+  --mut-90: color-mix(in srgb, var(--mut) 90%, transparent);
+  --mut-85: color-mix(in srgb, var(--mut) 85%, transparent);
+  --mut-60: color-mix(in srgb, var(--mut) 60%, transparent);
+  --settled-op: 0.55;
+  --settled-hover-op: 0.85;
 }
 .ob *,
 .ob *::before,
@@ -103,14 +131,12 @@
   color: var(--fg);
   white-space: nowrap;
 }
-.ob .hd .new-ws {
+.ob .hd .ib {
   width: 28px;
   height: 28px;
 }
 .ob .bell {
   position: relative;
-  width: 26px;
-  height: 26px;
   color: var(--mut);
 }
 .ob .bell[aria-pressed='true'] {
@@ -412,7 +438,7 @@
   width: 11px;
   height: 11px;
   overflow: hidden;
-  color: rgb(237 237 239 / 0.8);
+  color: var(--ob-wave-color, rgb(237 237 239 / 0.8));
 }
 .ob-wave i {
   position: absolute;
@@ -441,7 +467,7 @@
     'Cascadia Mono',
     Consolas,
     monospace;
-  color: rgb(237 237 239 / 0.8);
+  color: var(--ob-wave-color, rgb(237 237 239 / 0.8));
 }
 .ob-braille::after {
   content: '⠋';
@@ -593,7 +619,7 @@
   padding: 0 8px;
   font-size: 12px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--mut) 90%, transparent);
+  color: var(--mut-90);
   user-select: none;
 }
 .ob .slab .cs {
@@ -654,11 +680,11 @@
 }
 .ob .ar.settled .abtn,
 .ob .ar.settled .abody {
-  opacity: 0.55;
+  opacity: var(--settled-op);
 }
 .ob .ar.settled:hover .abtn,
 .ob .ar.settled:hover .abody {
-  opacity: 0.85;
+  opacity: var(--settled-hover-op);
 }
 .ob .aline {
   display: flex;
@@ -699,7 +725,7 @@
   padding-left: 22px;
 }
 .ob .reply.seen {
-  color: color-mix(in srgb, var(--mut) 60%, transparent);
+  color: var(--mut-60);
 }
 .ob .afoot {
   display: flex;
@@ -708,7 +734,7 @@
   gap: 6px;
   padding-left: 22px;
   font-size: 12px;
-  color: color-mix(in srgb, var(--mut) 85%, transparent);
+  color: var(--mut-85);
 }
 .ob .afoot svg {
   width: 12px;
