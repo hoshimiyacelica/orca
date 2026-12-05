@@ -7,11 +7,15 @@ import {
   type RightSidebarRoute
 } from '@/store/slices/right-sidebar/right-sidebar-route'
 import { chatPaneKeySessionId } from '@shared/agent-session/view/chat-pane-address'
+import type { GitStagingArea } from '@shared/git/status/git-status-types'
 
-export type ThreadDockTab = 'sidebar' | 'subagent'
+export type ThreadDockTab = 'sidebar' | 'subagent' | 'diff'
+
+export type ThreadDiffSelection = Readonly<{ path: string; area: GitStagingArea }>
 
 export type ThreadDockSelections = Readonly<{
   subagent: Readonly<{ agentId: string }> | null
+  diff: ThreadDiffSelection | null
 }>
 
 export type ThreadDockState = ThreadDockFrame &
@@ -33,21 +37,36 @@ const STORAGE_KEY = 'orca.overrides.threadDock'
 const LAST_WIDTH_KEY = 'orca.overrides.threadDock.lastWidth'
 export const THREAD_DOCK_DEFAULT_WIDTH = 400
 const MAX_STORED_THREADS = 200
-const NO_SELECTION: ThreadDockSelections = { subagent: null }
+const NO_SELECTION: ThreadDockSelections = { subagent: null, diff: null }
+const STAGING_AREAS: readonly GitStagingArea[] = ['staged', 'unstaged', 'untracked']
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function parseTab(raw: unknown): ThreadDockTab {
-  return raw === 'subagent' ? 'subagent' : 'sidebar'
+  return raw === 'subagent' || raw === 'diff' ? raw : 'sidebar'
+}
+
+function parseDiffSelection(raw: unknown): ThreadDiffSelection | null {
+  if (!isRecord(raw) || typeof raw.path !== 'string') {
+    return null
+  }
+  const area = STAGING_AREAS.find((candidate) => candidate === raw.area)
+  return area ? { path: raw.path, area } : null
 }
 
 function parseSelection(raw: unknown): ThreadDockSelections {
-  if (!isRecord(raw) || !isRecord(raw.subagent) || typeof raw.subagent.agentId !== 'string') {
+  if (!isRecord(raw)) {
     return NO_SELECTION
   }
-  return { subagent: { agentId: raw.subagent.agentId } }
+  return {
+    subagent:
+      isRecord(raw.subagent) && typeof raw.subagent.agentId === 'string'
+        ? { agentId: raw.subagent.agentId }
+        : null,
+    diff: parseDiffSelection(raw.diff)
+  }
 }
 
 export function parseThreadDockFrame(raw: unknown): ThreadDockFrame | null {
@@ -160,8 +179,16 @@ function sameDock(left: ThreadDockState, right: ThreadDockState): boolean {
   return (
     sameThreadDockFrame(left, right) &&
     left.tab === right.tab &&
-    left.selection.subagent?.agentId === right.selection.subagent?.agentId
+    left.selection.subagent?.agentId === right.selection.subagent?.agentId &&
+    sameThreadDiffSelection(left.selection.diff, right.selection.diff)
   )
+}
+
+export function sameThreadDiffSelection(
+  left: ThreadDiffSelection | null,
+  right: ThreadDiffSelection | null
+): boolean {
+  return left?.path === right?.path && left?.area === right?.area
 }
 
 export function sameThreadDockFrame(left: ThreadDockFrame, right: ThreadDockFrame): boolean {
@@ -246,6 +273,13 @@ export function selectThreadSubagent(paneKey: string, agentId: string | null): v
   }))
   if (agentId !== null) {
     openThreadDock(paneKey, 'subagent')
+  }
+}
+
+export function selectThreadDiff(paneKey: string, diff: ThreadDiffSelection | null): void {
+  updateThreadDock(paneKey, (dock) => ({ ...dock, selection: { ...dock.selection, diff } }))
+  if (diff !== null) {
+    openThreadDock(paneKey, 'diff')
   }
 }
 

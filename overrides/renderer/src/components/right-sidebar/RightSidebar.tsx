@@ -53,17 +53,18 @@ import {
 } from '@/features/thread-workspace/thread-dock-layout'
 import { useThreadDock } from '@/features/thread-workspace/thread-dock-store'
 import {
-  handleThreadSubagentEscape,
-  THREAD_SUBAGENT_TAB_ID,
-  ThreadSubagentPanel,
-  ThreadSubagentTab
-} from '@/features/thread-workspace/ThreadSubagentPanel'
+  handleThreadDockEscape,
+  threadDockActivityTabId,
+  threadDockOwnTab,
+  ThreadDockBody,
+  ThreadDockTabs
+} from '@/features/thread-workspace/ThreadDockTabs'
 
 function RightSidebarInner(): React.JSX.Element {
   const t = useTranslate()
   const threadDock = useThreadDockContext()
   const dockState = useThreadDock(threadDock?.paneKey ?? null)
-  const subagentActive = dockState?.tab === 'subagent'
+  const dockOwnTab = threadDock ? threadDockOwnTab(dockState?.tab) : null
   useUiLanguageRevision()
   useBotPanelMemory()
   const hasDesktopWindowChrome = shouldRenderDesktopWindowChrome({
@@ -124,7 +125,7 @@ function RightSidebarInner(): React.JSX.Element {
     () => orderedItems.filter((item) => !hidden.includes(item.id) || !item.pluginKey),
     [orderedItems, hidden]
   )
-  const activeActivityTab = subagentActive ? THREAD_SUBAGENT_TAB_ID : effectiveTab
+  const activeActivityTab = dockOwnTab ? threadDockActivityTabId(dockOwnTab) : effectiveTab
   const hiddenActiveItem = orderedItems.find(
     (item) => item.id === activeActivityTab && hidden.includes(item.id) && item.pluginKey
   )
@@ -133,7 +134,7 @@ function RightSidebarInner(): React.JSX.Element {
 
   useEffect(() => {
     if (lastRouteRequestId.current === routeRequestId) {
-      if (!rightSidebarOpen || subagentActive || creatingWorktree || effectiveTab !== 'vault') {
+      if (!rightSidebarOpen || dockOwnTab || creatingWorktree || effectiveTab !== 'vault') {
         setFocusVaultSearch(false)
       }
       return
@@ -142,7 +143,7 @@ function RightSidebarInner(): React.JSX.Element {
     setFocusVaultSearch(
       routeFocusesVaultSearch &&
         rightSidebarOpen &&
-        !subagentActive &&
+        !dockOwnTab &&
         !creatingWorktree &&
         rightSidebarTab === 'vault' &&
         effectiveTab === 'vault' &&
@@ -151,7 +152,7 @@ function RightSidebarInner(): React.JSX.Element {
   }, [
     routeRequestId,
     rightSidebarOpen,
-    subagentActive,
+    dockOwnTab,
     rightSidebarTab,
     effectiveTab,
     creatingWorktree,
@@ -213,7 +214,7 @@ function RightSidebarInner(): React.JSX.Element {
   )
 
   const panelContent =
-    rightSidebarOpen && !subagentActive ? (
+    rightSidebarOpen && !dockOwnTab ? (
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent">
         {creatingWorktree ? (
           <div className="flex flex-1 items-center justify-center px-4 text-center text-[11px] text-muted-foreground">
@@ -291,7 +292,7 @@ function RightSidebarInner(): React.JSX.Element {
       <div
         ref={containerRef}
         onKeyDown={
-          threadDock ? (event) => handleThreadSubagentEscape(event, threadDock.paneKey) : undefined
+          threadDock ? (event) => handleThreadDockEscape(event, threadDock.paneKey) : undefined
         }
         className={cn(
           'relative flex-shrink-0 flex flex-row',
@@ -325,7 +326,7 @@ function RightSidebarInner(): React.JSX.Element {
               isBotPage={isBotPage}
               dockTabs={
                 threadDock && rightSidebarOpen ? (
-                  <ThreadSubagentTab paneKey={threadDock.paneKey} active={subagentActive} />
+                  <ThreadDockTabs paneKey={threadDock.paneKey} tab={dockOwnTab} />
                 ) : undefined
               }
             />
@@ -341,8 +342,8 @@ function RightSidebarInner(): React.JSX.Element {
           )}
 
           {panelContent}
-          {threadDock && rightSidebarOpen && subagentActive ? (
-            <ThreadSubagentPanel paneKey={threadDock.paneKey} />
+          {threadDock && rightSidebarOpen && dockOwnTab ? (
+            <ThreadDockBody paneKey={threadDock.paneKey} tab={dockOwnTab} />
           ) : null}
         </div>
 

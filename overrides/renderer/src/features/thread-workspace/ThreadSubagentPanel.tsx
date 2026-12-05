@@ -1,7 +1,5 @@
 import { useCallback, useMemo } from 'react'
 import { UsersRound } from 'lucide-react'
-import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
-import { closeNativeChatSubagentOnEscape } from '@/components/native-chat/subagents/native-chat-open-subagent'
 import {
   ActivityBarButton,
   type ActivityBarItem
@@ -9,42 +7,14 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { ThreadSubagentList } from '@/features/thread-workspace/ThreadSubagentList'
 import {
-  closeThreadDock,
   openThreadDock,
   publishThreadSubagentSlot,
-  readThreadDock,
-  returnFocusFromThreadDock,
   useThreadDock
 } from '@/features/thread-workspace/thread-dock-store'
 import { useThreadSubagentRows } from '@/features/thread-workspace/use-thread-subagent-rows'
 import '@/i18n/ja-overrides-catalog'
 
 export const THREAD_SUBAGENT_TAB_ID = 'plugin:orca.thread-subagent'
-
-export function handleThreadSubagentEscape(event: React.KeyboardEvent, paneKey: string): void {
-  const target = event.target
-  if (
-    event.key !== 'Escape' ||
-    event.defaultPrevented ||
-    !(target instanceof Element) ||
-    !event.currentTarget.contains(target) ||
-    isEditableTarget(target) ||
-    target.closest('[role="menu"], [role="listbox"], [role="dialog"]')
-  ) {
-    return
-  }
-  const dock = readThreadDock(paneKey)
-  if (dock.tab !== 'subagent') {
-    return
-  }
-  if (dock.selection.subagent) {
-    closeNativeChatSubagentOnEscape(event, paneKey)
-    return
-  }
-  event.preventDefault()
-  closeThreadDock(paneKey)
-  returnFocusFromThreadDock(paneKey)
-}
 
 export function ThreadSubagentTab({
   paneKey,
