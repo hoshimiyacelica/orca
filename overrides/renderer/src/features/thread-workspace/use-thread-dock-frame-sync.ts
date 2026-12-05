@@ -41,9 +41,15 @@ function applyFrame(frame: ThreadDockFrame): void {
 
 export function useThreadDockFrameSync(): void {
   useEffect(() => {
-    let workspaceFrame =
-      readStored(WORKSPACE_FRAME_KEY, parseThreadDockFrame, null) ?? frameOf(useAppStore.getState())
+    const storedWorkspaceFrame = readStored(WORKSPACE_FRAME_KEY, parseThreadDockFrame, null)
+    let workspaceFrame = storedWorkspaceFrame ?? frameOf(useAppStore.getState())
+    let workspaceFrameKnown = storedWorkspaceFrame !== null
     let restoring = false
+    const keepWorkspaceFrame = (frame: ThreadDockFrame): void => {
+      workspaceFrame = frame
+      workspaceFrameKnown = true
+      writeStored(WORKSPACE_FRAME_KEY, frame)
+    }
     const applyContext = (paneKey: string | null): void => {
       restoring = true
       try {
@@ -54,26 +60,31 @@ export function useThreadDockFrameSync(): void {
     }
     const initialPaneKey = selectActiveChatThreadPaneKey(useAppStore.getState())
     if (initialPaneKey !== null) {
-      writeStored(WORKSPACE_FRAME_KEY, workspaceFrame)
+      keepWorkspaceFrame(workspaceFrame)
     }
     applyContext(initialPaneKey)
     return useAppStore.subscribe((state, previous) => {
-      if (restoring) {
+      if (restoring || !state.persistedUIReady) {
         return
       }
       const paneKey = selectActiveChatThreadPaneKey(state)
+      if (!previous.persistedUIReady) {
+        if (!workspaceFrameKnown) {
+          keepWorkspaceFrame(frameOf(state))
+        }
+        applyContext(paneKey)
+        return
+      }
       const previousPaneKey = selectActiveChatThreadPaneKey(previous)
       const sidebarRequested =
         state.rightSidebarRouteRequestId !== previous.rightSidebarRouteRequestId
       if (paneKey !== previousPaneKey) {
         if (previousPaneKey === null) {
-          workspaceFrame = frameOf(previous)
-          writeStored(WORKSPACE_FRAME_KEY, workspaceFrame)
+          keepWorkspaceFrame(frameOf(previous))
         }
         if (sidebarRequested) {
           if (paneKey === null) {
-            workspaceFrame = frameOf(state)
-            writeStored(WORKSPACE_FRAME_KEY, workspaceFrame)
+            keepWorkspaceFrame(frameOf(state))
           } else {
             const { width } = readThreadDock(paneKey)
             writeThreadDockFrame(paneKey, { ...frameOf(state), width }, true)
@@ -87,8 +98,7 @@ export function useThreadDockFrameSync(): void {
         return
       }
       if (paneKey === null) {
-        workspaceFrame = frame
-        writeStored(WORKSPACE_FRAME_KEY, frame)
+        keepWorkspaceFrame(frame)
         return
       }
       writeThreadDockFrame(paneKey, frame, sidebarRequested)
