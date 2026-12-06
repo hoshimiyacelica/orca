@@ -48,11 +48,8 @@ export type NativeChatSessionOptionPickersProps = {
   snapshot: SessionOptionDescriptor[]
   isWorking: boolean
   pickerRequest?: NativeChatOptionPickerRequest | null
-
   focusComposer?: () => void
-
   harnessSwitch?: NativeChatHarnessSwitchControl | null
-
   defaultOpen?: boolean
   agent?: string
 }
@@ -72,7 +69,6 @@ function SessionOptionPopover(props: {
   model: SessionOptionDescriptor
   options: readonly SessionOptionDescriptor[]
   isWorking: boolean
-
   pendingIds: ReadonlySet<string>
   request: NativeChatOptionPickerRequest | null
   onSet: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
@@ -182,7 +178,7 @@ function SessionOptionPopover(props: {
     props.onAction(descriptor)
   }
 
-  const contextAgent = shownAgent ?? props.agent
+  const contextAgent = harnessSwitch ? harnessSwitch.activeAgent : props.agent
   return (
     <ModelPickerAgentContext.Provider
       value={contextAgent && isTuiAgent(contextAgent) ? contextAgent : null}
@@ -191,10 +187,10 @@ function SessionOptionPopover(props: {
         <NativeChatSessionOptionPickerTrigger
           agent={shownAgent ?? props.agent}
           modelId={
-            targetSelection?.options?.model ??
-            pendingSwitch?.model ??
-            model.fallbackModel ??
-            (model.kind.type === 'select' ? model.kind.currentValue : undefined)
+            pendingSwitch
+              ? pendingSwitch.model
+              : (model.fallbackModel ??
+                (model.kind.type === 'select' ? model.kind.currentValue : undefined))
           }
           agentLabel={shownAgentLabel}
           modelLabel={modelLabel}
