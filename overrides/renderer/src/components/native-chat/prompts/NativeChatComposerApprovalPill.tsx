@@ -99,7 +99,7 @@ export function NativeChatComposerApprovalPill({
                   onCancel()
                 }
               }}
-              className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[26px] border border-chat-composer-border bg-chat-composer-surface backdrop-blur-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[26px] border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div
                 data-native-chat-dock-pinned=""
@@ -161,9 +161,10 @@ export function NativeChatComposerApprovalPill({
                       aria-describedby={isPrimary && hasContent ? contentId : undefined}
                       disabled={isSubmitting}
                       onClick={() => onChoose(option.send)}
-                      className={
-                        isPrimary ? 'bg-composer-send hover:bg-composer-send/90' : undefined
-                      }
+                      className={cn(
+                        'h-auto max-w-full min-h-7 py-1 text-left whitespace-normal',
+                        isPrimary && 'bg-composer-send hover:bg-composer-send/90'
+                      )}
                     >
                       {option.label}
                     </Button>
