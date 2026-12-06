@@ -24,6 +24,8 @@
   --workspace-status-in-progress: var(--chat-state-approval);
   --workspace-status-in-review: var(--pr-merged);
   --workspace-status-done: var(--chat-state-unread);
+  --composer-send: var(--primary);
+  --context-ring-track: var(--border);
 }
 
 .dark {
@@ -87,6 +89,8 @@
   --chat-composer-mix: 0%;
   --chat-composer-base: #08080826;
   --chat-muted-foreground: rgb(237 237 239 / 0.6);
+  --composer-send: #ececee;
+  --context-ring-track: #ffffff2e;
 }
 
 [data-sonner-toaster],
