@@ -28,7 +28,7 @@ export function completeSidebarChat(
     return
   }
   if (!next || !openSidebarChat(next.address)) {
-    void openNewChat()
+    openNewChat()
   }
   toast(t('overrides.sidebarChats.markedDone', 'Marked as done'), {
     action: {

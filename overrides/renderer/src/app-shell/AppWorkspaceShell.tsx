@@ -22,6 +22,8 @@ import { ThreadWorkspaceRow } from '@/features/thread-workspace/ThreadWorkspaceR
 import { useThreadDockFrameSync } from '@/features/thread-workspace/use-thread-dock-frame-sync'
 import { useThreadDiffSelectionFollow } from '@/features/thread-workspace/thread-diff-selection'
 import { useThreadTerminalSelectionPrune } from '@/features/thread-workspace/thread-terminal-selection'
+import { ThreadDraftSurface } from '@/features/thread-draft/ThreadDraftSurface'
+import { useThreadDraftOpen } from '@/features/thread-draft/thread-draft-store'
 
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 
@@ -163,6 +165,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'terminal' && !hasActiveWorktree && !creationLayoutActive ? (
         <Landing />
       ) : null}
+      {activeView === 'terminal' ? <ThreadDraftSurface /> : null}
     </>
   )
 }
@@ -180,7 +183,9 @@ export function AppWorkspaceShell(props: {
   const sidebarScrollRefs = { scrollOffsetRef, scrollAnchorRef }
   const { setOpenWithFocus } = floatingWorkspace
   const capturingPluginShot = usePluginViewCaptureStore((s) => s.capturing)
-  const threadPaneKey = useAppStore(selectActiveChatThreadPaneKey)
+  const activeThreadPaneKey = useAppStore(selectActiveChatThreadPaneKey)
+  const draftOpen = useThreadDraftOpen()
+  const threadPaneKey = draftOpen ? null : activeThreadPaneKey
   useThreadDockFrameSync()
   useThreadDiffSelectionFollow()
   useThreadTerminalSelectionPrune()

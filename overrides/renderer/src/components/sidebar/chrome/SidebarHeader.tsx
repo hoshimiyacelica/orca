@@ -88,6 +88,7 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
   const [view, setView] = useSidebarChatPreference('view')
   const keybindings = useAppStore((s) => s.keybindings)
   const searchShortcut = formatPrimaryShortcutLabel('worktree.palette', keybindings)
+  const newChatShortcut = formatPrimaryShortcutLabel('workspace.create', keybindings)
   const activity = view === 'activity'
   const toggleLabel = activity
     ? t('overrides.sidebarChats.switchToOrganized', 'Switch to organized view')
@@ -104,11 +105,11 @@ const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
       <TopRow
         icon={<NewChatIcon className="size-4" />}
         label={t('overrides.sidebarChats.newChat', 'New chat')}
-        shortcut={null}
+        shortcut={newChatShortcut}
         emphasized
         onClick={() => {
           bots.setOpen(false)
-          void openNewChat()
+          openNewChat()
         }}
       />
       <TopRow

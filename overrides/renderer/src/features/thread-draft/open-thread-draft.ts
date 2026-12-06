@@ -1,0 +1,219 @@
+import { toast } from 'sonner'
+import { useAppStore } from '@/store'
+import type { AppState } from '@/store/types'
+import { translate } from '@/i18n/i18n'
+import { selectActiveTabForWorktree } from '@/store/slices/tabs/active-tab-selection'
+import { readNewAgentTabDefault } from '@/components/terminal/keyboard-shortcuts/terminal-agent-tab-shortcut'
+import { resolveDefaultAgentForWorktreeNewTab } from '@/lib/agent-session/launch/shortcuts/agent-tab-shortcuts'
+import { readDetectedAgentsForWorktree } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
+import { readHostModelCatalogSnapshot } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
+import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
+import { structuredLaunchSeedOptions } from '@shared/native-chat/input/session-options/native-chat-session-option-defaults'
+import { isLocalExecutionHost } from '@shared/execution-host/execution-host'
+import { createNonSecureContextUuid } from '@shared/identifiers/non-secure-context-uuid'
+import type { TuiAgent } from '@shared/agent-launch/catalog/tui-agent'
+import {
+  catalogSelectionAvailability,
+  draftSelectionFromOptions,
+  resolveDraftModel,
+  type DraftModelSelection,
+  type ThreadDraftReason,
+  type ThreadDraftTarget
+} from '@/features/thread-draft/thread-draft-model'
+import type { ResolvedThreadDraftTarget } from '@/features/thread-draft/thread-draft-target'
+import {
+  closeThreadDraft,
+  readChatModelSelection,
+  readThreadDraft,
+  subscribeThreadDraft,
+  updateThreadDraft,
+  writeThreadDraft,
+  type ThreadDraftState
+} from '@/features/thread-draft/thread-draft-store'
+
+function sameTarget(a: ThreadDraftTarget, b: ThreadDraftTarget): boolean {
+  if (a.kind === 'unselected' || b.kind === 'unselected') {
+    return a.kind === b.kind
+  }
+  return a.workspaceId === b.workspaceId && a.hostId === b.hostId
+}
+
+function draftSelection(
+  state: AppState,
+  target: ThreadDraftTarget,
+  activeChat: DraftModelSelection | undefined,
+  defaultAgent: TuiAgent | null
+): DraftModelSelection | null {
+  const agent = defaultAgent ?? activeChat?.agent
+  if (!agent) {
+    return null
+  }
+  const workspaceId = target.kind === 'workspace' ? target.workspaceId : null
+  const runtime =
+    target.kind === 'workspace' ? structuredAgentSessionTargetForHost(target.hostId) : null
+  const detected = workspaceId ? readDetectedAgentsForWorktree(state, workspaceId) : null
+  const isAvailable = (selection: DraftModelSelection): boolean => {
+    if (detected && !detected.includes(selection.agent)) {
+      return false
+    }
+    const catalog = runtime
+      ? readHostModelCatalogSnapshot(runtime, selection.agent, {
+          newLaunch: true,
+          ...(workspaceId ? { worktree: toRuntimeWorktreeSelector(workspaceId) } : {}),
+          seedsModel: false
+        })
+      : undefined
+    return catalogSelectionAvailability(catalog)(selection)
+  }
+  const lastUsed =
+    target.kind === 'workspace' && isLocalExecutionHost(target.hostId)
+      ? draftSelectionFromOptions(agent, structuredLaunchSeedOptions(state.settings, agent))
+      : undefined
+  return resolveDraftModel({
+    activeChat,
+    lastUsed,
+    providerDefault: { kind: 'provider-default', agent },
+    isAvailable
+  })
+}
+
+function activeChatSelection(state: AppState): DraftModelSelection | undefined {
+  const activeId = state.activeWorktreeId
+  const tab = activeId ? selectActiveTabForWorktree(state, activeId) : null
+  return readChatModelSelection(tab?.id)
+}
+
+function defaultAgentFor(state: AppState, target: ThreadDraftTarget): TuiAgent | null {
+  return target.kind === 'workspace' ? readNewAgentTabDefault(state, target.workspaceId) : null
+}
+
+function resolveAgentLater(draftId: string, target: ThreadDraftTarget): void {
+  if (target.kind !== 'workspace') {
+    return
+  }
+  void resolveDefaultAgentForWorktreeNewTab(useAppStore.getState, target.workspaceId).then(
+    (agent) => {
+      if (!agent) {
+        toast.message(
+          translate(
+            'auto.components.Terminal.5b2c1a9e44',
+            'No agent CLI detected — install one or pick a default agent in Settings.'
+          )
+        )
+        return
+      }
+      updateThreadDraft(draftId, (draft) =>
+        draft.selection
+          ? draft
+          : {
+              ...draft,
+              agent,
+              selection: draftSelection(useAppStore.getState(), draft.target, undefined, agent)
+            }
+      )
+    },
+    (error: unknown) => console.error('thread draft: default agent lookup failed', error)
+  )
+}
+
+function navigationKey(state: AppState): string {
+  const activeId = state.activeWorktreeId
+  const tab = activeId ? selectActiveTabForWorktree(state, activeId) : null
+  return [
+    state.activeView,
+    activeId ?? '',
+    tab?.id ?? '',
+    state.activePendingCreationId ?? ''
+  ].join('\u0000')
+}
+
+let navigationWatch: (() => void) | null = null
+
+function closeOnNavigation(): void {
+  if (navigationWatch) {
+    return
+  }
+  let last = navigationKey(useAppStore.getState())
+  const stopStore = useAppStore.subscribe((state) => {
+    const next = navigationKey(state)
+    if (next !== last) {
+      last = next
+      closeThreadDraft()
+    }
+  })
+  const stopDraft = subscribeThreadDraft(() => {
+    if (readThreadDraft() === null) {
+      stopStore()
+      stopDraft()
+      navigationWatch = null
+    }
+  })
+  navigationWatch = () => {
+    stopStore()
+    stopDraft()
+  }
+}
+
+export function openThreadDraft(resolved: ResolvedThreadDraftTarget): void {
+  const existing = readThreadDraft()
+  if (existing && sameTarget(existing.target, resolved.target)) {
+    writeThreadDraft({ ...existing, focusRequest: existing.focusRequest + 1 })
+    return
+  }
+  const state = useAppStore.getState()
+  const selection = draftSelection(
+    state,
+    resolved.target,
+    activeChatSelection(state),
+    defaultAgentFor(state, resolved.target)
+  )
+  const draft: ThreadDraftState = {
+    id: createNonSecureContextUuid(),
+    target: resolved.target,
+    reason: resolved.reason,
+    agent: selection?.agent ?? null,
+    selection,
+    explicitSelection: false,
+    options: {},
+    focusRequest: (existing?.focusRequest ?? 0) + 1
+  }
+  writeThreadDraft(draft)
+  closeOnNavigation()
+  if (!selection) {
+    resolveAgentLater(draft.id, draft.target)
+  }
+}
+
+export function changeThreadDraftTarget(
+  target: ThreadDraftTarget,
+  reason: ThreadDraftReason
+): void {
+  const draft = readThreadDraft()
+  if (!draft || sameTarget(draft.target, target)) {
+    return
+  }
+  const state = useAppStore.getState()
+  const selection = draft.explicitSelection
+    ? draft.selection
+    : draftSelection(state, target, draft.selection ?? undefined, defaultAgentFor(state, target))
+  writeThreadDraft({
+    ...draft,
+    target,
+    reason,
+    agent: selection?.agent ?? draft.agent,
+    selection,
+    focusRequest: draft.focusRequest + 1
+  })
+  if (!selection) {
+    resolveAgentLater(draft.id, target)
+  }
+}
+
+export function renewThreadDraft(draftId: string): void {
+  updateThreadDraft(draftId, (draft) => ({
+    ...draft,
+    id: createNonSecureContextUuid(),
+    focusRequest: draft.focusRequest + 1
+  }))
+}

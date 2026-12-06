@@ -11,6 +11,7 @@ import { toggleAgentDashboardFromShortcut } from '@/hooks/app-commands/agent-das
 import { openNewWorkspaceFromShortcut } from '@/hooks/app-commands/new-workspace-command'
 import { canNavigateWorktreeHistory } from '@/app-shell/chrome/titlebar-worktree-history-controls'
 import { hideStatusBarByDefault } from '@/components/status-bar/status-bar-hidden-by-default'
+import { openNewChat } from '@/components/sidebar-chats/open-project-new-chat'
 
 export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void {
   unsubs.push(
@@ -29,8 +30,12 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
   )
 
   unsubs.push(
-    window.api.ui.onOpenNewWorkspace(() => {
+    window.api.ui.onOpenNewWorkspace((request?: Readonly<{ draft?: true }>) => {
       const store = useAppStore.getState()
+      if (request?.draft && store.activeView === 'terminal') {
+        openNewChat()
+        return
+      }
       openNewWorkspaceFromShortcut(store)
     })
   )
