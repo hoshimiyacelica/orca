@@ -6,7 +6,16 @@ import {
 } from '@upstream-shared/keybindings/window-shortcut-policy'
 import type { KeybindingOverrides } from '@upstream-shared/keybindings/types'
 
-export * from '@upstream-shared/keybindings/window-shortcut-policy'
+export {
+  getWindowShortcutActionId,
+  isRecentTabSwitcherCommitRelease,
+  isWindowShortcutModifierChord,
+  matchesRecentTabSwitcherChord,
+  nativeZoomCommandMatchesKeybindings,
+  windowShortcutActionCapturesTerminal,
+  type WindowShortcutInput,
+  type WindowShortcutResolveOptions
+} from '@upstream-shared/keybindings/window-shortcut-policy'
 
 export type NewWorkspaceShortcutRequest = Readonly<{ draft?: true }>
 

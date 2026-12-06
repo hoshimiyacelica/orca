@@ -5,7 +5,11 @@ import {
 } from '@upstream/lib/agent-session/structured-agent-session-provisional-tab'
 import { takeThreadDraftBackgroundLaunch } from '@/features/thread-draft/thread-draft-background-launch'
 
-export * from '@upstream/lib/agent-session/structured-agent-session-provisional-tab'
+export {
+  structuredLaunchOwner,
+  type ProvisionalLaunchArgs,
+  type StructuredAgentSessionProvisionalLaunch
+} from '@upstream/lib/agent-session/structured-agent-session-provisional-tab'
 
 export function beginStructuredAgentSessionProvisionalLaunch(
   args: ProvisionalLaunchArgs

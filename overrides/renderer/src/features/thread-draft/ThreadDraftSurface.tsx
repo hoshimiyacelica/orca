@@ -69,7 +69,9 @@ function reasonText(draft: ThreadDraftState, t: Translate): string {
         'Starting in the last chat’s project ({{name}})',
         { name }
       )
-    default:
+    case 'group':
+    case 'picked':
+    case 'none':
       return t('overrides.threadDraft.reasonPicked', 'Starting in {{name}}', { name })
   }
 }
