@@ -22,7 +22,9 @@ import {
   type ContextUsageLevel
 } from '@/components/native-chat/composer/controls/native-chat-context-usage-level'
 
-const ROW_TEXT = 'min-w-0 text-xs leading-4'
+const TARGET_TEXT = 'min-w-0 text-xs leading-4'
+
+const ROW_TEXT = `${TARGET_TEXT} overflow-x-clip text-ellipsis whitespace-nowrap`
 
 const RING_CLASSES =
   'flex [&_svg]:size-3 [&_circle:first-child]:stroke-context-ring-track [&_circle:first-child]:opacity-100'
@@ -44,13 +46,16 @@ export function NativeChatComposerDetails({
   terminalTabId,
   structuredTransport,
   pendingCreationId
-}: NativeChatComposerDetailsProps): React.JSX.Element {
+}: NativeChatComposerDetailsProps): React.JSX.Element | null {
   const targetShown = useAppStore((state) => state.settings?.nativeChatComposerDetails === true)
   const contextUsage = structuredTransport?.contextUsage ?? null
   const usage = useMemo(
     () => (contextUsage ? summarizeContextUsage(contextUsage) : null),
     [contextUsage]
   )
+  if (!targetShown && !usage) {
+    return null
+  }
   return (
     <div
       data-composer-details=""
@@ -64,9 +69,11 @@ export function NativeChatComposerDetails({
         />
       ) : null}
       <span className="ml-auto flex shrink-0 items-center gap-1">
-        <span className="flex min-w-0 items-center empty:hidden">
-          <NativeChatAntigravityAuthChip textClassName={ROW_TEXT} />
-        </span>
+        {targetShown ? (
+          <span className="flex min-w-0 items-center empty:hidden [&>button]:h-7">
+            <NativeChatAntigravityAuthChip textClassName={ROW_TEXT} />
+          </span>
+        ) : null}
         {usage ? (
           <span
             data-composer-context-level={contextUsageLevel(usage.percentage)}
@@ -145,7 +152,7 @@ function ComposerTargetChip({
           onClick={() => void copyPath()}
         >
           <Icon className="size-3.5 shrink-0" aria-hidden />
-          <FadingText className={ROW_TEXT}>{label}</FadingText>
+          <FadingText className={TARGET_TEXT}>{label}</FadingText>
         </button>
       </TooltipTrigger>
       {path ? (
