@@ -2,6 +2,7 @@ import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-
 import { captureAgentTabLaunchContext } from '@/lib/agent-session/launch/pane/agent-tab-launch-context'
 import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
 import type { AgentTabLaunchOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-host-agents'
+import { markThreadDraftBackgroundLaunch } from '@/features/thread-draft/thread-draft-background-launch'
 import {
   threadDraftLaunchArgs,
   type SendableThreadDraft,
@@ -16,6 +17,7 @@ export function sendThreadDraft(input: {
   const { draft, mode, requestId } = input
   const { workspaceId, hostId } = draft.target
   if (mode === 'background') {
+    markThreadDraftBackgroundLaunch(requestId)
     return launchAgentInNewTabWithOutcome(threadDraftLaunchArgs({ draft, mode, requestId }))
   }
   const activated = activateAndRevealWorkspace(workspaceId, {
