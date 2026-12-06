@@ -6,6 +6,7 @@ import {
   structuredAgentSessionTargetForHost
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import type { StructuredThreadAddress } from '@/components/sidebar-chats/sidebar-chat-rows'
+import { closeThreadDraft } from '@/features/thread-draft/thread-draft-store'
 
 export function openSidebarChat(address: StructuredThreadAddress): boolean {
   const state = useAppStore.getState()
@@ -28,6 +29,7 @@ export function openSidebarChat(address: StructuredThreadAddress): boolean {
   if (activated === false) {
     return false
   }
+  closeThreadDraft()
   return activateStructuredAgentSessionTab({
     worktreeId: address.workspaceId,
     tabId: tab.id,

@@ -166,5 +166,12 @@
   "overrides.composer.placeholderNew": "Orca で何でも頼めます",
   "overrides.composer.placeholderFollowUp": "追加の変更を頼む…",
   "overrides.composer.accountChip": "{{provider}} のアカウント: {{account}}",
-  "overrides.composer.targetChip": "実行先: {{target}}"
+  "overrides.composer.targetChip": "実行先: {{target}}",
+  "overrides.threadDraft.heading": "{{project}} で何をしますか？",
+  "overrides.threadDraft.reasonNone": "実行先を選ぶと送信できます",
+  "overrides.threadDraft.reasonScope": "絞り込み中の {{name}} で始めます",
+  "overrides.threadDraft.reasonRecent": "直前のチャットのプロジェクト ({{name}}) で始めます",
+  "overrides.threadDraft.reasonPicked": "{{name}} で始めます",
+  "overrides.threadDraft.pickTarget": "プロジェクトを選ぶ",
+  "overrides.threadDraft.agentPending": "使うエージェントを確認しています…"
 }

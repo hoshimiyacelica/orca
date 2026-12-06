@@ -1,4 +1,4 @@
-import { forwardRef, useMemo } from 'react'
+import { forwardRef, useEffect, useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { NativeChatTextAttachmentScope } from '@/components/native-chat/media/text/NativeChatTextAttachments'
 import { NativeChatComposerPane } from '@/components/native-chat/composer/NativeChatComposerPane'
@@ -15,6 +15,10 @@ import { chatAccountHost } from '@/components/native-chat/composer/controls/comp
 import { pendingChatAccountOwner } from '@/lib/workspace/ownership/visible-account-surface'
 import { runtimeRpcTargetForAuthorityKey } from '@/runtime/rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/runtime-client-target'
+import { isTuiAgent } from '@shared/agent-launch/catalog/tui-agent-config'
+import { draftSelectionFromSnapshot } from '@/features/thread-draft/thread-draft-model'
+import { recordChatModelSelection } from '@/features/thread-draft/thread-draft-store'
+import { THREAD_DRAFT_SCOPE_KEY } from '@/features/thread-draft/thread-draft-scope'
 
 type StagedHostId = ReturnType<typeof pendingChatAccountOwner>['hostId']
 
@@ -62,6 +66,27 @@ export const NativeChatComposer = forwardRef<NativeChatComposerHandle, NativeCha
       }),
       [conversationStarted, accountsShown, creationId, stagedHostId, environmentId, chatPath]
     )
+    const chatSelection =
+      transport && transport.sessionId !== THREAD_DRAFT_SCOPE_KEY && isTuiAgent(props.agent)
+        ? draftSelectionFromSnapshot(props.agent, transport.optionSnapshot)
+        : undefined
+    const chatAgent = chatSelection?.agent
+    const chatModel = chatSelection?.kind === 'model' ? chatSelection.modelId : undefined
+    const chatEffort = chatSelection?.kind === 'model' ? chatSelection.effort : undefined
+    useEffect(() => {
+      recordChatModelSelection(
+        props.terminalTabId,
+        chatAgent && chatModel
+          ? {
+              kind: 'model',
+              agent: chatAgent,
+              modelId: chatModel,
+              ...(chatEffort ? { effort: chatEffort } : {})
+            }
+          : undefined
+      )
+      return () => recordChatModelSelection(props.terminalTabId, undefined)
+    }, [props.terminalTabId, chatAgent, chatModel, chatEffort])
     return (
       <NativeChatComposerPillContext.Provider value={pillState}>
         <NativeChatTextAttachmentScope enabled={Boolean(transport)}>

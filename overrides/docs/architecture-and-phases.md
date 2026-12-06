@@ -666,7 +666,7 @@ export const getCmdJQuickActions: () => CmdJQuickAction[]
 `SidebarNav` は上流のナビゲーション行をすべて隠すだけで、Phase 2 でも変えない。ui-spec §3.1 の上段の行（`新しいチャット`、`検索`、`ボット`）は、差し替えた `components/sidebar/chrome/SidebarHeader.tsx` の `TopRow` が描く。
 
 - 各行は `md`（32px）の 1 行のリストの行で、左に `16px` のアイコン、右端にショートカットを 3 段目の文字色で置く。ホバー中は `bg-surface-hover`、押下中は `bg-surface-pressed` にする。
-- `新しいチャット` は `open-project-new-chat.ts` の `openNewChat()` を呼び、開いているワークスペース（フォルダーワークスペースを含む。なければ非表示でない先頭のプロジェクト）で、エージェントの新しいタブを開く。§3.3 の空ドラフトを開く形にはまだ変えていない。`Mod+N` は今も新しいワークスペースの作成画面を開くため（§3.3 の `Mod+N` の割り当ての変更は未実装）、この行にはショートカットを表示しない。
+- `新しいチャット` は `open-project-new-chat.ts` の `openNewChat()` を呼び、§3.3 の空ドラフトを開く。実行先は `resolveThreadDraftTarget` が決める。右端には `workspace.create` の割り当てのうち Shift を含まない最初のもの（既定では `Mod+N`）を `formatNewChatShortcutLabel` で表示する。グループの見出しの `+` は、プロジェクトでは `openProjectNewChat(repo)`、ワークツリーでは `openNewChatInWorkspace(id, hostId)`、フォルダーワークスペースでは `openNewChatInFolderWorkspace(id)` を呼び、どれも見出しの実行先で空ドラフトを開く。
 - `検索` は `openModal('worktree-palette')` で §3.9 のコマンドパレットを開き、`worktree.palette` の割り当てを表示する。
 - `ボット` は `useBotsEnabled()` が `true` のときだけ表示し、`sidebar-bots-mode.ts` の `useSidebarBotsMode` が持つ開閉（`orca.overrides.sidebarChats.botsOpen`）を切り替える。開いている行は `aria-pressed` で `bg-surface-selected` にする。開いている間、`SidebarHeader` は絞り込みの行と隠している旨の 1 行を描かない。
 
@@ -941,11 +941,12 @@ export function buildActivitySections(input: {
 
 #### ショートカット分岐・ドラフト・送信動作
 
-- **`Mod+N` vs `Mod+Shift+N`**: チャット画面における既定 `Mod+N` は新規チャットドラフト作成へ割り当て、`Mod+Shift+N` およびコマンドパレットからのワークスペース作成（[definitions-core-1.ts#L65-L72](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/keybindings/definitions-core-1.ts#L65-L72)）を残す。上流の `workspace.create` は `Mod+N` と `Mod+Shift+N` の両方を既定の割り当てに持つ。Electron 側のショートカット受信（[workspace-shortcut-ipc-bridge.ts#L31-L36](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/hooks/app-commands/workspace-shortcut-ipc-bridge.ts#L31-L36)）に画面分岐を置き、同時発火を防止する。このファイルは数字キーでの移動（§3.6）とステータスバー（§2.3）のために現在すでに差し替えてあり、`onOpenNewWorkspace` は上流と同じく `openNewWorkspaceFromShortcut` を呼んでいる。
-- **実行先の決定**: `ThreadDraftTarget` は ui-spec §4.1 の順で決める。範囲のドロップダウン（§3.6）で 1 つのプロジェクトに絞り込んでいればそのプロジェクトのメインのワークスペース、そうでなければ直前に開いていたチャットのプロジェクトのメインのワークスペースとする。グループの見出しの `+` から開いた場合は、その見出しのプロジェクトかワークツリーとする。プロジェクトのメインのワークスペースを選ぶ処理は、現在ある `open-project-new-chat.ts` の `projectChatWorktree` を共通化して使う。決められない場合は `{ kind: 'unselected' }` とし、本文の入力は許して送信だけを止める。
-- **即座に書ける状態**: `New Chat` 起動時は `draftId` 付きの `ThreadDraft` を中央に表示し、初回フレームで本文エディターへフォーカスする。カタログ取得完了を待たずに入力を開始でき、既存エディターの IME・添付・ドラフトストア契約（[native-chat-composer-types.ts#L49-L112](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/native-chat-composer-types.ts#L49-L112)）を共用する。
-- **モデル初期値解決順位**: `resolveDraftModel` により **プロジェクト明示既定 → 開く直前のアクティブチャット → 最終使用設定 → 対象プロバイダ既定** の順に利用可能候補を解決する。モデルが無効な場合は次候補へフォールバックし、推論レベルだけが不適合な場合は同一モデルでレベル指定を省略する。カタログ遅延応答が利用者の明示選択を上書きしない。
-- **フォアグラウンド送信とバックグラウンド投入（`Mod+Enter`）**: 送信ごとに `requestId` と入力スナップショットを固定し、`mode: 'foreground'` は `activate: true`（[structured-agent-session-launch.ts#L172-L240](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/agent-session/launch/structured-agent-session-launch.ts#L172-L240)）で即座にセッションを開く。ドラフト上の `Mod+Enter`（`mode: 'background'`）は `activate: false` で投入してアクティビティ表示の `優先` に実行中として載せつつ、中央には同一ターゲットの新しい空ドラフトを残す。既存チャット上の送信キーとキュー操作（[use-native-chat-composer-keydown.ts#L73-L214](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/editor/use-native-chat-composer-keydown.ts#L73-L214)）は従来どおり維持する。
+- **`Mod+N` と `Mod+Shift+N`**: 上流の `workspace.create` は `Mod+N` と `Mod+Shift+N` の両方を既定の割り当てに持ち（[definitions-core-1.ts#L65-L72](file:///C:/devs/github.com/hoshimiyacelica/orca/src/shared/keybindings/definitions-core-1.ts#L65-L72)）、メインプロセスが `ui:openNewWorkspace` を送る。差し替えた `shared/keybindings/window-shortcut-policy.ts` の `resolveWindowShortcutAction` は、Shift を押していない `workspace.create` を `{ type: 'openNewWorkspace', draft: true }` にする。差し替えた `main/window/main-window/main-window-shortcut-actions.ts` は、この操作のときだけ `ui:openNewWorkspace` に `{ draft: true }` を付けて送る。差し替えた `preload/api/window-ui/ui-bridge-state-and-menu-commands.ts` の `onOpenNewWorkspace` は、引数を `{ draft?: true }` に読み直してから渡す。`workspace-shortcut-ipc-bridge.ts` は、`draft` があり、`activeView` が `terminal` で、`activeModal` が `new-workspace-composer` でなく、ドラフトが開いている（`readThreadDraft() !== null`）か `activeWorktreeId` があるときだけ `opensNewChatFromShortcut` が真になって `openNewChat()` を呼び、それ以外は上流と同じく `openNewWorkspaceFromShortcut` を呼ぶ。ドラフトを開いている間は Landing 画面でも `Mod+N` は入力欄へフォーカスを戻し、ドラフトがなく `activeWorktreeId` もない Landing 画面では、Landing の「Create worktree」の表示のとおり、ワークスペースの作成画面を開く。1 つのキー入力から送るのは 1 つの IPC だけなので、ドラフトとワークスペースの作成は同時に起きない。`Mod+Shift+N`、ほかの画面の `Mod+N`、ドラフトのない Landing 画面の `Mod+N`、コマンドパレットからは、ワークスペースの作成画面を開く。ブラウザのページにフォーカスがあるときの `Mod+N` は、上流の `browser-guest-shortcut-dispatch.ts` が `draft` なしで送るため、ワークスペースの作成画面を開く。
+- **実行先の決定**: `thread-draft-target.ts` の `resolveThreadDraftTarget` が、ui-spec §4.1 の順で `ThreadDraftTarget` を決める。範囲のドロップダウン（§3.6）で非表示でないプロジェクトを 1 つだけに絞り込んでいればそのプロジェクト（理由 `scope`）、そうでなければ `activeWorktreeId` のワークスペースのプロジェクト（理由 `recent`）とする。`activeWorktreeId` がフォルダーワークスペースのときは、そのフォルダーワークスペースを実行先にする。プロジェクトの実行先は、`sidebar-chats/project-chat-worktree.ts` に移した `projectChatWorktree` で、プロジェクトのホストのアーカイブしていないワークツリーのうちメインのワークツリー（なければ先頭）を選ぶ。グループの見出しの `+` は、`projectDraftTarget`、`worktreeDraftTarget`、`folderDraftTarget` で見出しの実行先を作る（理由 `group`）。決められない場合は `{ kind: 'unselected' }`（理由 `none`）とし、本文の入力は許して送信だけを止める。見出しの実行先のボタンからは、非表示でないプロジェクトとアーカイブしていないフォルダーワークスペースを選べる（理由 `picked`）。
+- **ドラフトの状態**: `thread-draft-store.ts` が、開いているドラフト 1 つ（`ThreadDraftState`）を `useSyncExternalStore` 用のストアに持つ。中身は、`id`、実行先、理由、エージェント、モデルの選択、利用者がモデルか推論レベルを選んだかどうか（`explicitSelection`）、そのほかの選択肢（権限など）、フォーカスの要求の回数である。`open-thread-draft.ts` の `openThreadDraft` は、同じ実行先のドラフトが開いていればフォーカスだけを要求し、違えば新しいドラフトに置き換える。置き換えるときは、記録したバックグラウンドのタブの ID を消す。実行先を指定しない `openNewChat()`（`Mod+N` と `新しいチャット`）は、ドラフトが開いていれば `focusThreadDraft()` でフォーカスだけを要求し、実行先とモデルの選択を保つ。ドラフトを開いている間は、中央の画面、`activeWorktreeId`、そのワークスペースのアクティブなタブ、作成中のワークスペースのどれかが変わるとドラフトを閉じる。この監視は `thread-draft-navigation-guard.ts` の `createThreadDraftNavigationGuard` が持ち、`Enter` の実行先の切り替えと起動、および `Mod+Enter` の起動の同期の区間（`keepThreadDraftOpenDuring`）は止め、区間の直後に基準値を取り直す。構造化チャットのバックグラウンド起動は、ホストの受け入れの後にタブを作るため、この区間の外でタブがアクティブになることがある。差し替えた `structured-agent-session-provisional-tab.ts` は、バックグラウンドの起動が作るチャットのタブの ID（`structuredLaunchSlotTabId`）を `thread-draft-background-launch.ts` に記録し、ガードは、画面、ワークスペース、作成中のワークスペースが同じままで、直前にアクティブなタブがなく、アクティブなタブだけが記録済みの ID に変わったときに、その ID を消費して基準値を取り直し、ドラフトを閉じない。記録にない ID への変化では閉じる。エージェントを後から決める問い合わせ（`resolveAgentLater`）の答えは、ドラフトの `id` と実行先が問い合わせの開始時と同じときだけ使い、通知も同じ条件で出す。`openSidebarChat` も、チャットを開く前にドラフトを閉じる。
+- **即座に書ける状態**: `AppWorkspaceShell.tsx` は、`activeView` が `terminal` の間 `ThreadDraftSurface` を描く。`ThreadDraftSurface` は、ドラフトがあるときだけ中央の画面の上に重ねて、見出し「`<実行先>` で何をしますか？」、実行先を選んだ理由、`NativeChatComposer` を描き、フォーカスの要求が増えた次のフレームで本文の欄へフォーカスする。入力欄の `draftScopeKey` は `thread-draft-scope.ts` の `threadDraftScopeKey` で実行先ごとに決め（`thread-draft:<workspaceId>`、実行先がないときは `thread-draft:unselected`）、上流の入力欄のドラフトストアに本文を保存する。このため、あるワークスペースの未送信の本文は別のワークスペースのドラフトへ持ち越されない。ピルの実行先ボタンで実行先を変えると、入力欄は変えた先の領域に切り替わる。変える前の領域の本文が空でなく、変えた先の領域が空であれば、`changeThreadDraftTarget` が `moveThreadDraftContent` で、本文、文書（`document`）、貼り付けたテキストのファイル（`pastedTextFiles`）を変えた先の領域へ移してから、変える前の領域を空にする。変えた先に本文があれば、どちらの領域も変えない。ドラフトを開いている間は右ドックを開かない（`threadPaneKey` を `null` にする）。添付は受け付けず（`acceptsImages: false`）、添付があると送信しない。
+- **モデル初期値の解決順**: `resolveDraftModel` は、`projectDefault`、`activeChat`、`lastUsed` の順に候補を調べ、`isAvailable` を満たす最初の候補を返す。推論レベルだけが満たさないときは、同じモデルで推論レベルを省いた選択を返す。どれも満たさないときは `providerDefault` を返す。`openThreadDraft` は次の値を渡す。プロジェクトの明示既定の設定は上流にないため、`projectDefault` は渡さない。`activeChat` は、開く直前のアクティブなタブのチャットで入力欄が表示していたモデルと推論レベル（差し替えた `NativeChatComposer.tsx` が `recordChatModelSelection` でタブごとに記録する）である。`lastUsed` は、ローカルのホストの実行先のときだけ、設定の起動時の既定（`structuredLaunchSeedOptions`）から作る。`isAvailable` は、実行先で検出したエージェントと、ホストのモデルカタログの記録（`readHostModelCatalogSnapshot`）で判定する。カタログがまだないときは利用できるとみなす。エージェントは `readNewAgentTabDefault` で決め、決まらないときは `resolveDefaultAgentForWorktreeNewTab` の答えを待ってから選択を決める。それまでは送信を止める。利用者がピルでモデルか推論レベルを選んだあとは、実行先を変えても選択を変えない。
+- **送信**: 入力欄の `Enter` は `mode: 'foreground'`、`Mod+Enter` は `mode: 'background'` で `send-thread-draft.ts` の `sendThreadDraft` を呼ぶ。送信ごとに `requestId` を作り、`threadDraftLaunchArgs` が、エージェント、実行先のワークスペースとホスト、`preferredSurface: 'chat'`、本文、`activate`、モデルと推論レベルとそのほかの選択肢（`chatSessionOptions`）を `launchAgentInNewTabWithOutcome` の引数にする。`launchAgentInNewTabWithOutcome` は構造化チャットの起動（[structured-agent-session-launch.ts#L172-L240](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/lib/agent-session/launch/structured-agent-session-launch.ts#L172-L240)）へ進む。`foreground` は、`keepThreadDraftOpenDuring` の中で `activateAndRevealWorkspace` により実行先を開き、`captureAgentTabLaunchContext` のタブのグループとフォーカスの意図を付けて `activate: true` で起動する。起動できたとき（`threadDraftLaunched` が真）だけ `settleThreadDraftSend`（`thread-draft-send-outcome.ts`）がドラフトを閉じる。起動を拒否されるか実行先を開けなかったときは、別のワークスペースへの送信でも実行先の切り替えでドラフトが閉じないため、ドラフトと本文をそのまま残す。`background` は `activate: false` で起動し、起動できたらドラフトの `id` を新しくして、同じ実行先の空のドラフトにフォーカスを戻す。上流の構造化チャットの起動経路（`launch-agent-in-new-tab-structured-route.ts`）は `activate: false` を `beginStructuredAgentSessionProvisionalLaunch` へ渡さず、チャットのタブを開いてしまう。そのため `sendThreadDraft` は、`launchAsBackground` で `background` の `requestId` を `thread-draft-background-launch.ts` に記録し、起動が `beginStructuredAgentSessionProvisionalLaunch` に届かないとき（結果が `null`、`refused`、`local-terminal`、または例外）は記録を消す。差し替えた `lib/agent-session/structured-agent-session-provisional-tab.ts` が、記録のある `plan.requestId` の起動に `activate: false` を付けて上流の関数を呼ぶ。既存チャットの送信キーとキューの操作（[use-native-chat-composer-keydown.ts#L73-L214](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/composer/editor/use-native-chat-composer-keydown.ts#L73-L214)）は変えない。
 - **推論レベル保持と `Shift+Tab`**: [NativeChatSessionOptionPickers.tsx#L192-L210](file:///C:/devs/github.com/hoshimiyacelica/orca/src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickers.tsx#L192-L210) を拡張し、推論レベル変更時もモデル選択ポップオーバーを閉じない（`Esc` または外クリックで閉じた際に起点へフォーカス復帰）。キーボードでの `Shift+Tab` による推論レベル循環切替に対応する。
 
 ```ts
@@ -953,16 +954,26 @@ export type DraftModelSelection =
   | { kind: 'provider-default'; agent: TuiAgent }
   | { kind: 'model'; agent: TuiAgent; modelId: string; effort?: string }
 
-export type ThreadDraftTarget =
-  | { kind: 'unselected' }
-  | { kind: 'workspace'; target: RuntimeClientTarget; workspaceId: string }
+export type ThreadDraftWorkspaceTarget = Readonly<{
+  kind: 'workspace'
+  workspaceId: string
+  hostId: ExecutionHostId
+  label: string
+}>
+
+export type ThreadDraftTarget = { kind: 'unselected' } | ThreadDraftWorkspaceTarget
+
+export type ThreadDraftReason = 'scope' | 'recent' | 'group' | 'picked' | 'none'
 
 export type ThreadDraft = Readonly<{
   id: string
   target: ThreadDraftTarget
   selection: DraftModelSelection
-  input: NativeChatComposerDraft
+  options: Readonly<Record<string, string>>
+  input: Readonly<{ text: string }>
 }>
+
+export type SendableThreadDraft = ThreadDraft & { target: ThreadDraftWorkspaceTarget }
 
 export function resolveDraftModel(input: {
   projectDefault?: DraftModelSelection
@@ -972,12 +983,28 @@ export function resolveDraftModel(input: {
   isAvailable: (selection: DraftModelSelection) => boolean
 }): DraftModelSelection
 
-export function sendThreadDraft(input: {
-  draft: ThreadDraft & { target: Extract<ThreadDraftTarget, { kind: 'workspace' }> }
+export function threadDraftSendable(draft: ThreadDraft): draft is SendableThreadDraft
+
+export function threadDraftLaunchArgs(input: {
+  draft: SendableThreadDraft
   mode: 'foreground' | 'background'
-  requestId: StructuredAgentLaunchOptions['requestId']
-}): Promise<StructuredAgentLaunchResult>
+  requestId: string
+  context?: Pick<LaunchAgentInNewTabArgs, 'groupId' | 'focusIntent'>
+}): LaunchAgentInNewTabArgs
+
+export function resolveThreadDraftTarget(source: ThreadDraftTargetSource): {
+  target: ThreadDraftTarget
+  reason: ThreadDraftReason
+}
+
+export function sendThreadDraft(input: {
+  draft: SendableThreadDraft
+  mode: 'foreground' | 'background'
+  requestId: string
+}): AgentTabLaunchOutcome
 ```
+
+上の型と純粋関数は `overrides/renderer/src/features/thread-draft/thread-draft-model.ts` と `thread-draft-target.ts` にあり、`sendThreadDraft` は `send-thread-draft.ts` にある。実行先は、`RuntimeClientTarget` ではなく、起動の引数 `workspaceExecutionHostId` にそのまま渡せる `ExecutionHostId` で持つ。`sendThreadDraft` は、上流の `launchAgentInNewTabWithOutcome` の結果をそのまま返す。
 
 #### ピルの入力欄とピルの下の行
 
