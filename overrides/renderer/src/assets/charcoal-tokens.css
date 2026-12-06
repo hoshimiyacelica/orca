@@ -93,6 +93,14 @@
   --context-ring-track: #ffffff2e;
 }
 
+.plugin-security-chrome {
+  --composer-send: var(--primary);
+}
+
+.dark .plugin-security-chrome {
+  --composer-send: #ececee;
+}
+
 [data-sonner-toaster],
 .notification-card-stack,
 [data-worktree-cards-intro] {
