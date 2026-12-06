@@ -9,36 +9,43 @@ export type ComposerApprovalNote = Readonly<{
   text: string
 }>
 
+export type ComposerApprovalOption = ApprovalOption &
+  Readonly<{
+    role: 'primary' | 'ghost'
+    sourceIndex: number
+  }>
+
 export type ComposerApprovalView = Readonly<{
   question: string
   command?: string
   notes: readonly ComposerApprovalNote[]
-  options: ChatApproval['options']
+  options: readonly ComposerApprovalOption[]
 }>
-
-export type ComposerApprovalButtonRole = 'ghost' | 'primary'
 
 export function approvalFitsComposerPill(approval: ChatApproval): boolean {
   return (
     approval.startupDialog === undefined &&
     approval.neutralOptions === undefined &&
     approval.subject === undefined &&
+    approval.options[0]?.declines !== true &&
     approval.options.some((option) => !option.declines)
   )
 }
 
-function pillOptionOrder(options: readonly ApprovalOption[]): ApprovalOption[] {
-  const primary = options.find((option) => !option.declines)
-  const declining = options.filter((option) => option.declines)
-  const others = options.filter((option) => !option.declines && option !== primary)
-  return primary ? [...declining, ...others, primary] : [...declining, ...others]
-}
-
-export function composerApprovalButtonRole(
-  view: ComposerApprovalView,
-  index: number
-): ComposerApprovalButtonRole {
-  return index === view.options.length - 1 ? 'primary' : 'ghost'
+function pillOptionOrder(options: readonly ApprovalOption[]): ComposerApprovalOption[] {
+  const indexed = options.map((option, sourceIndex) => ({ option, sourceIndex }))
+  const primary = indexed.find(({ option }) => !option.declines)
+  const toOption = (
+    { option, sourceIndex }: (typeof indexed)[number],
+    role: ComposerApprovalOption['role']
+  ): ComposerApprovalOption => ({ ...option, role, sourceIndex })
+  return [
+    ...indexed.filter(({ option }) => option.declines).map((entry) => toOption(entry, 'ghost')),
+    ...indexed
+      .filter(({ option, sourceIndex }) => !option.declines && sourceIndex !== primary?.sourceIndex)
+      .map((entry) => toOption(entry, 'ghost')),
+    ...(primary ? [toOption(primary, 'primary')] : [])
+  ]
 }
 
 export function composerApprovalView(approval: ChatApproval): ComposerApprovalView | null {
