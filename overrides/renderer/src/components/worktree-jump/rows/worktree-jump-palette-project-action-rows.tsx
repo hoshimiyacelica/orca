@@ -33,7 +33,7 @@ export function WorktreeJumpPaletteActionRow({
         {result.title}
       </span>
       {result.description ? (
-        <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-foreground/42">
+        <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-foreground-tertiary">
           {result.description}
         </span>
       ) : null}

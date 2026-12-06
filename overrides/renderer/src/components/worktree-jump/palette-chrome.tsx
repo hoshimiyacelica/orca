@@ -2,6 +2,7 @@ import type React from 'react'
 import { CornerDownLeft } from 'lucide-react'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { CONTROL_HEIGHT } from '@/components/ui/flat-surface-classes'
+import { FooterKey } from '@/components/worktree-jump/rows/worktree-jump-palette-row-content'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
@@ -17,10 +18,6 @@ const SCOPE_LABELS: Record<PaletteScope, [string, string]> = {
   commands: ['overrides.palette.scope.commands', 'Commands'],
   settings: ['overrides.palette.scope.settings', 'Settings'],
   workspaces: ['overrides.palette.scope.workspaces', 'Workspaces']
-}
-
-function FooterKey({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <kbd className="font-sans text-[11px] leading-[14px] text-foreground/70">{children}</kbd>
 }
 
 function FooterHint({
@@ -75,11 +72,11 @@ export function PaletteScopeRow({
             )}
           >
             {t(key, fallback)}
-            <span className="text-[11px] tabular-nums text-foreground/42">{counts[id]}</span>
+            <span className="text-2xs tabular-nums text-foreground-tertiary">{counts[id]}</span>
           </button>
         )
       })}
-      <span className="ml-auto text-[11px] text-foreground/42">
+      <span className="ml-auto text-2xs text-foreground-tertiary">
         <FooterHint keyLabel="Tab">{t('overrides.palette.nextScope', 'Next scope')}</FooterHint>
       </span>
     </div>
@@ -103,13 +100,13 @@ export function PaletteFooter({
       data-slot="palette-footer"
       className={cn(
         CONTROL_HEIGHT.lg,
-        'flex items-center gap-3 border-t border-border px-4 text-[11px] leading-[14px] text-foreground/42'
+        'flex items-center gap-3 border-t border-border px-4 text-2xs leading-[14px] text-foreground-tertiary'
       )}
     >
       <div className="flex min-w-0 items-center gap-1.5">
         {enterAction ? (
           <>
-            <CornerDownLeft className="size-3 text-foreground/70" aria-hidden="true" />
+            <CornerDownLeft className="size-3 text-muted-foreground" aria-hidden="true" />
             <span>
               {enterAction === 'run'
                 ? t('overrides.palette.run', 'Run')
