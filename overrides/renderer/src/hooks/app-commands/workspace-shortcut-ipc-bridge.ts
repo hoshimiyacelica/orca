@@ -32,7 +32,12 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
   unsubs.push(
     window.api.ui.onOpenNewWorkspace((request?: Readonly<{ draft?: true }>) => {
       const store = useAppStore.getState()
-      if (request?.draft && store.activeView === 'terminal') {
+      if (
+        request?.draft &&
+        store.activeView === 'terminal' &&
+        store.activeWorktreeId !== null &&
+        store.activeModal !== 'new-workspace-composer'
+      ) {
         openNewChat()
         return
       }
