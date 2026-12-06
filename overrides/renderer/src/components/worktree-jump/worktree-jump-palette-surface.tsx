@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type React from 'react'
 import { X } from 'lucide-react'
 import { CommandDialog, CommandInput, CommandList } from '@/components/ui/command'
@@ -21,13 +21,18 @@ import {
 } from '@/components/worktree-jump/results/worktree-jump-palette-empty-state'
 import { CONTROL_HEIGHT } from '@/components/ui/flat-surface-classes'
 import {
+  activePaletteRenderKey,
   countPaletteScopes,
   filterPaletteEntriesByScope,
+  isEmptyQueryRenderKey,
+  localPaletteSelectionFor,
   nextPaletteScope,
   paletteEnterAction,
-  selectedPaletteRenderKey,
+  paletteScopeAfterVisibilityChange,
+  type LocalPaletteSelection,
   type PaletteScope
 } from '@/components/worktree-jump/palette-scope'
+import { setPaletteActiveScope } from '@/components/worktree-jump/palette-active-scope'
 import { PaletteFooter, PaletteScopeRow } from '@/components/worktree-jump/palette-chrome'
 import { usePaletteEntries } from '@/components/worktree-jump/use-palette-entries'
 import '@/i18n/ja-overrides-catalog'
@@ -46,13 +51,28 @@ export function WorktreeJumpPaletteSurface({
 }): React.JSX.Element {
   const t = useTranslate()
   const [scope, setScope] = useState<PaletteScope>('all')
+  const [wasVisible, setWasVisible] = useState(controller.visible)
+  const [localSelection, setLocalSelection] = useState<LocalPaletteSelection | null>(null)
+  if (wasVisible !== controller.visible) {
+    setWasVisible(controller.visible)
+    setScope(paletteScopeAfterVisibilityChange(wasVisible, controller.visible, scope))
+    setLocalSelection(null)
+  }
+  useEffect(() => {
+    setPaletteActiveScope(controller.visible ? scope : 'all')
+    return () => setPaletteActiveScope('all')
+  }, [controller.visible, scope])
   const rendered = usePaletteEntries(controller)
   const counts = useMemo(() => countPaletteScopes(rendered), [rendered])
   const visibleEntries = useMemo(
     () => filterPaletteEntriesByScope(rendered, scope),
     [rendered, scope]
   )
-  const selectedKey = selectedPaletteRenderKey(visibleEntries, controller.commandSelectedItemId)
+  const selectedKey = activePaletteRenderKey(
+    visibleEntries,
+    controller.commandSelectedItemId,
+    localSelection
+  )
   const selectedEntry = visibleEntries.find(({ renderKey }) => renderKey === selectedKey)?.entry
   const selectedTask = selectedEntry?.type === 'task' ? selectedEntry : undefined
   const isMac = navigator.userAgent.includes('Mac')
@@ -109,11 +129,17 @@ export function WorktreeJumpPaletteSurface({
       commandProps={{
         loop: true,
         value: selectedKey,
-        onValueChange: controller.handleCommandSelectionChange,
+        onValueChange: (nextKey: string) => {
+          setLocalSelection(localPaletteSelectionFor(nextKey, controller.commandSelectedItemId))
+          if (!isEmptyQueryRenderKey(nextKey)) {
+            controller.handleCommandSelectionChange(nextKey)
+          }
+        },
         className: 'jump-palette-command bg-transparent [&_[cmdk-item]]:px-3',
         onKeyDownCapture: (event: React.KeyboardEvent) => {
           if (
             event.key === 'Tab' &&
+            event.target === controller.inputRef.current &&
             !scoped &&
             !controller.emojiInput.open &&
             !event.altKey &&

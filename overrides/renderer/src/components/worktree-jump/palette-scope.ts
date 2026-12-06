@@ -11,13 +11,19 @@ export type PaletteScope = (typeof PALETTE_SCOPES)[number]
 
 type ItemScope = Exclude<PaletteScope, 'all'>
 
-type SelectableEntry = Exclude<PaletteListEntry, { type: 'section-header' } | { type: 'hint' }>
+type ScopedEntry = Exclude<PaletteListEntry, { type: 'section-header' } | { type: 'hint' }>
+
+type SelectableEntry = Exclude<PaletteListEntry, { type: 'section-header' }>
+
+export type LocalPaletteSelection = Readonly<{ renderKey: string; upstreamAnchor: string }>
+
+const EMPTY_QUERY_RENDER_KEY_PREFIX = 'palette-empty-query:'
 
 export type RenderedPaletteEntry = Readonly<{ entry: PaletteListEntry; renderKey: string }>
 
 export type PaletteEnterAction = 'open' | 'run'
 
-export function paletteItemScope(entry: SelectableEntry): ItemScope {
+export function paletteItemScope(entry: ScopedEntry): ItemScope {
   switch (entry.type) {
     case 'workspace-tab':
       return entry.result.contentType === 'agent-session' || entry.result.occupantAgent !== null
@@ -40,7 +46,11 @@ export function paletteItemScope(entry: SelectableEntry): ItemScope {
 }
 
 function isSelectable(entry: PaletteListEntry): entry is SelectableEntry {
-  return entry.type !== 'section-header' && entry.type !== 'hint'
+  return entry.type !== 'section-header'
+}
+
+function isScoped(entry: PaletteListEntry): entry is ScopedEntry {
+  return isSelectable(entry) && entry.type !== 'hint'
 }
 
 export function filterPaletteEntriesByScope(
@@ -87,7 +97,7 @@ export function countPaletteScopes(
     workspaces: 0
   }
   for (const { entry } of entries) {
-    if (isSelectable(entry)) {
+    if (isScoped(entry)) {
       counts.all += 1
       counts[paletteItemScope(entry)] += 1
     }
@@ -101,7 +111,7 @@ export function nextPaletteScope(scope: PaletteScope, step: 1 | -1): PaletteScop
 }
 
 export function paletteEnterAction(entry: PaletteListEntry | undefined): PaletteEnterAction | null {
-  if (!entry || !isSelectable(entry)) {
+  if (!entry || !isScoped(entry)) {
     return null
   }
   switch (entry.type) {
@@ -132,6 +142,46 @@ export function selectedPaletteRenderKey(
     visible.find(({ entry }) => isSelectable(entry) && entry.type !== 'create-worktree')
       ?.renderKey ?? ''
   )
+}
+
+export function isEmptyQueryRenderKey(renderKey: string): boolean {
+  return renderKey.startsWith(EMPTY_QUERY_RENDER_KEY_PREFIX)
+}
+
+export function localPaletteSelectionFor(
+  nextRenderKey: string,
+  upstreamSelected: string
+): LocalPaletteSelection | null {
+  return isEmptyQueryRenderKey(nextRenderKey)
+    ? { renderKey: nextRenderKey, upstreamAnchor: upstreamSelected }
+    : null
+}
+
+export function activePaletteRenderKey(
+  visible: readonly RenderedPaletteEntry[],
+  upstreamSelected: string,
+  local: LocalPaletteSelection | null
+): string {
+  if (
+    local &&
+    local.upstreamAnchor === upstreamSelected &&
+    visible.some(({ entry, renderKey }) => renderKey === local.renderKey && isSelectable(entry))
+  ) {
+    return local.renderKey
+  }
+  return selectedPaletteRenderKey(visible, upstreamSelected)
+}
+
+export function paletteScopeAfterVisibilityChange(
+  wasVisible: boolean,
+  visible: boolean,
+  scope: PaletteScope
+): PaletteScope {
+  return visible && !wasVisible ? 'all' : scope
+}
+
+export function paletteScopeHidesOpenTabs(scope: PaletteScope): boolean {
+  return scope === 'commands' || scope === 'settings'
 }
 
 export function emptyQueryCommandEntries({
@@ -166,5 +216,5 @@ export function emptyQueryCommandEntries({
   return [
     ...section('__palette_commands__', commandsLabel, actionItems),
     ...section('__palette_settings__', settingsLabel, settingsItems)
-  ].map((entry) => ({ entry, renderKey: `palette-empty-query:${entry.id}` }))
+  ].map((entry) => ({ entry, renderKey: `${EMPTY_QUERY_RENDER_KEY_PREFIX}${entry.id}` }))
 }

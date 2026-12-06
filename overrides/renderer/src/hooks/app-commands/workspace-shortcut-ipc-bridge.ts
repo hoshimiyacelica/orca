@@ -1,6 +1,7 @@
 import { TOGGLE_QUICK_COMMANDS_MENU_EVENT } from '@/lib/terminal/quick-commands/quick-commands-menu-events'
 import { TOGGLE_WORKSPACE_BOARD_EVENT } from '@/components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
 import { activateTabNumberShortcut } from '@/lib/keyboard/tab-number-shortcuts'
+import { paletteActiveScopeHidesOpenTabs } from '@/components/worktree-jump/palette-active-scope'
 import { emitCmdJRowIndexJump } from '@/lib/workspace/search/palette/cmd-j-row-index-jump'
 import { openVisibleChatAt } from '@/components/sidebar-chats/visible-chat-order'
 import { isGitRepoKind } from '@shared/repository/repo-kind'
@@ -95,7 +96,9 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
     window.api.ui.onJumpToWorktreeIndex((index) => {
       const store = useAppStore.getState()
       if (store.activeModal === 'worktree-palette') {
-        emitCmdJRowIndexJump(index)
+        if (!paletteActiveScopeHidesOpenTabs()) {
+          emitCmdJRowIndexJump(index)
+        }
         return
       }
       if (store.activeView !== 'terminal') {
