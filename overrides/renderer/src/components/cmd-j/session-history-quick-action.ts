@@ -10,11 +10,23 @@ import { useAppStore } from '@/store/index'
 
 export const OPEN_SESSION_HISTORY_ACTION_ID = 'open-session-history'
 
-export function showSessionHistory(store: RailNavigationStore): void {
+function afterRender(task: () => void): void {
+  window.setTimeout(task, 0)
+}
+
+export function showSessionHistory(
+  store: RailNavigationStore,
+  defer: (task: () => void) => void = afterRender
+): void {
+  const leavingPage = store.getState().activeView !== 'terminal'
   returnToTerminalView(store)
-  const state = store.getState()
-  state.setRightSidebarOpen(true)
-  state.setRightSidebarTab('vault', { focusVaultSearch: true })
+  store.getState().setRightSidebarOpen(true)
+  const routeToVault = (): void =>
+    store.getState().setRightSidebarTab('vault', { focusVaultSearch: true })
+  routeToVault()
+  if (leavingPage) {
+    defer(routeToVault)
+  }
 }
 
 export function openSessionHistoryAction(): CmdJQuickAction {
