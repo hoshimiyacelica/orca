@@ -24,14 +24,18 @@ export function sendThreadDraft(input: {
       )
     )
   }
-  const activated = activateAndRevealWorkspace(workspaceId, {
-    executionHostId: hostId,
-    revealInSidebar: false,
-    clearSidebarFilters: false
+  return keepThreadDraftOpenDuring(() => {
+    const activated = activateAndRevealWorkspace(workspaceId, {
+      executionHostId: hostId,
+      revealInSidebar: false,
+      clearSidebarFilters: false
+    })
+    if (activated === false) {
+      return null
+    }
+    const context = captureAgentTabLaunchContext(workspaceId)
+    return launchAgentInNewTabWithOutcome(
+      threadDraftLaunchArgs({ draft, mode, requestId, context })
+    )
   })
-  if (activated === false) {
-    return null
-  }
-  const context = captureAgentTabLaunchContext(workspaceId)
-  return launchAgentInNewTabWithOutcome(threadDraftLaunchArgs({ draft, mode, requestId, context }))
 }
