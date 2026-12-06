@@ -120,7 +120,7 @@ export function NativeChatComposerApprovalPill({
                 />
                 <p
                   data-composer-approval-question=""
-                  className="min-w-0 flex-1 break-words text-sm leading-[22px] font-medium text-foreground line-clamp-2"
+                  className="min-w-0 flex-1 break-words text-[14px] leading-[22px] font-medium text-foreground line-clamp-2"
                 >
                   {view.question}
                 </p>
