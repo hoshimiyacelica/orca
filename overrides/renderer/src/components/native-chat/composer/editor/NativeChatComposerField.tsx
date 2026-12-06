@@ -23,6 +23,7 @@ import {
 import { NativeChatPromptSuggestionBadge } from '@/components/native-chat/composer/editor/NativeChatPromptSuggestionBadge'
 import { useNativeChatDockJoinedCard } from '@/components/native-chat/pane/dock/native-chat-dock-joined-card'
 import { useNativeChatComposerPillState } from '@/components/native-chat/composer/native-chat-composer-pill-state'
+import { useNativeChatEffortShiftTab } from '@/components/native-chat/session/options/controls/use-native-chat-effort-shift-tab'
 
 function noop(): void {}
 
@@ -128,7 +129,20 @@ export function NativeChatComposerField({
     !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null && !disabled
       ? suggestion
       : undefined
+  const cycleEffort = useNativeChatEffortShiftTab({
+    surface: sessionOptionsSurface,
+    snapshot: sessionOptionsSnapshot,
+    isWorking,
+    blocked: Boolean(editSession) || autocomplete.mode !== 'none'
+  })
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      !imeEnterGesture.ownsKeyDown(event) &&
+      !imeEnterGesture.isComposing() &&
+      cycleEffort(event)
+    ) {
+      return
+    }
     if (
       !imeEnterGesture.ownsKeyDown(event) &&
       !acceptNativeChatPromptSuggestion(
