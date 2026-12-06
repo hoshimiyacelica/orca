@@ -13,7 +13,10 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { CONTROL_HEIGHT, FOCUS_RING_CLASS } from '@/components/ui/flat-surface-classes'
-import { ProviderIcon } from '@/components/status-bar/usage/provider-usage-panel'
+import {
+  ProviderMonochromeIcon,
+  resolveUsageProviderGlyph
+} from '@/components/icons/ModelProviderIcon'
 import { getUsageProviderAccountsSectionId } from '@/components/status-bar/usage/usage-provider-settings-target'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Translate } from '@/i18n/use-translate'
@@ -45,7 +48,7 @@ import {
   UsageMeterPanel
 } from '@/components/usage-meter/UsageMeterPanel'
 
-const CHIP_GLYPH = 14
+const CHIP_GLYPH = 14 as const
 const PANEL_OFFSET = 8
 
 function ChipItem({
@@ -64,7 +67,7 @@ function ChipItem({
       className="flex h-full shrink-0 items-center gap-1.5"
       style={{ opacity: idle ? USAGE_METER_IDLE_OPACITY : undefined }}
     >
-      <ProviderIcon provider={entry.provider} size={CHIP_GLYPH} />
+      <ProviderMonochromeIcon glyph={resolveUsageProviderGlyph(entry.provider)} size={CHIP_GLYPH} />
       {resolution ? (
         <span
           className={cn('tabular-nums', level !== 'accent' && USAGE_METER_LEVEL_TEXT_CLASS[level])}

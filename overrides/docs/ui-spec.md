@@ -367,6 +367,7 @@ OS 標準のウィンドウ操作ボタン `WindowControls` は、[App.tsx](file
 | OpenAI / Codex 系                                                                   | 結び目マーク（`currentColor`）                      |
 | Gemini 系                                                                           | 4 芒星マーク（`currentColor`）                      |
 | xAI / Grok・Cursor・OpenCode・DeepSeek・Kimi・MiniMax・Pi・Antigravity・Muse・ZCode | 各プロバイダ固有の単色 SVG マーク（`currentColor`） |
+| 上記にないエージェントとプロバイダ（Copilot など）                                  | 丸に点の汎用マーク（`currentColor`）                |
 
 ### 4.5 モデル・推論レベル選択ポップオーバーの挙動
 

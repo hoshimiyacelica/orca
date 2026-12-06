@@ -194,8 +194,13 @@ overrides/
           diff/
             monaco-view/
               diff-editor-word-wrap-options.ts
+        agent/
+          AgentLaunchSetupPanel.tsx
+          AgentPickerModelRow.tsx
         icons/
           ModelProviderIcon.tsx  # 新規
+          model-picker-agent-context.ts  # 新規
+          model-vendor-glyph.ts  # 新規
         native-chat/  # 配下はすべて新規
           NativeChatMessageList.tsx
           NativeChatStructuredSession.tsx
@@ -221,8 +226,9 @@ overrides/
           session/
             options/
               controls/
-                NativeChatModelCombobox.tsx
+                NativeChatSessionOptionPickerTrigger.tsx
                 NativeChatSessionOptionPickers.tsx
+                native-chat-session-option-pending-pick.ts  # 新規
           subagents/
             NativeChatSubagentSheet.tsx
             NativeChatSubagentSheetLayer.tsx
@@ -996,7 +1002,7 @@ ui-spec §4.4 は、モデル、アカウント、権限の選択をピルの中
 | `native-chat/composer/controls/NativeChatComposerActions.tsx`                   | 操作の行（高さ `42px`）を、添付の `+`、権限のチップ、余白、アカウントのチップ、モデルのチップ、マイク、送信の順に並べ直す。`context` の項目はこの行から外す。アカウントのチップに `focusComposer` を渡す                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `native-chat/composer/controls/NativeChatPillPermissionPicker.tsx`              | ピルの権限のチップ。上流の `NativeChatComposerPermissionPicker` は `appearance="icon"` を固定で渡し、外から変えられないため、同じ記述子の読み取りで `appearance="compact"` を渡す。ピルの幅が `480px` 以下のときは名前と矢印を隠してアイコンだけにし、粗いポインターでは `44px` 以上にする                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `native-chat/composer/controls/composer-pill-chip.ts`                           | チップ（`sm`・角丸 `8px`・`12px` medium の 3 段目の文字色、ホバー中は補助文字色）のクラスを定義し、権限、アカウント、モデルのチップで共有する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `native-chat/session/options/controls/NativeChatSessionOptionPickerTrigger.tsx` | モデルのチップの見た目にする。アイコンは `12px`、推論レベルは 4 段目の文字色、矢印は `10px` とする。アイコンは `ModelProviderIcon` を作るまで上流の `AgentVariantIcon` を使う                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `native-chat/session/options/controls/NativeChatSessionOptionPickerTrigger.tsx` | モデルのチップの見た目にする。アイコンは `12px`、推論レベルは 4 段目の文字色、矢印は `10px` とする。アイコンは `ProviderMonochromeIcon`（`12px`）とし、`agent` と `modelId` から `resolveModelVendorGlyph` で決める                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `native-chat/composer/controls/NativeChatComposerAccountChip.tsx`               | アカウントのチップ。設定に保存された管理アカウントが、チャットのランタイムの組に 1 つもないローカルと WSL の所有者では、アカウント一覧の読み取りを始めずに描かない。それ以外は、ステータスバーと同じく `useAccountOwnerUsage`、`useProviderAccountList`、`getOwnerAccountRows` でホストのアカウントを読み、その組のサインイン済みの行が 2 つ未満なら描かない。メニューは `ClaudeSwitcherMenu` と `CodexSwitcherMenu` をそのまま使い、使用量のランタイムをチャットのランタイムに固定した `ownerUsage` を渡す。詰めた表示では `UserRound` のアイコンを出し、メニューが閉じてトリガーにフォーカスが戻ったときは本文の欄へ移す                                                                                                                                               |
 | `native-chat/composer/controls/composer-account-group.ts`                       | ローカルのチャットが WSL のパスで作業するときにチップを隠すための `chatAccountHost`、チャットのランタイム（WSL のホストならその distro、それ以外はホスト）、使用量のランタイムをそれに固定した `ownerUsage`（読み取りが別のランタイムのものなら読み取りを外す）、組のサインイン済みの行の数、組に保存された管理アカウントの数を返す                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `status-bar/usage/ProviderDetailsMenu.tsx`                                      | 上流の `ProviderDetailsMenu` を包み、`chat-pinned-provider-menu.ts` の `ChatPinnedProviderMenuContext` が値を持つときは、`chatPinnedMenuProps` でメニューを開くボタンをその描画に置き換え、`topContent`（使用量のランタイムの切り替え）を外す。アカウントのチップはこの context で、ステータスバーと同じメニューをランタイムの切り替えなしで開く                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -1023,10 +1029,11 @@ ui-spec §4.4 は、モデル、アカウント、権限の選択をピルの中
 
 **型・解決関数・コンポーネント契約（`overrides/renderer/src/components/icons/ModelProviderIcon.tsx`）**
 
-`resolveModelVendorGlyph` はモデルファミリ接頭辞を最優先で判定し（例: `claude-*`・`anthropic/*` → `'anthropic'`、`gpt-*`・`o1*`・`o3*`・`o4*`・`codex-*` → `'openai'`、`gemini-*` → `'gemini'`、`grok-*` → `'xai'`、`deepseek-*` → `'deepseek'`、`kimi-*` → `'kimi'`、`minimax-*` → `'minimax'`）、汎用または `provider-default` 選択時は `agent` 識別子へフォールバックする。`'anthropic'` は新規作成した単色タイポグラフィ **`A\`** SVG へ対応付ける。
+`resolveModelVendorGlyph` はモデルファミリ接頭辞を最優先で判定し（例: `claude-*`・`anthropic/*` → `'anthropic'`、`gpt-*`・`o1*`・`o3*`・`o4*`・`codex-*` → `'openai'`、`gemini-*` → `'gemini'`、`grok-*` → `'xai'`、`deepseek-*` → `'deepseek'`、`kimi-*` → `'kimi'`、`minimax-*` → `'minimax'`、`glm-*`・`zai/*` → `'zcode'`）。`/` に加えて `:` と `@` を区切りとして扱い、Bedrock のリージョン接頭辞（`us.` など）は無視する。汎用または `provider-default` 選択時は `agent` 識別子へフォールバックする。`'anthropic'` は新規作成した単色タイポグラフィ **`A\`** SVG へ対応付ける。
 
 ```ts
 import type { TuiAgent } from '@shared/agent-launch/catalog/tui-agent'
+import type { ProviderRateLimits } from '@shared/agent-usage/rate-limits/rate-limit-types'
 
 export type ModelVendorGlyphId =
   | 'anthropic'
@@ -1046,8 +1053,12 @@ export type ModelVendorGlyphId =
   | 'generic'
 
 export function resolveModelVendorGlyph(
-  agent: TuiAgent,
+  agent: TuiAgent | null | undefined,
   modelId?: string | null
+): ModelVendorGlyphId
+
+export function resolveUsageProviderGlyph(
+  provider: ProviderRateLimits['provider']
 ): ModelVendorGlyphId
 
 export type ProviderMonochromeIconProps = Readonly<{
@@ -1061,9 +1072,10 @@ export function ProviderMonochromeIcon(props: ProviderMonochromeIconProps): Reac
 
 **適用箇所**
 
-- ピルの中のモデルのチップ（`size={12}`）
-- `NativeChatSessionOptionPickers.tsx` / `NativeChatModelCombobox.tsx` のポップオーバー全行（お気に入りセクション・横断検索結果・プロバイダ別一覧のすべて）
-- `UsageMeterChip.tsx`（`size={14}`）および `UsageMeterPanel.tsx` の各プロバイダ行（`size={16}`）
+- ピルの中のモデルのチップ（`size={12}`）。`NativeChatSessionOptionPickerTrigger.tsx` が `agent` と `modelId` を受け取る。`NativeChatSessionOptionPickers.tsx` を差し替え、ハーネスの切り替えで選んだエージェントか、なければ `NativeChatComposerActions` から渡すチャットのエージェントを `agent` に、モデルの記述子の現在値を `modelId` に渡す。切り替え待ちのときは切り替え先のモデルだけを渡し、指定がなければ `modelId` を空にして `agent` で判別する。
+- `NativeChatModelCombobox.tsx` のポップオーバー全行（`size={14}`）。`components/agent/AgentPickerModelRow.tsx` を差し替え、行の `value` をモデル識別子として `resolveModelVendorGlyph` に渡す。エージェントは `ModelPickerAgentContext` で供給する。今動いているエージェントの `NativeChatModelCombobox` には `NativeChatSessionOptionPickers` が `harnessSwitch.activeAgent`（ハーネスの切り替えがなければ `agent`）を供給する。ほかのエージェントのモデル行は、`AgentLaunchSetupPanel` の差し替えが `entry.agent` を供給する。どちらの供給もない呼び出し元では、識別子からモデルファミリを判別できない行は `generic` になる。
+- `UsageMeterChip.tsx`（`size={14}`）および `UsageMeterPanel.tsx` の各プロバイダ行（`size={16}`）。使用量のプロバイダ識別子は `resolveUsageProviderGlyph` で解決し、`copilot` は `generic` とする。
+- 解決の関数は React に依存しない `model-vendor-glyph.ts` に置き、`ModelProviderIcon.tsx` が再エクスポートする。`openai`・`pi`・`opencode` は上流の `currentColor` のアイコンを再利用し、ほかは `24px` の格子の自作の単色 SVG とする。`ProviderMonochromeIcon` は `data-model-vendor-glyph` を持つ `inline-flex` の枠で包み、内側の SVG を `size-full` にする（コマンドの行が SVG を `16px` に固定するため）。
 
 ### 3.4 会話末尾の送信待ちキューと一時停止状態
 

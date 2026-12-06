@@ -13,7 +13,10 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { MENU_LABEL_CLASS, menuSeparatorVariants } from '@/components/ui/menu-item'
 import { CONTROL_HEIGHT, FOCUS_RING_CLASS } from '@/components/ui/flat-surface-classes'
-import { ProviderIcon } from '@/components/status-bar/usage/provider-usage-panel'
+import {
+  ProviderMonochromeIcon,
+  resolveUsageProviderGlyph
+} from '@/components/icons/ModelProviderIcon'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -145,7 +148,7 @@ function AccountRow({ entry, index, count, now, onMove }: AccountRowProps): Reac
         <GripVertical className="size-4" />
       </button>
       <span className="flex h-5 w-4 shrink-0 items-center justify-center">
-        <ProviderIcon provider={entry.provider} size={16} />
+        <ProviderMonochromeIcon glyph={resolveUsageProviderGlyph(entry.provider)} size={16} />
       </span>
       <div
         className="flex min-w-0 flex-1 flex-col"

@@ -3,7 +3,10 @@ import { Button } from '@/components/ui/button'
 import { PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
+import {
+  ProviderMonochromeIcon,
+  resolveModelVendorGlyph
+} from '@/components/icons/ModelProviderIcon'
 import { isTuiAgent } from '@shared/agent-launch/catalog/tui-agent-config'
 import { cn } from '@/lib/class-names'
 import { COMPOSER_PILL_CHIP_CLASSES } from '@/components/native-chat/composer/controls/composer-pill-chip'
@@ -12,7 +15,8 @@ export function NativeChatSessionOptionPickerTrigger({
   triggerRef,
   ...props
 }: {
-  agentIcon?: string | null
+  agent?: string | null
+  modelId?: string | null
   agentLabel?: string | null
   modelLabel: string
   optionsLabel: string
@@ -38,7 +42,7 @@ export function NativeChatSessionOptionPickerTrigger({
             size="xs"
             aria-label={props.accessibleName}
             aria-disabled={props.disabled || undefined}
-            className={cn(COMPOSER_PILL_CHIP_CLASSES, props.agentIcon ? 'max-w-72' : 'max-w-64')}
+            className={cn(COMPOSER_PILL_CHIP_CLASSES, 'max-w-72')}
             onClick={(event) => {
               if (props.disabled) {
                 event.preventDefault()
@@ -55,11 +59,13 @@ export function NativeChatSessionOptionPickerTrigger({
             }}
           >
             <span data-composer-label className="flex min-w-0 items-center gap-1.5">
-              {props.agentIcon && isTuiAgent(props.agentIcon) ? (
-                <span className="inline-flex shrink-0">
-                  <AgentVariantIcon agent={props.agentIcon} size={12} />
-                </span>
-              ) : null}
+              <ProviderMonochromeIcon
+                glyph={resolveModelVendorGlyph(
+                  props.agent && isTuiAgent(props.agent) ? props.agent : null,
+                  props.modelId
+                )}
+                size={12}
+              />
               <span className="truncate">{props.modelLabel}</span>
               {showAgentSuffix ? (
                 <span className="shrink-0 text-foreground-quaternary">{props.agentLabel}</span>
