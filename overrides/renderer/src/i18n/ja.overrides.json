@@ -162,5 +162,9 @@
   "overrides.sidebarChats.allHosts": "すべてのホスト",
   "overrides.sidebarChats.newProject": "新しいプロジェクト",
   "overrides.sidebarChats.markedDone": "完了にしました",
-  "overrides.sidebarChats.undo": "元に戻す"
+  "overrides.sidebarChats.undo": "元に戻す",
+  "overrides.composer.placeholderNew": "Orca で何でも頼めます",
+  "overrides.composer.placeholderFollowUp": "追加の変更を頼む…",
+  "overrides.composer.accountChip": "{{provider}} のアカウント: {{account}}",
+  "overrides.composer.targetChip": "実行先: {{target}}"
 }
