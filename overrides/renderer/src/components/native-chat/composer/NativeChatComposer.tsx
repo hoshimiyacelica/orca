@@ -89,7 +89,7 @@ export const NativeChatComposer = forwardRef<NativeChatComposerHandle, NativeCha
     }, [props.terminalTabId, chatAgent, chatModel, chatEffort])
     return (
       <NativeChatComposerPillContext.Provider value={pillState}>
-        <NativeChatTextAttachmentScope enabled={Boolean(transport)}>
+        <NativeChatTextAttachmentScope enabled>
           <NativeChatComposerPane {...props} ref={ref} />
         </NativeChatTextAttachmentScope>
       </NativeChatComposerPillContext.Provider>

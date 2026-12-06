@@ -11,6 +11,10 @@ export function selectAppRailVisible(_state: unknown): boolean {
   return false
 }
 
+export function selectAppRailAutoHide(_state: unknown): boolean {
+  return false
+}
+
 export function selectAppRailWidth(_state: unknown): number {
   return 0
 }

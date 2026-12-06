@@ -17,19 +17,21 @@ export function useNativeChatEffortShiftTab({
   surface,
   snapshot,
   isWorking,
-  blocked
+  blocked,
+  isComposing
 }: {
   surface: SessionOptionsSurface | null
   snapshot: SessionOptionDescriptor[]
   isWorking: boolean
   blocked: boolean
+  isComposing: () => boolean
 }): (event: KeyboardEvent<HTMLElement>) => boolean {
   const { pending, markPending } = useNativeChatSessionOptionPicks()
   return useCallback(
     (event) => {
       const plainShiftTab =
         event.key === 'Tab' && event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
-      if (!plainShiftTab || blocked || !surface || event.nativeEvent.isComposing) {
+      if (!plainShiftTab || blocked || !surface || event.nativeEvent.isComposing || isComposing()) {
         return false
       }
       const reported = snapshot.find(isEffortLevels)
@@ -60,6 +62,6 @@ export function useNativeChatEffortShiftTab({
       }
       return true
     },
-    [blocked, surface, snapshot, isWorking, pending, markPending]
+    [blocked, isComposing, surface, snapshot, isWorking, pending, markPending]
   )
 }

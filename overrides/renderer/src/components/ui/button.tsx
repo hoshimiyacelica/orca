@@ -63,6 +63,7 @@ const buttonVariants = cva(
         'menu-launch':
           'min-w-0 flex-1 justify-start rounded-l-[7px] rounded-r-none text-foreground',
         'menu-segment': 'rounded-l-none border-l border-border',
+        'menu-segment-flush': 'rounded-l-none',
         'pane-title': 'pane-title-split-trigger',
         'pane-title-close': 'pane-title-close',
         'ghost-destructive': 'text-destructive hover:bg-destructive/10 hover:text-destructive',
@@ -70,6 +71,14 @@ const buttonVariants = cva(
         'theme-accent-link': `text-theme-accent underline-offset-4 hover:underline focus:underline ${insetFocusRingClasses}`,
         'chat-tool':
           'text-chat-foreground-faint hover:bg-surface-hover hover:text-chat-foreground active:bg-surface-pressed aria-expanded:bg-surface-hover aria-expanded:text-chat-foreground aria-pressed:bg-theme-accent/16 aria-pressed:text-theme-accent aria-pressed:hover:bg-theme-accent/22 aria-pressed:hover:text-theme-accent',
+        'media-note':
+          'bg-media-note text-media-note-foreground hover:bg-media-note-hover focus-visible:ring-media-note-ring',
+        'media-tool':
+          'border border-media-paper-border bg-media-paper text-media-paper-foreground hover:bg-media-paper-hover focus-visible:ring-media-note-ring aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:text-media-canvas-foreground',
+        'media-paper':
+          'border border-media-paper-border bg-media-paper text-media-paper-foreground hover:bg-media-paper-hover focus-visible:ring-media-note/50',
+        'media-paper-ghost':
+          'text-media-paper-muted hover:bg-media-paper-hover hover:text-media-paper-foreground focus-visible:ring-media-note/50',
         merge: 'bg-workspace-status-review text-background hover:bg-workspace-status-review/90',
         'destructive-chip':
           'border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive',

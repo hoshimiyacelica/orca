@@ -82,6 +82,8 @@ const dialogContentVariants = cva('', {
       'feature-tip': 'gap-0 bg-secondary p-0',
       panel: 'gap-0 p-0',
       'opaque-panel': 'gap-0 bg-popover p-0',
+      'media-canvas':
+        'h-dvh w-dvw max-w-none gap-0 rounded-none border-0 bg-media-canvas p-0 text-media-canvas-foreground shadow-none sm:max-w-none',
       security: SECURITY_SURFACE_CLASS,
       media: MEDIA_SURFACE_CLASS,
       'media-gallery': `${MEDIA_SURFACE_CLASS} group/media-gallery`

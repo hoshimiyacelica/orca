@@ -53,6 +53,7 @@ export function NativeChatComposerField({
   attachmentEnvironmentId,
   sendButtonDisabled,
   sendBlockedReason,
+  sendPending = false,
   isWorking,
   hasDraft = false,
   alternateSend,
@@ -125,26 +126,22 @@ export function NativeChatComposerField({
   })
   const editorSelect = useLatestHandler(onTextareaSelect)
   const suggestion = autocomplete.mode === 'none' ? promptSuggestion : undefined
-  const placeholderSuggestion =
+  const hintSlotFree =
     !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null && !disabled
-      ? suggestion
-      : undefined
+  const placeholderSuggestion = hintSlotFree ? suggestion : undefined
+  const showsIdleHint = hintSlotFree && idleHint != null && suggestion == null
   const cycleEffort = useNativeChatEffortShiftTab({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
     isWorking,
-    blocked: Boolean(editSession) || Boolean(launchPrompt) || autocomplete.mode !== 'none'
+    blocked: Boolean(editSession) || Boolean(launchPrompt) || autocomplete.mode !== 'none',
+    isComposing: imeEnterGesture.isComposing
   })
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (
-      !imeEnterGesture.ownsKeyDown(event) &&
-      !imeEnterGesture.isComposing() &&
-      cycleEffort(event)
-    ) {
+    if (imeEnterGesture.ownsKeyDown(event) || cycleEffort(event)) {
       return
     }
     if (
-      !imeEnterGesture.ownsKeyDown(event) &&
       !acceptNativeChatPromptSuggestion(
         event,
         placeholderSuggestion,
@@ -282,6 +279,7 @@ export function NativeChatComposerField({
                     key={attachment.id}
                     attachment={attachment}
                     hostEnvironmentId={attachmentEnvironmentId}
+                    notesScopeKey={draftScopeKey}
                     number={numberImages ? index + 1 : undefined}
                     onRemove={onRemoveImageAttachment}
                   />
@@ -339,6 +337,7 @@ export function NativeChatComposerField({
                   docked
                     ? 'px-4 pt-4 pb-1 text-[14px] leading-[22px] [&_p.is-editor-empty:only-child]:before:text-foreground-tertiary!'
                     : 'px-2 py-1 text-sm',
+                  showsIdleHint && '[&_p.is-editor-empty:only-child]:before:text-chat-hint!',
                   launch
                     ? 'min-h-7 max-h-[calc(6lh+0.5rem)] text-foreground placeholder:text-muted-foreground [&_p.is-editor-empty:only-child]:before:!h-auto [&_p.is-editor-empty:only-child]:before:w-full [&_p.is-editor-empty:only-child]:before:mr-[-100%]'
                     : docked
@@ -373,6 +372,7 @@ export function NativeChatComposerField({
                 sendDisabled={sendButtonDisabled}
                 saveReasonId={saveReasonId}
                 sendBlockedReason={sendBlockedReason}
+                sendPending={sendPending}
                 draftNotSaved={draftNotSaved}
                 isWorking={isWorking}
                 hasDraft={hasDraft}

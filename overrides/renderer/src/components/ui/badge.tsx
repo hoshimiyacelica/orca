@@ -16,6 +16,10 @@ const badgeVariants = cva(
         destructive: 'bg-destructive text-destructive-foreground [a&]:hover:bg-destructive/90',
         outline:
           'border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
+        compactOutline:
+          'border-border text-2xs text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
+        compactMuted: 'border-border text-2xs text-muted-foreground',
+        compactSubtle: 'border-border/70 text-2xs text-muted-foreground',
         ghost: '[a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         link: 'h-auto py-0.5 text-primary underline-offset-4 [a&]:hover:underline',
         hostContext:

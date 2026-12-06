@@ -4,6 +4,8 @@ import { useAppStore } from '@/store/index'
 import { TabGroupSplitNodeTree } from '@upstream/components/tab-group/TabGroupSplitNodeTree'
 import { WorkspaceTabDragLayer } from '@upstream/components/tab-group/WorkspaceTabDragLayer'
 import { BotHomeChat } from '@/components/bots/BotHomeChat'
+import { TeammateViewingRow } from '@/components/bots/people/TeammateViewingRow'
+import { isPersonWorkspaceKey } from '@shared/workspace/identity/person-workspace-key'
 
 export default function TabGroupSplitLayout({
   layout,
@@ -21,6 +23,9 @@ export default function TabGroupSplitLayout({
     <WorkspaceTabDragLayer worktreeId={worktreeId} enabled={isWorktreeActive}>
       {({ isTabDragActive, hoveredTabInsertion, setDragRootNode }) => (
         <div ref={setDragRootNode} className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
+          {isPersonWorkspaceKey(worktreeId) && isWorktreeActive ? (
+            <TeammateViewingRow view={worktreeId} />
+          ) : null}
           <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
             <TabGroupSplitNodeTree
               layout={layout}
@@ -32,7 +37,9 @@ export default function TabGroupSplitLayout({
               tabStrip={centerMode === 'chat' ? 'external' : 'attached'}
             />
           </div>
-          {isWorktreeActive ? <BotHomeChat workspaceId={worktreeId} /> : null}
+          {isWorktreeActive && !isPersonWorkspaceKey(worktreeId) ? (
+            <BotHomeChat workspaceId={worktreeId} />
+          ) : null}
         </div>
       )}
     </WorkspaceTabDragLayer>

@@ -29,7 +29,8 @@ export const commandItemVariants = cva('', {
       default: '',
       workspace: 'h-auto px-3 py-2 text-xs',
       flush: 'h-auto p-0',
-      menu: `${CONTROL_HEIGHT.sm} rounded-md px-2.5 py-0 text-[13px] leading-4`
+      menu: `${CONTROL_HEIGHT.sm} rounded-md px-2.5 py-0 text-[13px] leading-4`,
+      picker: `${CONTROL_HEIGHT.lg} gap-2 rounded-md py-1 pr-1 pl-1.5`
     },
     shape: {
       default: '',
@@ -54,6 +55,8 @@ export const commandInputVariants = cva('flex items-center bg-transparent px-3 p
       default: 'border-b border-border',
       framed: 'rounded-md border border-input',
       menu: 'h-8 border-b border-border bg-transparent px-2.5 py-0',
+      pill: `${CONTROL_HEIGHT.sm} rounded-md border border-transparent bg-muted/70 px-2 py-0 transition-[background-color,border-color] focus-within:border-border focus-within:bg-background`,
+      picker: `${CONTROL_HEIGHT.md} border-b border-border px-2.5 py-0`,
       palette:
         'rounded-lg border border-border/55 bg-muted/28 px-3 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
     }
