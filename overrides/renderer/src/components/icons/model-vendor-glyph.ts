@@ -20,17 +20,23 @@ export type ModelVendorGlyphId =
 
 type ModelFamilyRule = Readonly<{ glyph: ModelVendorGlyphId; pattern: RegExp }>
 
+const BEDROCK_REGION_PREFIX = /^(?:us|eu|apac|jp|au|ca|global|us-gov)\./
+
 const MODEL_FAMILY_RULES: readonly ModelFamilyRule[] = [
-  { glyph: 'anthropic', pattern: /^(?:claude|anthropic|opus|sonnet|haiku|opusplan)(?:$|[-_.[\s])/ },
+  {
+    glyph: 'anthropic',
+    pattern: /^(?:claude|anthropic|opus|sonnet|haiku|opusplan)(?:$|[-_.:@[\s])/
+  },
   {
     glyph: 'openai',
-    pattern: /^(?:(?:gpt|codex|chatgpt|openai)(?:$|[-_.\s\d])|o[134](?:$|[-_.\s]))/
+    pattern: /^(?:(?:gpt|codex|chatgpt|openai)(?:$|[-_.:@\s\d])|o[134](?:$|[-_.:@\s]))/
   },
-  { glyph: 'gemini', pattern: /^(?:gemini|google)(?:$|[-_.\s])/ },
-  { glyph: 'xai', pattern: /^(?:grok|xai)(?:$|[-_.\s])/ },
-  { glyph: 'deepseek', pattern: /^deepseek(?:$|[-_.\s])/ },
-  { glyph: 'kimi', pattern: /^(?:kimi|moonshot)(?:$|[-_.\s])/ },
-  { glyph: 'minimax', pattern: /^minimax(?:$|[-_.\s])/ }
+  { glyph: 'gemini', pattern: /^(?:gemini|google)(?:$|[-_.:@\s])/ },
+  { glyph: 'xai', pattern: /^(?:grok|xai)(?:$|[-_.:@\s])/ },
+  { glyph: 'deepseek', pattern: /^deepseek(?:$|[-_.:@\s])/ },
+  { glyph: 'kimi', pattern: /^(?:kimi|moonshot)(?:$|[-_.:@\s])/ },
+  { glyph: 'minimax', pattern: /^minimax(?:$|[-_.:@\s])/ },
+  { glyph: 'zcode', pattern: /^(?:glm|zai|z-ai|zhipu)(?:$|[-_.:@\s\d])/ }
 ]
 
 const AGENT_GLYPHS: Readonly<Partial<Record<TuiAgent, ModelVendorGlyphId>>> = {
@@ -73,7 +79,12 @@ function familyOfModelSegment(segment: string): ModelVendorGlyphId | null {
 }
 
 function familyOfModelId(modelId: string): ModelVendorGlyphId | null {
-  const segments = modelId.trim().toLowerCase().split('/').toReversed()
+  const segments = modelId
+    .trim()
+    .toLowerCase()
+    .split('/')
+    .map((segment) => segment.replace(BEDROCK_REGION_PREFIX, ''))
+    .toReversed()
   for (const segment of segments) {
     const family = familyOfModelSegment(segment)
     if (family) {
