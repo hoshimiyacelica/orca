@@ -1015,13 +1015,13 @@ ui-spec §4.4 は、モデル、アカウント、権限の選択をピルの中
 
 #### 承認のピル
 
-構造化されたチャットの承認は、上流の `NativeChatStructuredSession.tsx` が `NativeChatStructuredPromptCard` で入力欄の位置に表示し、その間は入力欄を描かない。承認の内容は、journal の承認（`AgentJournalApprovalItem`）を `chatApprovalFromJournal` で変換した `ChatApproval`（`src/shared/native-chat/input/native-chat-interactive-prompt.ts`）から読む。選択肢はプロバイダが決める一覧で、`intent` が `reject` で始まる選択肢に `declines` が付く。Claude は `Allow`、`Allow for this session`、`Deny` の順（`claude-structured-prompt-items.ts`）、Codex は `Allow`、`Allow for this session`、`Deny`、`Stop` の順（`codex-structured-prompt-items.ts`）で、Codex の `Stop` には `declines` が付かない。答えは選択肢の ID だけで、文章では答えられない（`AgentSessionPromptResponse` の `{ kind: 'option', optionId }`）。
+構造化されたチャットの承認は、上流の `NativeChatStructuredSession.tsx` が `NativeChatStructuredPromptCard` で入力欄の位置に表示し、その間は入力欄を描かない。承認の内容は、journal の承認（`AgentJournalApprovalItem`）を `chatApprovalFromJournal` で変換した `ChatApproval`（`src/shared/native-chat/input/native-chat-interactive-prompt.ts`）から読む。選択肢はプロバイダが決める一覧で、`intent` が `reject` で始まる選択肢に `declines` が付く。Claude は `Allow`、`Allow for this session`、`Deny` の順（`claude-structured-prompt-items.ts`）で送る。Codex は、プロバイダが送る `availableDecisions` の順に選択肢を作り、送られないときだけ `Allow`、`Allow for this session`、`Deny`、`Stop` の順にする（`codex-structured-prompt-items.ts` の `codexApprovalOptions`）。Codex の `Stop` には `declines` が付かない。Codex の MCP elicitation の承認では、`cancel` が `Deny`（`reject_once`）になる（同ファイルの `codexMcpToolApprovalItem`）。ACP の permission request は、選択肢の順と ID をエージェントからそのまま受け取る（`acp-timeline-requests.ts`）。Pi の confirm は `Yes`、`No` の順（`rpc-extension-dialogs.ts`）で、どちらも構造化された承認としてピルに届く。答えは選択肢の ID だけで、文章では答えられない（`AgentSessionPromptResponse` の `{ kind: 'option', optionId }`）。
 
-| ファイル（`overrides/renderer/src/components/` 配下）    | 役割                                                                                                                                                                                                                                                                                                                                                                                      |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `native-chat/prompts/composer-approval-view.ts`          | `approvalFitsComposerPill` は、`startupDialog`、`neutralOptions`、`subject`（計画、ページを開く承認、この版が知らない種類）のどれもなく、拒否でない選択肢を 1 つ以上持つ承認だけを真にする。`composerApprovalView` は、ピルに載る承認から `ComposerApprovalView` を作り、載らない承認では `null` を返す。`composerApprovalButtonRole` は、最後の選択肢を `primary`、ほかを `ghost` にする |
-| `native-chat/prompts/NativeChatStructuredPromptCard.tsx` | `@upstream` の同名の部品を包み、承認が `composerApprovalView` で `null` にならないときだけピルを描く。それ以外（質問、ピルに載らない承認）は上流の部品に渡す。答えは上流と同じく `promptResponse.respond(prompt, { kind: 'option', optionId })` で送り、送信中は `promptResponse.holds(prompt)` でボタンを無効にする                                                                      |
-| `native-chat/prompts/NativeChatComposerApprovalPill.tsx` | 入力欄のピルと同じ幅、縁、背景、角丸で、質問、コマンド、補足、選択肢のボタンを描く。フォーカス（`useNativeChatPromptCardFocus` と `data-native-chat-prompt-card-focus-target`）、`Tab`、`Esc`、ドックの高さ合わせの属性は上流の承認カードと同じ扱いにする                                                                                                                                 |
+| ファイル（`overrides/renderer/src/components/` 配下）    | 役割                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `native-chat/prompts/composer-approval-view.ts`          | `approvalFitsComposerPill` は、`startupDialog`、`neutralOptions`、`subject`（計画、ページを開く承認、この版が知らない種類）のどれもなく、先頭の選択肢が拒否でなく、拒否でない選択肢を 1 つ以上持つ承認だけを真にする。`composerApprovalView` は、ピルに載る承認から `ComposerApprovalView` を作り、載らない承認では `null` を返す。各選択肢には `role`（`primary` か `ghost`）と、並べ替える前の位置 `sourceIndex` を持たせる |
+| `native-chat/prompts/NativeChatStructuredPromptCard.tsx` | `@upstream` の同名の部品を包み、承認が `composerApprovalView` で `null` にならないときだけピルを描く。それ以外（質問、ピルに載らない承認）は上流の部品に渡す。答えは上流と同じく `promptResponse.respond(prompt, { kind: 'option', optionId })` で送り、送信中は `promptResponse.holds(prompt)` でボタンを無効にする                                                                                                          |
+| `native-chat/prompts/NativeChatComposerApprovalPill.tsx` | 入力欄のピルと同じ幅、縁、背景、角丸で、質問、コマンド、補足、選択肢のボタンを、`Button`（選択肢は `size="pill"`、取り消しの `×` は `size="icon-xs-round"`）で描く。フォーカス（`useNativeChatPromptCardFocus` と `data-native-chat-prompt-card-focus-target`）、`Tab`、`Esc`、ドックの高さ合わせの属性は上流の承認カードと同じ扱いにする                                                                                     |
 
 ```ts
 type ComposerApprovalNote = Readonly<{
@@ -1032,13 +1032,14 @@ type ComposerApprovalView = Readonly<{
   question: string
   command?: string
   notes: readonly ComposerApprovalNote[]
-  options: ChatApproval['options']
+  options: readonly (ChatApproval['options'][number] &
+    Readonly<{ role: 'primary' | 'ghost'; sourceIndex: number }>)[]
 }>
 ```
 
 - `question` は `ChatApproval.title` とする。`command` は、シェルのツールなら `readShellApprovalDetail` が読んだコマンド、それ以外なら `detail` の文字列とする。
 - `notes` は、上流の承認カードが表示する説明、理由、アクセスが必要なパス（`approvalBlockedPathToShow`）、コマンド以外の引数を、ピルでも隠さないために持つ。
-- `options` は表示の順に並べ替えた一覧で、拒否の選択肢、既定の答え以外の拒否でない選択肢、既定の答え（一覧で最初の拒否でない選択肢）の順とする。既定の答えを最初の拒否でない選択肢にするのは、上流の承認カードが最初の選択肢を既定にし、Claude と Codex がどちらも許可を先頭に置くためである。
+- `options` は表示の順に並べ替えた一覧で、拒否の選択肢、既定の答え以外の拒否でない選択肢、既定の答え（一覧で最初の拒否でない選択肢）の順とする。各選択肢の `role` は、既定の答えだけが `primary` で、ほかは `ghost` とする。`sourceIndex` は並べ替える前の位置で、ACP の `optionId` が重複してもボタンの React key（`${send}-${sourceIndex}`）が衝突しないようにする。上流の承認カードは先頭の選択肢を既定にする。ピルは既定の答えを最初の拒否でない選択肢にするため、先頭が許可である承認（Claude、Codex の標準の順、Pi）では上流と同じ答えになる。ACP のエージェントや Codex の `availableDecisions` が拒否を先頭に置く承認では、既定の答えが拒否から許可へ移ってしまう。そのため `approvalFitsComposerPill` は、先頭の選択肢が `declines` の承認をピルに載せず、上流のカードに渡す。
 
 #### モデル名横の単色プロバイダ／モデルアイコン設計（`ModelProviderIcon.tsx`）
 
