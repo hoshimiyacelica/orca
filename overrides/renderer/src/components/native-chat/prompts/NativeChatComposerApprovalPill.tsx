@@ -164,7 +164,7 @@ export function NativeChatComposerApprovalPill({
                   const role = composerApprovalButtonRole(view, index)
                   return (
                     <button
-                      key={`${option.send}-${index}`}
+                      key={option.send}
                       type="button"
                       data-composer-approval-role={role}
                       data-native-chat-prompt-card-focus-target={role === 'primary' || undefined}
