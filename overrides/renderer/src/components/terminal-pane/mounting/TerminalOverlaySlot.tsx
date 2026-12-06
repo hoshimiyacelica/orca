@@ -20,7 +20,7 @@ type TerminalOverlaySlotProps = {
   isVisible: boolean
   isActive: boolean
   hiddenPrewarm?: HiddenTerminalPrewarm | null
-  dimmed?: boolean
+  unfocusedSplitGroup?: boolean
   activityTerminalPortal: ActivityTerminalPortalTarget | null
   onFocusOwningGroup: ((groupId: string) => void) | undefined
   consumeSuppressedPtyExit: (ptyId: string) => boolean
@@ -38,7 +38,7 @@ export const TerminalOverlaySlot = memo(function TerminalOverlaySlot({
   isVisible,
   isActive,
   hiddenPrewarm = null,
-  dimmed = false,
+  unfocusedSplitGroup = false,
   activityTerminalPortal,
   onFocusOwningGroup,
   consumeSuppressedPtyExit,
@@ -90,11 +90,12 @@ export const TerminalOverlaySlot = memo(function TerminalOverlaySlot({
 
   return (
     <RetainedPaneHost
+      worktreeId={worktreeId}
       groupId={groupId}
       isVisible={isVisible}
       measureWhileHidden={shouldMeasureHiddenStartup || prewarm !== null}
       fitTerminal
-      dimmed={dimmed}
+      unfocusedSplitGroup={unfocusedSplitGroup}
       data-terminal-overlay-tab-id={terminalTabId}
       onFocusOwningGroup={portaled ? undefined : onFocusOwningGroup}
     >

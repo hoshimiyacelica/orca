@@ -47,6 +47,11 @@ import { useWindowWidth } from '@/components/right-sidebar/layout/use-window-wid
 import { useBotPanelMemory } from '@/components/bots/use-bot-panel-memory'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
+import { useSharedBotPendingBot } from '@/lib/shared-bot-pending-open'
+import { RightSidebarPendingBotChats } from '@/components/right-sidebar/RightSidebarPendingBotChats'
+import { RetainedPluginPanels } from '@/components/right-sidebar/plugin-panels/RetainedPluginPanels'
+import { shownPluginPanelTab } from '@/components/right-sidebar/plugin-panels/plugin-panel-retention'
+import { useCancelVaultSearchFocusOnPress } from '@/components/right-sidebar/ai-vault/use-cancel-vault-search-focus-on-press'
 import {
   clampThreadDockWidth,
   useThreadDockContext
@@ -83,6 +88,7 @@ function RightSidebarInner(): React.JSX.Element {
   const rightSidebarWidth = captureWidth ?? userRightSidebarWidth
   const setRightSidebarWidth = useAppStore((s) => s.setRightSidebarWidth)
   const creatingWorktree = useAppStore(selectWorktreeCreationSurfaceShown)
+  const pendingBot = useSharedBotPendingBot()
   const checksStatus = useAppStore((s) =>
     s.rightSidebarOpen && !creatingWorktree ? getActiveChecksStatus(s) : null
   )
@@ -160,18 +166,7 @@ function RightSidebarInner(): React.JSX.Element {
     routeFocusesVaultSearch
   ])
 
-  useEffect(() => {
-    if (!focusVaultSearch) {
-      return
-    }
-    const cancel = (): void => setFocusVaultSearch(false)
-    document.addEventListener('pointerdown', cancel, true)
-    document.addEventListener('keydown', cancel, true)
-    return () => {
-      document.removeEventListener('pointerdown', cancel, true)
-      document.removeEventListener('keydown', cancel, true)
-    }
-  }, [focusVaultSearch])
+  useCancelVaultSearchFocusOnPress(focusVaultSearch, setFocusVaultSearch)
 
   const activityBarSideWidth = activityBarPosition === 'side' ? ACTIVITY_BAR_SIDE_WIDTH : 0
   const windowWidth = useWindowWidth()
@@ -213,10 +208,14 @@ function RightSidebarInner(): React.JSX.Element {
     [containerRef]
   )
 
+  const showsPanels = rightSidebarOpen && !dockOwnTab && !creatingWorktree && !pendingBot
+  const shownPluginPanel = shownPluginPanelTab(showsPanels, effectiveTab)
   const panelContent =
     rightSidebarOpen && !dockOwnTab ? (
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent">
-        {creatingWorktree ? (
+        {pendingBot ? (
+          <RightSidebarPendingBotChats bot={pendingBot} />
+        ) : creatingWorktree ? (
           <div className="flex flex-1 items-center justify-center px-4 text-center text-[11px] text-muted-foreground">
             {t(
               'auto.components.right.sidebar.index.creatingWorkspace',
@@ -341,7 +340,8 @@ function RightSidebarInner(): React.JSX.Element {
             </div>
           )}
 
-          {panelContent}
+          {shownPluginPanel ? null : panelContent}
+          <RetainedPluginPanels shownTabKey={shownPluginPanel} />
           {threadDock && rightSidebarOpen && dockOwnTab ? (
             <ThreadDockBody paneKey={threadDock.paneKey} tab={dockOwnTab} />
           ) : null}

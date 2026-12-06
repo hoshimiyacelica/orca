@@ -1,5 +1,5 @@
 import { memo, useContext } from 'react'
-import { ArrowUp, CircleStop, CornerDownRight, ListEnd, Save, Square } from 'lucide-react'
+import { ArrowUp, CircleStop, CornerDownRight, ListEnd, Loader2, Save, Square } from 'lucide-react'
 import { NativeChatComposerDraftNotSavedIcon } from '@/components/native-chat/drafts/NativeChatComposerDraftNotSavedIcon'
 import { NativeChatRoomContext } from '@/components/native-chat/native-chat-room-context'
 import { Button } from '@/components/ui/button'
@@ -39,6 +39,7 @@ export type NativeChatComposerActionsProps = {
   sendDisabled: boolean
   saveReasonId?: string
   sendBlockedReason?: string | null
+  sendPending?: boolean
   draftNotSaved?: boolean
   isWorking: boolean
   hasDraft?: boolean
@@ -77,6 +78,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   sendDisabled,
   saveReasonId,
   sendBlockedReason,
+  sendPending = false,
   draftNotSaved,
   isWorking,
   hasDraft = false,
@@ -190,7 +192,13 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       onClick={handleCriticalAction}
       variant={stops ? 'secondary' : 'default'}
     >
-      {stops ? <Square className="size-3 fill-current" /> : <ArrowUp className="size-4" />}
+      {stops ? (
+        <Square className="size-3 fill-current" />
+      ) : sendPending ? (
+        <Loader2 className="size-4 animate-spin" />
+      ) : (
+        <ArrowUp className="size-4" />
+      )}
     </NativeChatComposerPrimaryButton>
   )
 

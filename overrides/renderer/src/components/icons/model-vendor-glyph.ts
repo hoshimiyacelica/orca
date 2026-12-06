@@ -71,7 +71,8 @@ const USAGE_PROVIDER_GLYPHS: Readonly<Record<ProviderRateLimits['provider'], Mod
     copilot: 'generic',
     zcode: 'zcode',
     muse: 'muse',
-    deepseek: 'deepseek'
+    deepseek: 'deepseek',
+    gemini: 'gemini'
   }
 
 function familyOfModelSegment(segment: string): ModelVendorGlyphId | null {

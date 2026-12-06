@@ -20,6 +20,7 @@ import {
 import { Bot, Inbox, Plus } from 'lucide-react'
 import { useSidebarBotsMode } from '@/components/sidebar-chats/sidebar-bots-mode'
 import { openWorkspaceCreationComposerWithTourHandoff } from '@/components/contextual-tours/workspace-creation-tour-handoff'
+import type UpstreamSidebarHeader from '@upstream/components/sidebar/chrome/SidebarHeader'
 import '@/i18n/ja-overrides-catalog'
 
 function useKeepChatListShown(): void {
@@ -81,7 +82,9 @@ function TopRow({
   )
 }
 
-const SidebarHeader = React.memo(function SidebarHeader(): React.JSX.Element {
+const SidebarHeader = React.memo(function SidebarHeader(
+  _props: React.ComponentProps<typeof UpstreamSidebarHeader>
+): React.JSX.Element {
   const t = useTranslate()
   useTranslation()
   useKeepChatListShown()

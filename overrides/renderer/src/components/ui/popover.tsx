@@ -15,6 +15,7 @@ import {
   usePortalContainer
 } from '@/components/ui/portal-container-context'
 import { MENU_SURFACE_CLASS } from '@/components/ui/menu-surface'
+import { PopoverLayerContext } from '@/components/ui/popover-layer-context'
 import { FLOATING_SURFACE_CLASS } from '@/components/ui/flat-surface-classes'
 
 const consumerPreventedWheelEvents = new WeakSet<WheelEvent>()
@@ -179,24 +180,28 @@ function PopoverContent({
     <PortalContainerContext value={container}>
       <PopoverPrimitive.Portal container={container ?? undefined}>
         <OverlayFocusScope value={scope}>
-          <PopoverPrimitive.Content
-            data-slot="popover-content"
-            align={align}
-            sideOffset={sideOffset}
-            className={cn(
-              'z-[60] outline-none',
-              popoverToneVariants({ tone }),
-              wheelScroll && 'popover-wheel-scroll',
-              className
-            )}
-            ref={focusScopeRef}
-            style={withNoDragRegion(style)}
-            onWheel={handleConsumerWheel}
-            onWheelCapture={handleConsumerWheelCapture}
-            {...props}
-            onCloseAutoFocus={(event) => handleOverlayCloseAutoFocus(event, props.onCloseAutoFocus)}
-            onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
-          />
+          <PopoverLayerContext value>
+            <PopoverPrimitive.Content
+              data-slot="popover-content"
+              align={align}
+              sideOffset={sideOffset}
+              className={cn(
+                'z-[60] outline-none',
+                popoverToneVariants({ tone }),
+                wheelScroll && 'popover-wheel-scroll',
+                className
+              )}
+              ref={focusScopeRef}
+              style={withNoDragRegion(style)}
+              onWheel={handleConsumerWheel}
+              onWheelCapture={handleConsumerWheelCapture}
+              {...props}
+              onCloseAutoFocus={(event) =>
+                handleOverlayCloseAutoFocus(event, props.onCloseAutoFocus)
+              }
+              onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
+            />
+          </PopoverLayerContext>
         </OverlayFocusScope>
       </PopoverPrimitive.Portal>
     </PortalContainerContext>
