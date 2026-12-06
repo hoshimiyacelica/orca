@@ -14,7 +14,14 @@ type GlyphProps = Readonly<{ size: number }>
 
 function GlyphFrame({ size, children }: GlyphProps & { children: React.ReactNode }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden
+      className="size-full"
+    >
       {children}
     </svg>
   )
@@ -46,7 +53,7 @@ const GLYPHS: Readonly<Record<ModelVendorGlyphId, (props: GlyphProps) => React.J
       <path d="M15.6 5h2.5l4 14h-2.5Z" />
     </GlyphFrame>
   ),
-  openai: ({ size }) => <OpenAIIcon size={size} />,
+  openai: ({ size }) => <OpenAIIcon size={size} className="size-full" />,
   gemini: ({ size }) => (
     <GlyphFrame size={size}>
       <path d="M12 1.5C12.7 7.6 16.4 11.3 22.5 12 16.4 12.7 12.7 16.4 12 22.5 11.3 16.4 7.6 12.7 1.5 12 7.6 11.3 11.3 7.6 12 1.5Z" />
@@ -84,8 +91,8 @@ const GLYPHS: Readonly<Record<ModelVendorGlyphId, (props: GlyphProps) => React.J
       <path fillOpacity={0.35} d="M20.7 7v10L12 22V12Z" />
     </GlyphFrame>
   ),
-  opencode: ({ size }) => <OpenCodeIcon size={size} />,
-  pi: ({ size }) => <PiIcon size={size} />,
+  opencode: ({ size }) => <OpenCodeIcon size={size} className="size-full" />,
+  pi: ({ size }) => <PiIcon size={size} className="size-full" />,
   droid: ({ size }) => (
     <GlyphStroke size={size}>
       <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" />
