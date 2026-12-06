@@ -10,6 +10,8 @@ import {
   NativeChatComposerPillContext,
   type NativeChatComposerPillState
 } from '@/components/native-chat/composer/native-chat-composer-pill-state'
+import { createNativeChatComposerWorkspaceSelector } from '@/components/native-chat/composer/controls/native-chat-composer-workspace'
+import { chatAccountHost } from '@/components/native-chat/composer/controls/composer-account-group'
 import { pendingChatAccountOwner } from '@/lib/workspace/ownership/visible-account-surface'
 import { runtimeRpcTargetForAuthorityKey } from '@/runtime/rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/runtime-client-target'
@@ -35,16 +37,30 @@ export const NativeChatComposer = forwardRef<NativeChatComposerHandle, NativeCha
       creationId ? pendingChatAccountOwner(state, creationId).hostId : null
     )
     const environmentId = transport?.runtimeEnvironmentId ?? null
+    const worktreeId = transport?.worktreeId
+    const selectChatPlace = useMemo(
+      () =>
+        createNativeChatComposerWorkspaceSelector(
+          props.terminalTabId,
+          { worktreeId, runtimeEnvironmentId: environmentId },
+          creationId
+        ),
+      [props.terminalTabId, worktreeId, environmentId, creationId]
+    )
+    const chatPath = useAppStore((state) =>
+      accountsShown ? (selectChatPlace(state).path ?? null) : null
+    )
     const pillState = useMemo<NativeChatComposerPillState>(
       () => ({
         conversationStarted,
         accountHost: !accountsShown
           ? null
-          : creationId
-            ? stagedAccountHost(stagedHostId)
-            : runtimeAccountHost(environmentId)
+          : chatAccountHost(
+              creationId ? stagedAccountHost(stagedHostId) : runtimeAccountHost(environmentId),
+              chatPath
+            )
       }),
-      [conversationStarted, accountsShown, creationId, stagedHostId, environmentId]
+      [conversationStarted, accountsShown, creationId, stagedHostId, environmentId, chatPath]
     )
     return (
       <NativeChatComposerPillContext.Provider value={pillState}>

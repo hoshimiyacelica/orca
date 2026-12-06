@@ -3,6 +3,8 @@ import type {
   RateLimitRuntimeTarget
 } from '@shared/agent-usage/rate-limits/rate-limit-types'
 import type { GlobalSettings } from '@shared/settings/global-settings-types'
+import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/runtime-client-target'
+import { parseWslUncPath } from '@shared/file-access/wsl-paths'
 import { claudeAccountDistroKey, claudeAccountIdentityKey } from '@shared/claude-account-identity'
 import type { ProviderAccountsSnapshot } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import type { AccountOwner } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
@@ -13,6 +15,13 @@ import { getCodexStatusWslKey } from '@/components/status-bar/accounts/status-ba
 export type ComposerAccountProvider = 'claude' | 'codex'
 
 const HOST_RUNTIME: RateLimitRuntimeTarget = { runtime: 'host', wslDistro: null }
+
+export function chatAccountHost(
+  host: RuntimeClientTarget | null,
+  chatPath: string | null
+): RuntimeClientTarget | null {
+  return host?.kind === 'local' && chatPath && parseWslUncPath(chatPath) ? null : host
+}
 
 export function chatAccountRuntime(owner: AccountOwner): RateLimitRuntimeTarget {
   return owner.wslHostDistro ? { runtime: 'wsl', wslDistro: owner.wslHostDistro } : HOST_RUNTIME
