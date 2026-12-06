@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/class-names'
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -34,14 +35,10 @@ import { NativeChatHarnessSwitcherPopover } from '@/components/native-chat/sessi
 import { harnessSwitchOptionsLabel } from '@/components/native-chat/session/options/controls/native-chat-harness-switcher-options'
 import type { NativeChatHarnessSwitchControl } from '@/components/native-chat/session/options/structured/use-native-chat-harness-switch'
 import { isAgentSessionProviderSwitchReleased } from '@shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
-import {
-  NO_PENDING_PICKS,
-  withPendingValue,
-  type PendingPick
-} from '@/components/native-chat/session/options/controls/native-chat-session-option-pending-pick'
+import { withPendingValue } from '@/components/native-chat/session/options/controls/native-chat-session-option-pending-pick'
+import { useNativeChatSessionOptionPicks } from '@/components/native-chat/session/options/controls/use-native-chat-session-option-picks'
 import { ModelPickerAgentContext } from '@/components/icons/model-picker-agent-context'
 import { isTuiAgent } from '@shared/agent-launch/catalog/tui-agent-config'
-import { useNativeChatViewGuard } from '@/components/native-chat/pane/ownership/native-chat-view-memory'
 
 export type NativeChatSessionOptionPickersProps = {
   surface: SessionOptionsSurface | null
@@ -53,6 +50,9 @@ export type NativeChatSessionOptionPickersProps = {
   defaultOpen?: boolean
   agent?: string
 }
+
+const OPTION_POPOVER_SURFACE_CLASS =
+  'flex max-w-(--radix-popover-content-available-width) flex-col rounded-[12px] border-floating-border bg-floating-surface backdrop-blur-[16px]'
 
 function pillAccessibleName(title: string, value: string, t: Translate = translate): string {
   return value === title
@@ -221,11 +221,10 @@ function SessionOptionPopover(props: {
           align="end"
           side="top"
           collisionPadding={8}
-          className={
-            harnessSwitch
-              ? 'flex w-[min(26rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width) flex-col'
-              : 'flex w-96 max-w-(--radix-popover-content-available-width) flex-col'
-          }
+          className={cn(
+            OPTION_POPOVER_SURFACE_CLASS,
+            harnessSwitch ? 'w-[min(26rem,var(--radix-popover-content-available-width))]' : 'w-96'
+          )}
           onOpenAutoFocus={(event) => {
             const content = event.currentTarget
             const optionId = requestedOptionId
@@ -236,7 +235,6 @@ function SessionOptionPopover(props: {
             if (optionId) {
               const row = content.querySelector(`[data-option-id="${CSS.escape(optionId)}"]`)
               const control =
-                row?.querySelector<HTMLElement>('[role="slider"]:not([aria-disabled])') ??
                 row?.querySelector<HTMLElement>('[aria-checked="true"]:not(:disabled)') ??
                 row?.querySelector<HTMLElement>('button:not(:disabled)')
               if (control) {
@@ -339,7 +337,7 @@ function NativeChatSessionOptionPickersInner({
   agent
 }: NativeChatSessionOptionPickersProps): React.JSX.Element | null {
   useUiLanguageRevision()
-  const [pending, setPending] = useNativeChatViewGuard('session-option-picks', NO_PENDING_PICKS)
+  const { pending, markPending } = useNativeChatSessionOptionPicks()
   useEffect(() => pickerRequest?.consume(), [pickerRequest])
   const reportedModel = snapshot.find((descriptor) => descriptor.category === 'model')
   if (!surface || !reportedModel) {
@@ -349,18 +347,6 @@ function NativeChatSessionOptionPickersInner({
   const options = sortNativeChatSessionOptions(snapshot)
     .filter((descriptor) => descriptor.id !== 'interactionMode')
     .map((descriptor) => withPendingValue(descriptor, pending.get(descriptor.id) ?? null))
-
-  const markPending = (id: string) => (pick: PendingPick | null) => {
-    setPending((current) => {
-      const next = new Map(current)
-      if (pick === null) {
-        next.delete(id)
-      } else {
-        next.set(id, pick)
-      }
-      return next.size === 0 ? NO_PENDING_PICKS : next
-    })
-  }
 
   return (
     <div className="flex min-w-0 items-center text-chat-foreground-faint">

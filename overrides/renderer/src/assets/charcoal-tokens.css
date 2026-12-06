@@ -6,6 +6,7 @@
   --surface-filled-pressed: var(--secondary);
   --surface-selected: var(--accent);
   --menu-selected: var(--accent);
+  --segment-selected: var(--background);
   --bar-icon: var(--muted-foreground);
   --bar-icon-hover: var(--accent);
   --bar-icon-pressed: var(--accent);
@@ -63,6 +64,7 @@
   --surface-filled-pressed: #ffffff29;
   --surface-selected: #ebebeb24;
   --menu-selected: #ebebeb17;
+  --segment-selected: var(--surface-selected);
   --bar-icon: #949496;
   --bar-icon-hover: #ebebeb1c;
   --bar-icon-pressed: #ebebeb29;

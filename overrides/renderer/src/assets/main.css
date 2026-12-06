@@ -9,6 +9,7 @@
   --color-surface-filled: var(--surface-filled);
   --color-surface-selected: var(--surface-selected);
   --color-menu-selected: var(--menu-selected);
+  --color-segment-selected: var(--segment-selected);
   --color-foreground-tertiary: var(--foreground-tertiary);
   --color-foreground-quaternary: var(--foreground-quaternary);
   --color-composer-send: var(--composer-send);
