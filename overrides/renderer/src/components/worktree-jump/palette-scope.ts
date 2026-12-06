@@ -1,0 +1,154 @@
+import type { CmdJActionResult, CmdJSettingsResult } from '@/components/cmd-j/palette-results'
+import type {
+  PaletteListEntry,
+  QuickActionPaletteItem,
+  SettingsPaletteItem
+} from '@/components/worktree-jump/worktree-jump-palette-model'
+
+export const PALETTE_SCOPES = ['all', 'chats', 'commands', 'settings', 'workspaces'] as const
+
+export type PaletteScope = (typeof PALETTE_SCOPES)[number]
+
+type ItemScope = Exclude<PaletteScope, 'all'>
+
+type SelectableEntry = Exclude<PaletteListEntry, { type: 'section-header' } | { type: 'hint' }>
+
+export type RenderedPaletteEntry = Readonly<{ entry: PaletteListEntry; renderKey: string }>
+
+export type PaletteEnterAction = 'open' | 'run'
+
+export function paletteItemScope(entry: SelectableEntry): ItemScope {
+  switch (entry.type) {
+    case 'workspace-tab':
+      return entry.result.contentType === 'agent-session' || entry.result.occupantAgent !== null
+        ? 'chats'
+        : 'workspaces'
+    case 'quick-action':
+    case 'project-target':
+    case 'bot-scope-action':
+      return 'commands'
+    case 'settings':
+      return 'settings'
+    default:
+      return 'workspaces'
+  }
+}
+
+function isSelectable(entry: PaletteListEntry): entry is SelectableEntry {
+  return entry.type !== 'section-header' && entry.type !== 'hint'
+}
+
+export function filterPaletteEntriesByScope(
+  entries: readonly RenderedPaletteEntry[],
+  scope: PaletteScope
+): RenderedPaletteEntry[] {
+  if (scope === 'all') {
+    return [...entries]
+  }
+  const visible: RenderedPaletteEntry[] = []
+  let pendingHeader: RenderedPaletteEntry | null = null
+  let previousItemInScope = false
+  for (const rendered of entries) {
+    const { entry } = rendered
+    if (entry.type === 'section-header') {
+      pendingHeader = rendered
+      previousItemInScope = false
+    } else if (entry.type === 'hint') {
+      if (previousItemInScope) {
+        visible.push(rendered)
+      }
+    } else {
+      previousItemInScope = paletteItemScope(entry) === scope
+      if (previousItemInScope) {
+        if (pendingHeader && entry.type !== 'create-worktree') {
+          visible.push(pendingHeader)
+          pendingHeader = null
+        }
+        visible.push(rendered)
+      }
+    }
+  }
+  return visible
+}
+
+export function countPaletteScopes(
+  entries: readonly RenderedPaletteEntry[]
+): Record<PaletteScope, number> {
+  const counts: Record<PaletteScope, number> = {
+    all: 0,
+    chats: 0,
+    commands: 0,
+    settings: 0,
+    workspaces: 0
+  }
+  for (const { entry } of entries) {
+    if (isSelectable(entry)) {
+      counts.all += 1
+      counts[paletteItemScope(entry)] += 1
+    }
+  }
+  return counts
+}
+
+export function nextPaletteScope(scope: PaletteScope, step: 1 | -1): PaletteScope {
+  const index = PALETTE_SCOPES.indexOf(scope)
+  return PALETTE_SCOPES[(index + step + PALETTE_SCOPES.length) % PALETTE_SCOPES.length]
+}
+
+export function paletteEnterAction(entry: PaletteListEntry | undefined): PaletteEnterAction | null {
+  if (!entry || !isSelectable(entry)) {
+    return null
+  }
+  switch (entry.type) {
+    case 'quick-action':
+    case 'project-target':
+    case 'bot-scope-action':
+    case 'create-worktree':
+      return 'run'
+    default:
+      return 'open'
+  }
+}
+
+export function selectedPaletteRenderKey(
+  visible: readonly RenderedPaletteEntry[],
+  selected: string
+): string {
+  const selectable = visible.filter(({ entry }) => isSelectable(entry))
+  return selectable.some(({ renderKey }) => renderKey === selected)
+    ? selected
+    : (selectable[0]?.renderKey ?? '')
+}
+
+export function emptyQueryCommandEntries({
+  actions,
+  settings,
+  commandsLabel,
+  settingsLabel
+}: {
+  actions: readonly CmdJActionResult[]
+  settings: readonly CmdJSettingsResult[]
+  commandsLabel: string
+  settingsLabel: string
+}): RenderedPaletteEntry[] {
+  const actionItems = actions.map((result): QuickActionPaletteItem => ({
+    id: `quick-action:${result.id}`,
+    type: 'quick-action',
+    result: { ...result, qualityClass: 'exact-intent' }
+  }))
+  const settingsItems = settings.map((result): SettingsPaletteItem => ({
+    id: result.id,
+    type: 'settings',
+    result: { ...result, qualityClass: 'exact-intent' }
+  }))
+  const section = (
+    id: string,
+    label: string,
+    items: readonly (QuickActionPaletteItem | SettingsPaletteItem)[]
+  ): PaletteListEntry[] =>
+    items.length === 0 ? [] : [{ id, type: 'section-header', label }, ...items]
+  return [
+    ...section('__palette_commands__', commandsLabel, actionItems),
+    ...section('__palette_settings__', settingsLabel, settingsItems)
+  ].map((entry) => ({ entry, renderKey: `palette-empty-query:${entry.id}` }))
+}
