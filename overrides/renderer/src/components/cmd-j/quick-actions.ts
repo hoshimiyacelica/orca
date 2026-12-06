@@ -17,6 +17,7 @@ import {
 } from '@upstream/components/cmd-j/quick-actions'
 import { activateRailDestination } from '@/components/app-rail/app-rail-destinations'
 import { navigateFromRail } from '@/components/app-rail/app-rail-navigation'
+import { openSessionHistoryAction } from '@/components/cmd-j/session-history-quick-action'
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { useAppStore } from '@/store/index'
@@ -165,5 +166,6 @@ function toggleStatusBarAction(): CmdJQuickAction {
 export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] => [
   ...getUpstreamCmdJQuickActions(),
   ...SHELL_PAGES.map(toQuickAction),
+  openSessionHistoryAction(),
   toggleStatusBarAction()
 ])
