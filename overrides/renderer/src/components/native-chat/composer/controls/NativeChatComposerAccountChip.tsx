@@ -13,9 +13,9 @@ import {
 } from '@/components/status-bar/accounts/provider-account-sync-key'
 import { useAccountOwnerUsage } from '@/components/status-bar/usage/use-owner-usage-rate-limits'
 import {
-  ProviderDetailsTriggerContext,
+  ChatPinnedProviderMenuContext,
   type ProviderDetailsTriggerRender
-} from '@/components/status-bar/usage/ProviderDetailsMenu'
+} from '@/components/status-bar/usage/chat-pinned-provider-menu'
 import {
   emptyClaudeAccountsState,
   emptyCodexAccountsState,
@@ -106,9 +106,9 @@ function ClaudeComposerAccountSwitcher({
     return null
   }
   return (
-    <ProviderDetailsTriggerContext.Provider value={renderTrigger}>
+    <ChatPinnedProviderMenuContext.Provider value={renderTrigger}>
       <ClaudeSwitcherMenu claude={ownerUsage.rateLimits.claude} ownerUsage={ownerUsage} />
-    </ProviderDetailsTriggerContext.Provider>
+    </ChatPinnedProviderMenuContext.Provider>
   )
 }
 
@@ -123,12 +123,12 @@ function CodexComposerAccountSwitcher({
     return null
   }
   return (
-    <ProviderDetailsTriggerContext.Provider value={renderTrigger}>
+    <ChatPinnedProviderMenuContext.Provider value={renderTrigger}>
       <CodexSwitcherMenu
         codex={ownerUsage.rateLimits.codex ?? UNREAD_CODEX_LIMITS}
         ownerUsage={ownerUsage}
       />
-    </ProviderDetailsTriggerContext.Provider>
+    </ChatPinnedProviderMenuContext.Provider>
   )
 }
 

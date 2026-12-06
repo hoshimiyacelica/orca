@@ -1,27 +1,17 @@
-import { createContext, useContext, type ComponentProps, type ReactElement } from 'react'
+import { useContext } from 'react'
 import {
   ProviderDetailsMenu as UpstreamProviderDetailsMenu,
   useStatusBarMenuFocusHandoff
 } from '@upstream/components/status-bar/usage/ProviderDetailsMenu'
+import {
+  ChatPinnedProviderMenuContext,
+  chatPinnedMenuProps,
+  type ProviderDetailsMenuProps
+} from '@/components/status-bar/usage/chat-pinned-provider-menu'
 
 export { useStatusBarMenuFocusHandoff }
 
-export type ProviderDetailsTriggerRender = (state: {
-  accountLabel?: string
-  ariaLabel: string
-}) => ReactElement
-
-export const ProviderDetailsTriggerContext = createContext<ProviderDetailsTriggerRender | null>(
-  null
-)
-
-export function ProviderDetailsMenu(
-  props: ComponentProps<typeof UpstreamProviderDetailsMenu>
-): React.JSX.Element {
-  const renderTrigger = useContext(ProviderDetailsTriggerContext)
-  const trigger =
-    renderTrigger && !props.asSubmenu
-      ? renderTrigger({ accountLabel: props.accountLabel, ariaLabel: props.ariaLabel })
-      : props.trigger
-  return <UpstreamProviderDetailsMenu {...props} trigger={trigger} />
+export function ProviderDetailsMenu(props: ProviderDetailsMenuProps): React.JSX.Element {
+  const renderTrigger = useContext(ChatPinnedProviderMenuContext)
+  return <UpstreamProviderDetailsMenu {...chatPinnedMenuProps(props, renderTrigger)} />
 }
