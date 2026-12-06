@@ -6,8 +6,6 @@ import type {
   ThreadDraftTarget
 } from '@/features/thread-draft/thread-draft-model'
 
-export const THREAD_DRAFT_SCOPE_KEY = 'thread-draft'
-
 export type ThreadDraftState = Readonly<{
   id: string
   target: ThreadDraftTarget

@@ -2,7 +2,8 @@ import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-
 import { captureAgentTabLaunchContext } from '@/lib/agent-session/launch/pane/agent-tab-launch-context'
 import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
 import type { AgentTabLaunchOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-host-agents'
-import { markThreadDraftBackgroundLaunch } from '@/features/thread-draft/thread-draft-background-launch'
+import { launchAsBackground } from '@/features/thread-draft/thread-draft-background-launch'
+import { keepThreadDraftOpenDuring } from '@/features/thread-draft/open-thread-draft'
 import {
   threadDraftLaunchArgs,
   type SendableThreadDraft,
@@ -17,8 +18,11 @@ export function sendThreadDraft(input: {
   const { draft, mode, requestId } = input
   const { workspaceId, hostId } = draft.target
   if (mode === 'background') {
-    markThreadDraftBackgroundLaunch(requestId)
-    return launchAgentInNewTabWithOutcome(threadDraftLaunchArgs({ draft, mode, requestId }))
+    return keepThreadDraftOpenDuring(() =>
+      launchAsBackground(requestId, () =>
+        launchAgentInNewTabWithOutcome(threadDraftLaunchArgs({ draft, mode, requestId }))
+      )
+    )
   }
   const activated = activateAndRevealWorkspace(workspaceId, {
     executionHostId: hostId,
@@ -30,8 +34,4 @@ export function sendThreadDraft(input: {
   }
   const context = captureAgentTabLaunchContext(workspaceId)
   return launchAgentInNewTabWithOutcome(threadDraftLaunchArgs({ draft, mode, requestId, context }))
-}
-
-export function threadDraftLaunched(outcome: AgentTabLaunchOutcome): boolean {
-  return outcome !== null && !('refused' in outcome)
 }

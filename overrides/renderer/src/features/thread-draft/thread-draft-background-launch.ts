@@ -1,3 +1,5 @@
+import type { AgentTabLaunchOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-host-agents'
+
 const backgroundRequests = new Set<string>()
 
 export function markThreadDraftBackgroundLaunch(requestId: string): void {
@@ -6,4 +8,26 @@ export function markThreadDraftBackgroundLaunch(requestId: string): void {
 
 export function takeThreadDraftBackgroundLaunch(requestId: string | undefined): boolean {
   return requestId !== undefined && backgroundRequests.delete(requestId)
+}
+
+export function enteredProvisionalLaunch(outcome: AgentTabLaunchOutcome): boolean {
+  return outcome !== null && !('refused' in outcome) && outcome.surface.kind !== 'local-terminal'
+}
+
+export function launchAsBackground(
+  requestId: string,
+  launch: () => AgentTabLaunchOutcome
+): AgentTabLaunchOutcome {
+  markThreadDraftBackgroundLaunch(requestId)
+  let outcome: AgentTabLaunchOutcome
+  try {
+    outcome = launch()
+  } catch (error) {
+    takeThreadDraftBackgroundLaunch(requestId)
+    throw error
+  }
+  if (!enteredProvisionalLaunch(outcome)) {
+    takeThreadDraftBackgroundLaunch(requestId)
+  }
+  return outcome
 }

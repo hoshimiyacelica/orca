@@ -22,6 +22,7 @@ import {
   type ThreadDraftTarget
 } from '@/features/thread-draft/thread-draft-model'
 import type { ResolvedThreadDraftTarget } from '@/features/thread-draft/thread-draft-target'
+import { createThreadDraftNavigationGuard } from '@/features/thread-draft/thread-draft-navigation-guard'
 import {
   closeThreadDraft,
   readChatModelSelection,
@@ -92,8 +93,15 @@ function resolveAgentLater(draftId: string, target: ThreadDraftTarget): void {
   if (target.kind !== 'workspace') {
     return
   }
+  const stillWanted = (): boolean => {
+    const draft = readThreadDraft()
+    return draft !== null && draft.id === draftId && sameTarget(draft.target, target)
+  }
   void resolveDefaultAgentForWorktreeNewTab(useAppStore.getState, target.workspaceId).then(
     (agent) => {
+      if (!stillWanted()) {
+        return
+      }
       if (!agent) {
         toast.message(
           translate(
@@ -128,19 +136,17 @@ function navigationKey(state: AppState): string {
   ].join('\u0000')
 }
 
+const navigationGuard = createThreadDraftNavigationGuard(closeThreadDraft)
+
 let navigationWatch: (() => void) | null = null
 
 function closeOnNavigation(): void {
   if (navigationWatch) {
     return
   }
-  let last = navigationKey(useAppStore.getState())
+  navigationGuard.reset(navigationKey(useAppStore.getState()))
   const stopStore = useAppStore.subscribe((state) => {
-    const next = navigationKey(state)
-    if (next !== last) {
-      last = next
-      closeThreadDraft()
-    }
+    navigationGuard.observe(navigationKey(state))
   })
   const stopDraft = subscribeThreadDraft(() => {
     if (readThreadDraft() === null) {
@@ -153,6 +159,19 @@ function closeOnNavigation(): void {
     stopStore()
     stopDraft()
   }
+}
+
+export function keepThreadDraftOpenDuring<T>(run: () => T): T {
+  return navigationGuard.suspendDuring(run, () => navigationKey(useAppStore.getState()))
+}
+
+export function focusThreadDraft(): boolean {
+  const existing = readThreadDraft()
+  if (!existing) {
+    return false
+  }
+  writeThreadDraft({ ...existing, focusRequest: existing.focusRequest + 1 })
+  return true
 }
 
 export function openThreadDraft(resolved: ResolvedThreadDraftTarget): void {

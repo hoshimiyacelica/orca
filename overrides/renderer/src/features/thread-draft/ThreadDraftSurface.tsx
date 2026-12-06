@@ -31,15 +31,19 @@ import { folderDraftTarget, projectDraftTarget } from '@/features/thread-draft/t
 import {
   closeThreadDraft,
   readThreadDraft,
-  THREAD_DRAFT_SCOPE_KEY,
   useThreadDraft,
   type ThreadDraftState
 } from '@/features/thread-draft/thread-draft-store'
 import {
+  THREAD_DRAFT_SCOPE_KEY,
+  threadDraftScopeKey
+} from '@/features/thread-draft/thread-draft-scope'
+import {
   changeThreadDraftTarget,
   renewThreadDraft
 } from '@/features/thread-draft/open-thread-draft'
-import { sendThreadDraft, threadDraftLaunched } from '@/features/thread-draft/send-thread-draft'
+import { sendThreadDraft } from '@/features/thread-draft/send-thread-draft'
+import { settleThreadDraftSend } from '@/features/thread-draft/thread-draft-send-outcome'
 import { useThreadDraftOptions } from '@/features/thread-draft/use-thread-draft-options'
 import '@/i18n/ja-overrides-catalog'
 
@@ -182,16 +186,12 @@ function sendFromDraft(text: string, alternate: boolean): boolean {
     return false
   }
   const mode = alternate ? 'background' : 'foreground'
-  if (mode === 'foreground') {
-    closeThreadDraft()
-  }
-  const launched = threadDraftLaunched(
-    sendThreadDraft({ draft, mode, requestId: createNonSecureContextUuid() })
-  )
-  if (mode === 'background' && launched) {
-    renewThreadDraft(state.id)
-  }
-  return launched
+  return settleThreadDraftSend({
+    mode,
+    outcome: sendThreadDraft({ draft, mode, requestId: createNonSecureContextUuid() }),
+    closeDraft: closeThreadDraft,
+    renewDraft: () => renewThreadDraft(state.id)
+  })
 }
 
 function ThreadDraftPane({ draft }: Readonly<{ draft: ThreadDraftState }>): React.JSX.Element {
@@ -202,6 +202,7 @@ function ThreadDraftPane({ draft }: Readonly<{ draft: ThreadDraftState }>): Reac
   const options = useThreadDraftOptions(draft)
   const target = draft.target.kind === 'workspace' ? draft.target : null
   const blocked = sendBlockedReason(draft, t)
+  const scopeKey = threadDraftScopeKey(draft.target)
   const transport = React.useMemo(
     (): NativeChatStructuredComposerTransport => ({
       capturePresentation: () => () => true,
@@ -243,9 +244,9 @@ function ThreadDraftPane({ draft }: Readonly<{ draft: ThreadDraftState }>): Reac
       <DraftHeading draft={draft} />
       <NativeChatComposer
         ref={composerRef}
-        terminalTabId={`${THREAD_DRAFT_SCOPE_KEY}:tab`}
-        paneKey={`${THREAD_DRAFT_SCOPE_KEY}:composer`}
-        draftScopeKey={THREAD_DRAFT_SCOPE_KEY}
+        terminalTabId={`${scopeKey}:tab`}
+        paneKey={`${scopeKey}:composer`}
+        draftScopeKey={scopeKey}
         targetPtyId={null}
         agent={draft.agent ?? 'claude'}
         structuredTransport={transport}

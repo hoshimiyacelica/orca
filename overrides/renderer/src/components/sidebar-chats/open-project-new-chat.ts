@@ -8,7 +8,7 @@ import {
   resolveThreadDraftTarget,
   worktreeDraftTarget
 } from '@/features/thread-draft/thread-draft-target'
-import { openThreadDraft } from '@/features/thread-draft/open-thread-draft'
+import { focusThreadDraft, openThreadDraft } from '@/features/thread-draft/open-thread-draft'
 
 export function openProjectNewChat(repo: Repo): void {
   const target = projectDraftTarget(useAppStore.getState(), repo)
@@ -29,6 +29,9 @@ export function openNewChatInFolderWorkspace(folderWorkspaceId: string): boolean
 }
 
 export function openNewChat(): void {
+  if (focusThreadDraft()) {
+    return
+  }
   openThreadDraft(resolveThreadDraftTarget(useAppStore.getState()))
 }
 

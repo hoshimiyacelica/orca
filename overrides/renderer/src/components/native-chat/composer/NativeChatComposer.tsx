@@ -17,10 +17,8 @@ import { runtimeRpcTargetForAuthorityKey } from '@/runtime/rpc/targets/runtime-c
 import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/runtime-client-target'
 import { isTuiAgent } from '@shared/agent-launch/catalog/tui-agent-config'
 import { draftSelectionFromSnapshot } from '@/features/thread-draft/thread-draft-model'
-import {
-  recordChatModelSelection,
-  THREAD_DRAFT_SCOPE_KEY
-} from '@/features/thread-draft/thread-draft-store'
+import { recordChatModelSelection } from '@/features/thread-draft/thread-draft-store'
+import { THREAD_DRAFT_SCOPE_KEY } from '@/features/thread-draft/thread-draft-scope'
 
 type StagedHostId = ReturnType<typeof pendingChatAccountOwner>['hostId']
 
