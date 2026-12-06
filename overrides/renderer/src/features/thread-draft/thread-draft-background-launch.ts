@@ -1,6 +1,19 @@
 import type { AgentTabLaunchOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-host-agents'
 
 const backgroundRequests = new Set<string>()
+const backgroundTabIds = new Set<string>()
+
+export function markThreadDraftBackgroundTab(tabId: string): void {
+  backgroundTabIds.add(tabId)
+}
+
+export function consumeThreadDraftBackgroundTab(tabId: string): boolean {
+  return backgroundTabIds.delete(tabId)
+}
+
+export function clearThreadDraftBackgroundTabs(): void {
+  backgroundTabIds.clear()
+}
 
 export function markThreadDraftBackgroundLaunch(requestId: string): void {
   backgroundRequests.add(requestId)

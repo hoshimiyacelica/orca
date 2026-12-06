@@ -1,23 +1,36 @@
+export type ThreadDraftNavigationKey = Readonly<{ scope: string; tabId: string }>
+
 export type ThreadDraftNavigationGuard = Readonly<{
-  reset: (key: string) => void
-  observe: (key: string) => void
-  suspendDuring: <T>(run: () => T, readKey: () => string) => T
+  reset: (key: ThreadDraftNavigationKey) => void
+  observe: (key: ThreadDraftNavigationKey) => void
+  suspendDuring: <T>(run: () => T, readKey: () => ThreadDraftNavigationKey) => T
 }>
 
+const INITIAL_KEY: ThreadDraftNavigationKey = { scope: '', tabId: '' }
+
+function sameKey(a: ThreadDraftNavigationKey, b: ThreadDraftNavigationKey): boolean {
+  return a.scope === b.scope && a.tabId === b.tabId
+}
+
 export function createThreadDraftNavigationGuard(
-  onNavigate: () => void
+  onNavigate: () => void,
+  consumeBackgroundTab: (tabId: string) => boolean
 ): ThreadDraftNavigationGuard {
-  let last = ''
+  let last = INITIAL_KEY
   let suspended = 0
   return {
     reset: (key) => {
       last = key
     },
     observe: (key) => {
-      if (suspended > 0 || key === last) {
+      if (suspended > 0 || sameKey(key, last)) {
         return
       }
+      const onlyTabChanged = key.scope === last.scope
       last = key
+      if (onlyTabChanged && consumeBackgroundTab(key.tabId)) {
+        return
+      }
       onNavigate()
     },
     suspendDuring: (run, readKey) => {

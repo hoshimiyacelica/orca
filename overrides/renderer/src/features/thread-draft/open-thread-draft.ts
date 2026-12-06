@@ -22,7 +22,19 @@ import {
   type ThreadDraftTarget
 } from '@/features/thread-draft/thread-draft-model'
 import type { ResolvedThreadDraftTarget } from '@/features/thread-draft/thread-draft-target'
-import { createThreadDraftNavigationGuard } from '@/features/thread-draft/thread-draft-navigation-guard'
+import {
+  createThreadDraftNavigationGuard,
+  type ThreadDraftNavigationKey
+} from '@/features/thread-draft/thread-draft-navigation-guard'
+import {
+  clearThreadDraftBackgroundTabs,
+  consumeThreadDraftBackgroundTab
+} from '@/features/thread-draft/thread-draft-background-launch'
+import { moveThreadDraftText } from '@/features/thread-draft/thread-draft-scope'
+import {
+  readNativeChatDraftCache,
+  writeNativeChatDraftCache
+} from '@/components/native-chat/drafts/native-chat-draft-views'
 import {
   closeThreadDraft,
   readChatModelSelection,
@@ -125,18 +137,24 @@ function resolveAgentLater(draftId: string, target: ThreadDraftTarget): void {
   )
 }
 
-function navigationKey(state: AppState): string {
+function navigationKey(state: AppState): ThreadDraftNavigationKey {
   const activeId = state.activeWorktreeId
   const tab = activeId ? selectActiveTabForWorktree(state, activeId) : null
-  return [
-    state.activeView,
-    activeId ?? '',
-    tab?.id ?? '',
-    state.activePendingCreationId ?? ''
-  ].join('\u0000')
+  return {
+    scope: [state.activeView, activeId ?? '', state.activePendingCreationId ?? ''].join('\u0000'),
+    tabId: tab?.id ?? ''
+  }
 }
 
-const navigationGuard = createThreadDraftNavigationGuard(closeThreadDraft)
+const navigationGuard = createThreadDraftNavigationGuard(
+  closeThreadDraft,
+  consumeThreadDraftBackgroundTab
+)
+
+const draftTextStore = {
+  read: readNativeChatDraftCache,
+  write: (scopeKey: string, text: string) => writeNativeChatDraftCache(scopeKey, text)
+}
 
 let navigationWatch: (() => void) | null = null
 
@@ -152,6 +170,7 @@ function closeOnNavigation(): void {
     if (readThreadDraft() === null) {
       stopStore()
       stopDraft()
+      clearThreadDraftBackgroundTabs()
       navigationWatch = null
     }
   })
@@ -212,6 +231,7 @@ export function changeThreadDraftTarget(
   if (!draft || sameTarget(draft.target, target)) {
     return
   }
+  moveThreadDraftText(draft.target, target, draftTextStore)
   const state = useAppStore.getState()
   const selection = draft.explicitSelection
     ? draft.selection
