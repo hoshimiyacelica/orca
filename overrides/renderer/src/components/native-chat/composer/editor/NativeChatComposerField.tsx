@@ -133,7 +133,7 @@ export function NativeChatComposerField({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
     isWorking,
-    blocked: Boolean(editSession) || autocomplete.mode !== 'none'
+    blocked: Boolean(editSession) || Boolean(launchPrompt) || autocomplete.mode !== 'none'
   })
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
     if (

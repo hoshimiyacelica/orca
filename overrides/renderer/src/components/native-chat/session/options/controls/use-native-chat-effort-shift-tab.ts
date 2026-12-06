@@ -5,8 +5,7 @@ import type {
   SessionOptionsSurface
 } from '@shared/native-chat/input/native-chat-session-options'
 import { isReadOnlySessionOptionValue } from '@shared/native-chat/input/native-chat-session-options'
-import { effortSliderLevels } from '@/components/native-chat/session/options/controls/native-chat-effort-levels'
-import { nextEffortLevel } from '@/components/native-chat/session/options/controls/native-chat-effort-cycle'
+import { effortCycleStep } from '@/components/native-chat/session/options/controls/native-chat-effort-cycle'
 import { runSessionOptionSurfaceCall } from '@/components/native-chat/session/options/controls/native-chat-session-option-surface-call'
 import { withPendingValue } from '@/components/native-chat/session/options/controls/native-chat-session-option-pending-pick'
 import { useNativeChatSessionOptionPicks } from '@/components/native-chat/session/options/controls/use-native-chat-session-option-picks'
@@ -47,16 +46,16 @@ export function useNativeChatEffortShiftTab({
       if (effort.kind.type !== 'select') {
         return false
       }
-      const levels = effortSliderLevels(effort.kind.choices).stops.map((stop) => stop.value)
-      const current = effort.valueSource === 'unknown' ? undefined : effort.kind.currentValue
-      const next = nextEffortLevel(levels, current)
-      if (next === undefined) {
+      const step = effortCycleStep(effort.kind.choices, effort.kind.currentValue)
+      if (step.type === 'none') {
         return false
       }
       event.preventDefault()
-      if (!pending.has(effort.id)) {
-        runSessionOptionSurfaceCall({ id: effort.id, value: next }, markPending(effort.id), () =>
-          surface.setOption(effort.id, next)
+      if (step.type === 'set' && !pending.has(effort.id)) {
+        runSessionOptionSurfaceCall(
+          { id: effort.id, value: step.value },
+          markPending(effort.id),
+          () => surface.setOption(effort.id, step.value)
         )
       }
       return true
