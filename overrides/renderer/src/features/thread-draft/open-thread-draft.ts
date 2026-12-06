@@ -30,11 +30,14 @@ import {
   clearThreadDraftBackgroundTabs,
   consumeThreadDraftBackgroundTab
 } from '@/features/thread-draft/thread-draft-background-launch'
-import { moveThreadDraftText } from '@/features/thread-draft/thread-draft-scope'
 import {
-  readNativeChatDraftCache,
-  writeNativeChatDraftCache
-} from '@/components/native-chat/drafts/native-chat-draft-views'
+  moveThreadDraftContent,
+  type ThreadDraftContentStore
+} from '@/features/thread-draft/thread-draft-scope'
+import {
+  readNativeChatComposerDraft,
+  updateNativeChatComposerDraft
+} from '@/components/native-chat/drafts/native-chat-composer-draft-store'
 import {
   closeThreadDraft,
   readChatModelSelection,
@@ -151,9 +154,23 @@ const navigationGuard = createThreadDraftNavigationGuard(
   consumeThreadDraftBackgroundTab
 )
 
-const draftTextStore = {
-  read: readNativeChatDraftCache,
-  write: (scopeKey: string, text: string) => writeNativeChatDraftCache(scopeKey, text)
+const draftContentStore: ThreadDraftContentStore = {
+  read: (scopeKey) => {
+    const { text, document, pastedTextFiles } = readNativeChatComposerDraft(scopeKey)
+    return { text, document, pastedTextFiles }
+  },
+  write: (scopeKey, { text, document, pastedTextFiles }) =>
+    updateNativeChatComposerDraft(
+      scopeKey,
+      { text, document, pastedTextFiles: pastedTextFiles ?? {} },
+      'immediate'
+    ),
+  clear: (scopeKey) =>
+    updateNativeChatComposerDraft(
+      scopeKey,
+      { text: '', document: undefined, pastedTextFiles: {} },
+      'immediate'
+    )
 }
 
 let navigationWatch: (() => void) | null = null
@@ -216,6 +233,9 @@ export function openThreadDraft(resolved: ResolvedThreadDraftTarget): void {
     options: {},
     focusRequest: (existing?.focusRequest ?? 0) + 1
   }
+  if (existing) {
+    clearThreadDraftBackgroundTabs()
+  }
   writeThreadDraft(draft)
   closeOnNavigation()
   if (!selection) {
@@ -231,7 +251,7 @@ export function changeThreadDraftTarget(
   if (!draft || sameTarget(draft.target, target)) {
     return
   }
-  moveThreadDraftText(draft.target, target, draftTextStore)
+  moveThreadDraftContent(draft.target, target, draftContentStore)
   const state = useAppStore.getState()
   const selection = draft.explicitSelection
     ? draft.selection

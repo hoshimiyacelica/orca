@@ -1,4 +1,5 @@
 import type { ThreadDraftTarget } from '@/features/thread-draft/thread-draft-model'
+import type { NativeChatComposerDraft } from '@/components/native-chat/drafts/native-chat-composer-draft-storage'
 
 export const THREAD_DRAFT_SCOPE_KEY = 'thread-draft'
 
@@ -8,25 +9,31 @@ export function threadDraftScopeKey(target: ThreadDraftTarget): string {
     : `${THREAD_DRAFT_SCOPE_KEY}:unselected`
 }
 
-export type ThreadDraftTextStore = Readonly<{
-  read: (scopeKey: string) => string
-  write: (scopeKey: string, text: string) => void
+export type ThreadDraftContent = Pick<
+  NativeChatComposerDraft,
+  'text' | 'document' | 'pastedTextFiles'
+>
+
+export type ThreadDraftContentStore = Readonly<{
+  read: (scopeKey: string) => ThreadDraftContent
+  write: (scopeKey: string, content: ThreadDraftContent) => void
+  clear: (scopeKey: string) => void
 }>
 
-export function moveThreadDraftText(
+export function moveThreadDraftContent(
   from: ThreadDraftTarget,
   to: ThreadDraftTarget,
-  store: ThreadDraftTextStore
+  store: ThreadDraftContentStore
 ): void {
   const fromKey = threadDraftScopeKey(from)
   const toKey = threadDraftScopeKey(to)
   if (fromKey === toKey) {
     return
   }
-  const text = store.read(fromKey)
-  if (text === '' || store.read(toKey) !== '') {
+  const content = store.read(fromKey)
+  if (content.text === '' || store.read(toKey).text !== '') {
     return
   }
-  store.write(toKey, text)
-  store.write(fromKey, '')
+  store.write(toKey, content)
+  store.clear(fromKey)
 }

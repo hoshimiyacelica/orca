@@ -27,8 +27,9 @@ export function createThreadDraftNavigationGuard(
         return
       }
       const onlyTabChanged = key.scope === last.scope
+      const hadNoTab = last.tabId === ''
       last = key
-      if (onlyTabChanged && consumeBackgroundTab(key.tabId)) {
+      if (onlyTabChanged && hadNoTab && consumeBackgroundTab(key.tabId)) {
         return
       }
       onNavigate()
