@@ -29,7 +29,7 @@ function noop(): void {}
 export type { NativeChatComposerFieldProps } from '@/components/native-chat/native-chat-composer-field-props'
 
 const PILL_SEND_CLASSES =
-  '[&_[data-composer-send]]:bg-composer-send [&_[data-composer-send]]:text-background [&_[data-composer-send]:hover]:bg-composer-send/90 [&_[data-composer-send]:disabled]:opacity-40'
+  '[&_[data-composer-send]]:bg-composer-send [&_[data-composer-send]]:text-background [&_[data-composer-send]:hover]:bg-composer-send/90 [&_[data-composer-send]:disabled]:opacity-40 pointer-coarse:[&_[data-composer-primary]]:size-10'
 
 export function NativeChatComposerField({
   editSession,
@@ -211,8 +211,10 @@ export function NativeChatComposerField({
       data-composer-field={launch ? undefined : ''}
       className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
     >
-      <div className={docked ? 'mx-auto w-full max-w-[700px] px-5 pt-2 pb-3' : undefined}>
-        <div className="relative w-full">
+      <div className={docked ? 'native-chat-composer-gutter pt-2 pb-3' : undefined}>
+        <div
+          className={cn('relative w-full', docked && 'mx-auto max-w-(--chat-content-max-width)')}
+        >
           <NativeChatComposerMenus
             autocomplete={autocomplete}
             mention={mentionFiles}

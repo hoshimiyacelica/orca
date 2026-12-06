@@ -10,7 +10,7 @@ import { NativeChatPermissionModePicker } from '@/components/native-chat/session
 import { runSessionOptionSurfaceCall } from '@/components/native-chat/session/options/controls/native-chat-session-option-surface-call'
 import { COMPOSER_PILL_CHIP_SCOPE_CLASSES } from '@/components/native-chat/composer/controls/composer-pill-chip'
 
-const PILL_PERMISSION_CLASSES = `inline-flex min-w-0 ${COMPOSER_PILL_CHIP_SCOPE_CLASSES} @max-[480px]/composer-pill:[&_[data-composer-label]]:hidden @max-[480px]/composer-pill:[&_.lucide-chevron-down]:hidden`
+const PILL_PERMISSION_CLASSES = `inline-flex min-w-0 ${COMPOSER_PILL_CHIP_SCOPE_CLASSES} @max-[480px]/composer-pill:[&_[data-composer-label]]:hidden @max-[480px]/composer-pill:[&_.lucide-chevron-down]:hidden pointer-coarse:[&>button]:min-h-11 pointer-coarse:[&>button]:min-w-11`
 
 function ignorePendingMark(): void {}
 

@@ -176,6 +176,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     <NativeChatComposerPrimaryButton
       data-native-chat-critical-action={stops ? 'stop' : undefined}
       data-composer-send={stops ? undefined : ''}
+      data-composer-primary=""
       size="compact"
       focusComposer={focusComposer}
       aria-label={
@@ -282,7 +283,12 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           {
             id: 'account',
             priority: 1,
-            content: <NativeChatComposerAccountChip {...(agent ? { agent } : {})} />
+            content: (
+              <NativeChatComposerAccountChip
+                focusComposer={focusComposer}
+                {...(agent ? { agent } : {})}
+              />
+            )
           }
         ]
       : []),
@@ -326,6 +332,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         steerPreview && !editSession && (steerPreview === 'steer-queued' || !sendDisabled) ? (
           <NativeChatComposerPrimaryButton
             data-native-chat-steer-preview={steerPreview}
+            data-composer-primary=""
             size="compact"
             aria-label={steerPreviewLabel}
             onClick={(event) => {
