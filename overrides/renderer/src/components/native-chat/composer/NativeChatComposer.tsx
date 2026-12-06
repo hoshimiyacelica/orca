@@ -1,4 +1,5 @@
 import { forwardRef, useMemo } from 'react'
+import { useAppStore } from '@/store'
 import { NativeChatTextAttachmentScope } from '@/components/native-chat/media/text/NativeChatTextAttachments'
 import { NativeChatComposerPane } from '@/components/native-chat/composer/NativeChatComposerPane'
 import type {
@@ -9,23 +10,41 @@ import {
   NativeChatComposerPillContext,
   type NativeChatComposerPillState
 } from '@/components/native-chat/composer/native-chat-composer-pill-state'
+import { pendingChatAccountOwner } from '@/lib/workspace/ownership/visible-account-surface'
+import { runtimeRpcTargetForAuthorityKey } from '@/runtime/rpc/targets/runtime-client-target'
+import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/runtime-client-target'
+
+type StagedHostId = ReturnType<typeof pendingChatAccountOwner>['hostId']
+
+function stagedAccountHost(hostId: StagedHostId): RuntimeClientTarget | null {
+  return hostId === null ? null : runtimeRpcTargetForAuthorityKey(hostId)
+}
+
+function runtimeAccountHost(environmentId: string | null): RuntimeClientTarget {
+  return environmentId === null ? { kind: 'local' } : { kind: 'environment', environmentId }
+}
 
 export const NativeChatComposer = forwardRef<NativeChatComposerHandle, NativeChatComposerProps>(
   function NativeChatComposer(props, ref): React.JSX.Element {
     const conversationStarted = (props.recallSource?.messages.length ?? 0) > 0
     const transport = props.structuredTransport
-    const environmentId = transport ? transport.runtimeEnvironmentId : undefined
+    const creationId = transport?.pendingCreationId
+    const roomWithoutRecipient = props.room !== undefined && transport?.optionSnapshot.length === 0
+    const accountsShown = transport !== undefined && !roomWithoutRecipient
+    const stagedHostId = useAppStore((state) =>
+      creationId ? pendingChatAccountOwner(state, creationId).hostId : null
+    )
+    const environmentId = transport?.runtimeEnvironmentId ?? null
     const pillState = useMemo<NativeChatComposerPillState>(
       () => ({
         conversationStarted,
-        accountHost:
-          environmentId === undefined
-            ? null
-            : environmentId === null
-              ? { kind: 'local' }
-              : { kind: 'environment', environmentId }
+        accountHost: !accountsShown
+          ? null
+          : creationId
+            ? stagedAccountHost(stagedHostId)
+            : runtimeAccountHost(environmentId)
       }),
-      [conversationStarted, environmentId]
+      [conversationStarted, accountsShown, creationId, stagedHostId, environmentId]
     )
     return (
       <NativeChatComposerPillContext.Provider value={pillState}>
