@@ -1,5 +1,8 @@
 import { useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { gitGraphSupport, gitGraphUpdateMessage } from '@/lib/source-control/graph/git-graph-tab'
+import { recomputeOn } from '@/lib/recompute-on'
+import type { CmdJActionResult } from '@/components/cmd-j/palette-results'
 import type { WorktreeJumpPaletteController } from '@/components/worktree-jump/use-worktree-jump-palette-controller'
 import {
   emptyQueryCommandEntries,
@@ -18,8 +21,21 @@ export function usePaletteEntries(
     listEntryRenderKeys,
     actionResults,
     settingsResults,
-    buildQuickActionContext
+    buildQuickActionContext,
+    activeView,
+    activeWorktreeId,
+    worktreesByRepo,
+    repos,
+    sshConnectionStates,
+    activeGroupIdByWorktree,
+    groupsByWorktree,
+    unifiedTabsByWorktree,
+    isLoading,
+    settings,
+    runtimeStatusByEnvironmentId
   } = controller
+  const graphSupport = activeWorktreeId ? gitGraphSupport(activeWorktreeId) : null
+  const activeRuntimeEnvironmentId = settings?.activeRuntimeEnvironmentId
   return useMemo(() => {
     const rendered = listEntries.map((entry, index) => ({
       entry,
@@ -28,13 +44,49 @@ export function usePaletteEntries(
     if (!emptyQuery) {
       return rendered
     }
-    const context = buildQuickActionContext()
+    const availableActions = recomputeOn(
+      [
+        activeView,
+        activeWorktreeId,
+        worktreesByRepo,
+        repos,
+        sshConnectionStates,
+        activeGroupIdByWorktree,
+        groupsByWorktree,
+        unifiedTabsByWorktree,
+        isLoading,
+        activeRuntimeEnvironmentId,
+        runtimeStatusByEnvironmentId
+      ],
+      (): CmdJActionResult[] => {
+        const context = buildQuickActionContext()
+        return actionResults
+          .filter(
+            (action) =>
+              (action.id === 'git-graph' &&
+                context.activeWorktree &&
+                repos.find((repo) => repo.id === context.activeWorktree?.repoId)?.kind !==
+                  'folder') ||
+              action.isAvailable(context).available
+          )
+          .map((action) =>
+            action.id === 'git-graph'
+              ? {
+                  ...action,
+                  disabled: graphSupport !== true,
+                  description:
+                    graphSupport === false && activeWorktreeId
+                      ? gitGraphUpdateMessage(activeWorktreeId)
+                      : ''
+                }
+              : action
+          )
+      }
+    )
     return [
       ...rendered,
       ...emptyQueryCommandEntries({
-        actions: actionResults.filter(
-          (action) => !action.disabled && action.isAvailable(context).available
-        ),
+        actions: availableActions,
         settings: settingsResults,
         commandsLabel: t('overrides.palette.scope.commands', 'Commands'),
         settingsLabel: t('overrides.palette.scope.settings', 'Settings')
@@ -42,11 +94,23 @@ export function usePaletteEntries(
     ]
   }, [
     actionResults,
+    activeGroupIdByWorktree,
+    activeRuntimeEnvironmentId,
+    activeView,
+    activeWorktreeId,
     buildQuickActionContext,
     emptyQuery,
+    graphSupport,
+    groupsByWorktree,
+    isLoading,
     listEntries,
     listEntryRenderKeys,
+    repos,
+    runtimeStatusByEnvironmentId,
     settingsResults,
-    t
+    sshConnectionStates,
+    t,
+    unifiedTabsByWorktree,
+    worktreesByRepo
   ])
 }
