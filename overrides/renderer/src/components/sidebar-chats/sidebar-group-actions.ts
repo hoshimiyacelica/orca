@@ -25,18 +25,18 @@ export function newChatActionOf(
 ): (() => void) | null {
   if (key.kind === 'project' && key.project?.kind === 'folder') {
     const { folderWorkspaceId } = key.project
-    return () => void openNewChatInFolderWorkspace(folderWorkspaceId)
+    return () => openNewChatInFolderWorkspace(folderWorkspaceId)
   }
   const project = projectOfGroupKey(key, projectsById)
   if (!project) {
     return null
   }
   if (key.kind === 'project') {
-    return () => void openProjectNewChat(project.repo)
+    return () => openProjectNewChat(project.repo)
   }
   if (key.kind === 'worktree') {
     const { workspaceId } = key
-    return () => void openNewChatInWorkspace(workspaceId, project.key.hostId)
+    return () => openNewChatInWorkspace(workspaceId, project.key.hostId)
   }
   return null
 }
