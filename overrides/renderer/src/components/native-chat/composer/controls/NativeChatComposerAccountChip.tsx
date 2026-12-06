@@ -32,23 +32,14 @@ import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/ru
 
 type AccountProvider = 'claude' | 'codex'
 
-const EMPTY_ROSTERS: { [P in AccountProvider]: ProviderAccountsSnapshot[P] } = {
-  claude: emptyClaudeAccountsState(),
-  codex: emptyCodexAccountsState()
-}
+const EMPTY_CLAUDE_ROSTER = emptyClaudeAccountsState()
+const EMPTY_CODEX_ROSTER = emptyCodexAccountsState()
 
 const PROVIDER_NAMES: Record<AccountProvider, string> = { claude: 'Claude', codex: 'Codex' }
 
-function signedInAccountCount<P extends AccountProvider>(
-  provider: P,
-  roster: ProviderAccountsSnapshot[P]
-): number {
-  if (provider === 'claude') {
-    return signedInClaudeAccountCount(roster as ProviderAccountsSnapshot['claude'])
-  }
-  const codex = roster as ProviderAccountsSnapshot['codex']
-  const managed = codex.accounts.filter((account) => account.managedHomeRuntime !== 'wsl').length
-  return managed + (codex.systemDefault?.hasAuth ? 1 : 0)
+function signedInCodexAccountCount(roster: ProviderAccountsSnapshot['codex']): number {
+  const managed = roster.accounts.filter((account) => account.managedHomeRuntime !== 'wsl').length
+  return managed + (roster.systemDefault?.hasAuth ? 1 : 0)
 }
 
 export function NativeChatComposerAccountChip({
@@ -57,20 +48,58 @@ export function NativeChatComposerAccountChip({
   agent?: string
 }): React.JSX.Element | null {
   const { accountHost } = useNativeChatComposerPillState()
-  if (!accountHost || (agent !== 'claude' && agent !== 'codex')) {
+  if (!accountHost) {
     return null
   }
-  return <ComposerAccountSwitcher provider={agent} host={accountHost} />
+  if (agent === 'claude') {
+    return <ClaudeComposerAccountSwitcher host={accountHost} />
+  }
+  if (agent === 'codex') {
+    return <CodexComposerAccountSwitcher host={accountHost} />
+  }
+  return null
 }
 
-function ComposerAccountSwitcher({
-  provider,
+function ClaudeComposerAccountSwitcher({
   host
 }: {
-  provider: AccountProvider
   host: RuntimeClientTarget
 }): React.JSX.Element | null {
-  const t = useTranslate()
+  const { ownerUsage, roster } = useHostAccountRoster('claude', host, EMPTY_CLAUDE_ROSTER)
+  const renderTrigger = useAccountChipTrigger('claude')
+  if (signedInClaudeAccountCount(roster) < 2) {
+    return null
+  }
+  return (
+    <ProviderDetailsTriggerContext.Provider value={renderTrigger}>
+      <ClaudeSwitcherMenu claude={ownerUsage.rateLimits.claude} ownerUsage={ownerUsage} />
+    </ProviderDetailsTriggerContext.Provider>
+  )
+}
+
+function CodexComposerAccountSwitcher({
+  host
+}: {
+  host: RuntimeClientTarget
+}): React.JSX.Element | null {
+  const { ownerUsage, roster } = useHostAccountRoster('codex', host, EMPTY_CODEX_ROSTER)
+  const renderTrigger = useAccountChipTrigger('codex')
+  const codex = ownerUsage.rateLimits.codex
+  if (!codex || signedInCodexAccountCount(roster) < 2) {
+    return null
+  }
+  return (
+    <ProviderDetailsTriggerContext.Provider value={renderTrigger}>
+      <CodexSwitcherMenu codex={codex} ownerUsage={ownerUsage} />
+    </ProviderDetailsTriggerContext.Provider>
+  )
+}
+
+function useHostAccountRoster<P extends AccountProvider>(
+  provider: P,
+  host: RuntimeClientTarget,
+  emptyRoster: ProviderAccountsSnapshot[P]
+) {
   const distro = useAppStore((state) => wslHostDistroForTarget(host, state.runtimeEnvironments))
   const owner = useMemo(() => accountOwnerFor(host, distro), [host, distro])
   const ownerUsage = useAccountOwnerUsage(
@@ -88,16 +117,16 @@ function ComposerAccountSwitcher({
     provider,
     owner.target,
     syncKey,
-    EMPTY_ROSTERS[provider],
+    emptyRoster,
     !ownerUsage.remoteOwner || owner.wslHostDistro !== null
   )
-  const { roster } = getOwnerAccountRows(
-    provider,
-    ownerUsage,
-    local.accounts,
-    EMPTY_ROSTERS[provider]
-  )
-  const renderTrigger = useCallback<ProviderDetailsTriggerRender>(
+  const { roster } = getOwnerAccountRows(provider, ownerUsage, local.accounts, emptyRoster)
+  return { ownerUsage, roster }
+}
+
+function useAccountChipTrigger(provider: AccountProvider): ProviderDetailsTriggerRender {
+  const t = useTranslate()
+  return useCallback<ProviderDetailsTriggerRender>(
     ({ accountLabel, ariaLabel }) => (
       <button
         type="button"
@@ -122,18 +151,5 @@ function ComposerAccountSwitcher({
       </button>
     ),
     [provider, t]
-  )
-  if (signedInAccountCount(provider, roster) < 2) {
-    return null
-  }
-  const rateLimits = ownerUsage.rateLimits[provider]
-  return (
-    <ProviderDetailsTriggerContext.Provider value={renderTrigger}>
-      {provider === 'claude' ? (
-        <ClaudeSwitcherMenu claude={rateLimits} ownerUsage={ownerUsage} />
-      ) : rateLimits ? (
-        <CodexSwitcherMenu codex={rateLimits} ownerUsage={ownerUsage} />
-      ) : null}
-    </ProviderDetailsTriggerContext.Provider>
   )
 }
