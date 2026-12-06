@@ -29,7 +29,12 @@ export function paletteItemScope(entry: SelectableEntry): ItemScope {
       return 'commands'
     case 'settings':
       return 'settings'
-    default:
+    case 'worktree':
+    case 'browser-page':
+    case 'simulator-tab':
+    case 'task':
+    case 'extra':
+    case 'create-worktree':
       return 'workspaces'
   }
 }
@@ -105,7 +110,13 @@ export function paletteEnterAction(entry: PaletteListEntry | undefined): Palette
     case 'bot-scope-action':
     case 'create-worktree':
       return 'run'
-    default:
+    case 'workspace-tab':
+    case 'settings':
+    case 'worktree':
+    case 'browser-page':
+    case 'simulator-tab':
+    case 'task':
+    case 'extra':
       return 'open'
   }
 }
