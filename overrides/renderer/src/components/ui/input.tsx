@@ -18,7 +18,8 @@ const inputVariants = cva('', {
       identity: 'h-8 border-0 bg-transparent px-0 text-xl font-semibold shadow-none md:text-xl',
       code: 'font-mono text-xs md:text-xs',
       heading:
-        'h-auto rounded-none border-0 border-b bg-transparent px-9 pt-1 pb-2 text-center text-2xl font-semibold shadow-none placeholder:font-medium focus-visible:border-foreground focus-visible:ring-0 md:text-2xl'
+        'h-auto rounded-none border-0 border-b bg-transparent px-9 pt-1 pb-2 text-center text-2xl font-semibold shadow-none placeholder:font-medium focus-visible:border-foreground focus-visible:ring-0 md:text-2xl',
+      sidebarSearch: 'bg-background/60 text-[13px] not-focus:text-ellipsis md:text-[13px]'
     },
     surface: {
       default: '',
@@ -34,13 +35,16 @@ const inputVariants = cva('', {
     inset: {
       default: '',
       leadingIcon: 'pl-8',
+      sidebarSearchIcon: 'pl-[35px]',
       wideLeadingIcon: 'pl-11.25'
     },
     adornment: {
       none: '',
       trailing: 'pr-8',
+      clearButton: 'pr-9',
       warningAndClear: 'pr-20',
       shortcut: 'pr-16 group-focus-within/rail-search:pr-8 @max-[40rem]/rail-page:pr-8',
+      shortcutStatic: 'pr-16',
       shortcutAndClear: 'pr-16 @max-[40rem]/rail-page:pr-8'
     },
     focusFeedback: {

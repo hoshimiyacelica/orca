@@ -15,6 +15,7 @@ import type { WorktreeJumpPaletteController } from '@/components/worktree-jump/u
 import { WorktreeJumpPaletteEntry } from '@/components/worktree-jump/rows/worktree-jump-palette-entry'
 import { WorktreeJumpPaletteLoadingSkeleton } from '@/components/worktree-jump/rows/worktree-jump-palette-loading-skeleton'
 import { PaletteState } from '@/components/worktree-jump/rows/worktree-jump-palette-row-content'
+import { usePaletteKeyboardSelectionReveal } from '@/components/worktree-jump/selection/use-palette-keyboard-selection-reveal'
 import {
   getWorktreeJumpPaletteEmptyState,
   getWorktreeJumpPaletteResultCount
@@ -84,9 +85,12 @@ export function WorktreeJumpPaletteSurface({
     (controller.isLoading &&
       controller.selectableItems.length === 0 &&
       !controller.showCreateAction)
+  const awaitingTaskResults = resultCount === 0 && controller.taskSearchPending
+  const keyboardSelectionReveal = usePaletteKeyboardSelectionReveal(controller.listRef, selectedKey)
   const { scoped, botsEnabled } = controller.botScope
   const hasQueryText = controller.query.trim() !== ''
   const visibleCount = scope === 'all' ? counts.all : counts[scope]
+  const noVisibleResults = visibleCount === 0 && !(scope === 'all' && controller.showCreateAction)
   const scopeHintId = 'worktree-jump-palette-bot-scope-hint'
   const placeholder = scoped
     ? t('bots.palette.scopedPlaceholder', 'Search bots...')
@@ -136,6 +140,7 @@ export function WorktreeJumpPaletteSurface({
           }
         },
         className: 'jump-palette-command bg-transparent [&_[cmdk-item]]:px-3',
+        onKeyDown: keyboardSelectionReveal.onKeyDown,
         onKeyDownCapture: (event: React.KeyboardEvent) => {
           if (
             event.key === 'Tab' &&
@@ -249,6 +254,7 @@ export function WorktreeJumpPaletteSurface({
         variant="palette"
         animateHeight
         aria-busy={showLoadingSkeleton || undefined}
+        onPointerMoveCapture={keyboardSelectionReveal.onPointerMove}
         onPointerDownCapture={() => {
           controller.selectionMovedByUserRef.current = true
         }}
@@ -256,7 +262,7 @@ export function WorktreeJumpPaletteSurface({
       >
         {showLoadingSkeleton ? (
           <WorktreeJumpPaletteLoadingSkeleton />
-        ) : visibleCount === 0 && !(scope === 'all' && controller.showCreateAction) ? (
+        ) : noVisibleResults && awaitingTaskResults ? null : noVisibleResults ? (
           <PaletteState
             title={scope === 'all' && !hasQueryText ? emptyState.title : noMatchTitle}
             subtitle={scope === 'all' && !hasQueryText ? emptyState.subtitle : ''}
@@ -279,7 +285,7 @@ export function WorktreeJumpPaletteSurface({
           </>
         )}
         <WorktreeJumpPaletteTaskSearchStatus
-          loading={controller.taskSearchLoading}
+          loading={controller.taskSearchLoading || (!showLoadingSkeleton && awaitingTaskResults)}
           failures={controller.taskSearchFailures}
           onRetry={controller.retryTaskSearch}
         />

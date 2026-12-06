@@ -5,6 +5,7 @@ import * as HoverCardPrimitive from 'radix-ui/hover-card'
 import { useControllableState } from 'radix-ui/internal'
 import { cva, type VariantProps } from 'class-variance-authority'
 
+import { useInsidePopover } from '@/components/ui/popover-layer-context'
 import { usePortalContainer } from '@/components/ui/portal-container-context'
 import { cn } from '@/lib/class-names'
 import { FLOATING_SURFACE_CLASS } from '@/components/ui/flat-surface-classes'
@@ -116,6 +117,7 @@ function HoverCardContent({
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Content> &
   VariantProps<typeof hoverCardContentVariants>) {
+  const insidePopover = useInsidePopover()
   return (
     <HoverCardPrimitive.Portal
       data-slot="hover-card-portal"
@@ -127,6 +129,7 @@ function HoverCardContent({
         sideOffset={sideOffset}
         className={cn(
           'z-50 origin-(--radix-hover-card-content-transform-origin) rounded-md outline-hidden',
+          insidePopover && 'z-[70]',
           FLOATING_SURFACE_CLASS,
           hoverCardContentVariants({ variant, motion }),
           className
