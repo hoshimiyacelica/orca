@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { forwardRef, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { ChevronDown, UserRound } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -7,7 +7,6 @@ import { ClaudeSwitcherMenu } from '@/components/status-bar/accounts/ClaudeSwitc
 import { CodexSwitcherMenu } from '@/components/status-bar/accounts/CodexSwitcherMenu'
 import { getOwnerAccountRows } from '@/components/status-bar/accounts/owner-account-rows'
 import { useProviderAccountList } from '@/components/status-bar/accounts/use-provider-account-list'
-import { signedInClaudeAccountCount } from '@/components/status-bar/accounts/status-bar-claude-accounts'
 import {
   getClaudeAccountRosterSyncKey,
   getCodexAccountSyncKey
@@ -24,50 +23,86 @@ import {
 } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import {
   accountOwnerFor,
-  wslHostDistroForTarget
+  wslHostDistroForTarget,
+  type AccountOwner
 } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 import { useNativeChatComposerPillState } from '@/components/native-chat/composer/native-chat-composer-pill-state'
 import { COMPOSER_PILL_CHIP_CLASSES } from '@/components/native-chat/composer/controls/composer-pill-chip'
-import type { RuntimeClientTarget } from '@shared/remote-runtime/host-catalog/runtime-client-target'
-
-type AccountProvider = 'claude' | 'codex'
+import {
+  chatAccountRuntime,
+  claudeGroupSignedInCount,
+  codexGroupSignedInCount,
+  pinOwnerUsageToChatRuntime,
+  savedAccountsInGroup,
+  UNREAD_CODEX_LIMITS,
+  type ComposerAccountProvider
+} from '@/components/native-chat/composer/controls/composer-account-group'
+import type { RateLimitRuntimeTarget } from '@shared/agent-usage/rate-limits/rate-limit-types'
 
 const EMPTY_CLAUDE_ROSTER = emptyClaudeAccountsState()
 const EMPTY_CODEX_ROSTER = emptyCodexAccountsState()
 
-const PROVIDER_NAMES: Record<AccountProvider, string> = { claude: 'Claude', codex: 'Codex' }
+const PROVIDER_NAMES: Record<ComposerAccountProvider, string> = {
+  claude: 'Claude',
+  codex: 'Codex'
+}
 
-function signedInCodexAccountCount(roster: ProviderAccountsSnapshot['codex']): number {
-  const managed = roster.accounts.filter((account) => account.managedHomeRuntime !== 'wsl').length
-  return managed + (roster.systemDefault?.hasAuth ? 1 : 0)
+const MENU_CLOSE_FOCUS_WINDOW_MS = 500
+
+type ChipSwitcherProps = {
+  owner: AccountOwner
+  runtime: RateLimitRuntimeTarget
+  focusComposer?: () => void
 }
 
 export function NativeChatComposerAccountChip({
-  agent
+  agent,
+  focusComposer
 }: {
   agent?: string
+  focusComposer?: () => void
 }): React.JSX.Element | null {
   const { accountHost } = useNativeChatComposerPillState()
-  if (!accountHost) {
+  const provider = agent === 'claude' || agent === 'codex' ? agent : null
+  const distro = useAppStore((state) =>
+    accountHost ? wslHostDistroForTarget(accountHost, state.runtimeEnvironments) : null
+  )
+  const owner = useMemo(
+    () => (accountHost ? accountOwnerFor(accountHost, distro) : null),
+    [accountHost, distro]
+  )
+  const runtime = useMemo(() => (owner ? chatAccountRuntime(owner) : null), [owner])
+  const ownerKeepsSavedAccounts = owner?.target.kind === 'local'
+  const mayListTwo = useAppStore(
+    (state) =>
+      !ownerKeepsSavedAccounts ||
+      (provider !== null &&
+        runtime !== null &&
+        savedAccountsInGroup(state.settings, provider, runtime) > 0)
+  )
+  if (!owner || !runtime || !provider || !mayListTwo) {
     return null
   }
-  if (agent === 'claude') {
-    return <ClaudeComposerAccountSwitcher host={accountHost} />
-  }
-  if (agent === 'codex') {
-    return <CodexComposerAccountSwitcher host={accountHost} />
-  }
-  return null
+  return provider === 'claude' ? (
+    <ClaudeComposerAccountSwitcher owner={owner} runtime={runtime} focusComposer={focusComposer} />
+  ) : (
+    <CodexComposerAccountSwitcher owner={owner} runtime={runtime} focusComposer={focusComposer} />
+  )
 }
 
 function ClaudeComposerAccountSwitcher({
-  host
-}: {
-  host: RuntimeClientTarget
-}): React.JSX.Element | null {
-  const { ownerUsage, roster } = useHostAccountRoster('claude', host, EMPTY_CLAUDE_ROSTER)
-  const renderTrigger = useAccountChipTrigger('claude')
-  if (signedInClaudeAccountCount(roster) < 2) {
+  owner,
+  runtime,
+  focusComposer
+}: ChipSwitcherProps): React.JSX.Element | null {
+  const { ownerUsage, roster } = useOwnerAccountRoster(
+    'claude',
+    owner,
+    runtime,
+    EMPTY_CLAUDE_ROSTER
+  )
+  const renderTrigger = useAccountChipTrigger('claude', focusComposer)
+  if (claudeGroupSignedInCount(roster, runtime) < 2) {
     return null
   }
   return (
@@ -78,35 +113,42 @@ function ClaudeComposerAccountSwitcher({
 }
 
 function CodexComposerAccountSwitcher({
-  host
-}: {
-  host: RuntimeClientTarget
-}): React.JSX.Element | null {
-  const { ownerUsage, roster } = useHostAccountRoster('codex', host, EMPTY_CODEX_ROSTER)
-  const renderTrigger = useAccountChipTrigger('codex')
-  const codex = ownerUsage.rateLimits.codex
-  if (!codex || signedInCodexAccountCount(roster) < 2) {
+  owner,
+  runtime,
+  focusComposer
+}: ChipSwitcherProps): React.JSX.Element | null {
+  const { ownerUsage, roster } = useOwnerAccountRoster('codex', owner, runtime, EMPTY_CODEX_ROSTER)
+  const renderTrigger = useAccountChipTrigger('codex', focusComposer)
+  if (codexGroupSignedInCount(roster, runtime) < 2) {
     return null
   }
   return (
     <ProviderDetailsTriggerContext.Provider value={renderTrigger}>
-      <CodexSwitcherMenu codex={codex} ownerUsage={ownerUsage} />
+      <CodexSwitcherMenu
+        codex={ownerUsage.rateLimits.codex ?? UNREAD_CODEX_LIMITS}
+        ownerUsage={ownerUsage}
+      />
     </ProviderDetailsTriggerContext.Provider>
   )
 }
 
-function useHostAccountRoster<P extends AccountProvider>(
+function useOwnerAccountRoster<P extends ComposerAccountProvider>(
   provider: P,
-  host: RuntimeClientTarget,
+  owner: AccountOwner,
+  runtime: RateLimitRuntimeTarget,
   emptyRoster: ProviderAccountsSnapshot[P]
 ) {
-  const distro = useAppStore((state) => wslHostDistroForTarget(host, state.runtimeEnvironments))
-  const owner = useMemo(() => accountOwnerFor(host, distro), [host, distro])
-  const ownerUsage = useAccountOwnerUsage(
+  const observed = useAccountOwnerUsage(
     owner,
     useAppStore((state) => state.rateLimits),
     null,
-    { includeAntigravity: false }
+    {
+      includeAntigravity: false
+    }
+  )
+  const ownerUsage = useMemo(
+    () => pinOwnerUsageToChatRuntime(observed, runtime),
+    [observed, runtime]
   )
   const syncKey = useAppStore((state) =>
     provider === 'claude'
@@ -124,13 +166,15 @@ function useHostAccountRoster<P extends AccountProvider>(
   return { ownerUsage, roster }
 }
 
-function useAccountChipTrigger(provider: AccountProvider): ProviderDetailsTriggerRender {
+function useAccountChipTrigger(
+  provider: ComposerAccountProvider,
+  focusComposer: (() => void) | undefined
+): ProviderDetailsTriggerRender {
   const t = useTranslate()
   return useCallback<ProviderDetailsTriggerRender>(
     ({ accountLabel, ariaLabel }) => (
-      <button
-        type="button"
-        data-composer-account-chip=""
+      <AccountChipButton
+        label={accountLabel ?? PROVIDER_NAMES[provider]}
         aria-label={
           accountLabel
             ? t('overrides.composer.accountChip', '{{provider}} account: {{account}}', {
@@ -139,17 +183,63 @@ function useAccountChipTrigger(provider: AccountProvider): ProviderDetailsTrigge
               })
             : ariaLabel
         }
-        className={cn(
-          'inline-flex max-w-48 min-w-0 items-center outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          COMPOSER_PILL_CHIP_CLASSES
-        )}
-      >
-        <span data-composer-label className="truncate">
-          {accountLabel ?? PROVIDER_NAMES[provider]}
-        </span>
-        <ChevronDown className="size-2.5 shrink-0 text-foreground-quaternary" aria-hidden />
-      </button>
+        focusComposer={focusComposer}
+      />
     ),
-    [provider, t]
+    [provider, t, focusComposer]
   )
 }
+
+const AccountChipButton = forwardRef<
+  HTMLButtonElement,
+  React.ComponentPropsWithoutRef<'button'> & {
+    label: string
+    focusComposer?: () => void
+    'data-state'?: string
+  }
+>(function AccountChipButton({ label, focusComposer, className, onFocus, ...props }, ref) {
+  const open = props['data-state'] === 'open'
+  const wasOpen = useRef(open)
+  const returnFocus = useRef(false)
+  useLayoutEffect(() => {
+    const closed = wasOpen.current && !open
+    wasOpen.current = open
+    if (!closed) {
+      return
+    }
+    returnFocus.current = true
+    const expire = window.setTimeout(() => {
+      returnFocus.current = false
+    }, MENU_CLOSE_FOCUS_WINDOW_MS)
+    return () => {
+      window.clearTimeout(expire)
+      returnFocus.current = false
+    }
+  }, [open])
+  return (
+    <button
+      {...props}
+      ref={ref}
+      type="button"
+      data-composer-account-chip=""
+      className={cn(
+        'inline-flex max-w-48 min-w-0 items-center outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        COMPOSER_PILL_CHIP_CLASSES,
+        className
+      )}
+      onFocus={(event) => {
+        onFocus?.(event)
+        if (returnFocus.current && focusComposer) {
+          returnFocus.current = false
+          focusComposer()
+        }
+      }}
+    >
+      <UserRound data-composer-compact-icon className="hidden size-3.5 shrink-0" aria-hidden />
+      <span data-composer-label className="truncate">
+        {label}
+      </span>
+      <ChevronDown className="size-2.5 shrink-0 text-foreground-quaternary" aria-hidden />
+    </button>
+  )
+})
