@@ -29,7 +29,6 @@ import { NativeChatComposerPrimaryButton } from '@/components/native-chat/compos
 import { NativeChatAttachButton } from '@/components/native-chat/composer/controls/NativeChatAttachButton'
 import { NativeChatDictationButton } from '@/components/native-chat/composer/controls/NativeChatDictationButton'
 import { NativeChatComposerAccountChip } from '@/components/native-chat/composer/controls/NativeChatComposerAccountChip'
-import type { NativeChatContextUsageSummary } from '@shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '@/components/native-chat/session/options/controls/native-chat-option-picker-request'
 import type { NativeChatSteerChordPreview } from '@shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
 
@@ -62,7 +61,6 @@ export type NativeChatComposerActionsProps = {
   harnessSwitch?: NativeChatHarnessSwitchControl | null
   focusComposer?: () => void
   onExitGoalMode?: () => void
-  contextUsage?: NativeChatContextUsageSummary | null
   agent?: string
   launchPrompt?: boolean
 }

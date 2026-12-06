@@ -38,7 +38,6 @@ type NativeChatComposerDetailsProps = {
   structuredTransport?: NativeChatComposerWorkspaceTarget &
     Partial<Pick<NativeChatStructuredComposerTransport, 'contextUsage'>>
   pendingCreationId?: string
-  isWorking?: boolean
 }
 
 export function NativeChatComposerDetails({
@@ -85,7 +84,7 @@ function ComposerTargetChip({
   terminalTabId,
   structuredTransport,
   pendingCreationId
-}: Omit<NativeChatComposerDetailsProps, 'isWorking'>): React.JSX.Element | null {
+}: NativeChatComposerDetailsProps): React.JSX.Element | null {
   const t = useTranslate()
   const { worktreeId, runtimeEnvironmentId } = structuredTransport ?? {}
   const creationId = pendingCreationId ?? structuredTransport?.pendingCreationId
