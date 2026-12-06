@@ -82,6 +82,7 @@ function CommandDialog({
   shouldFilter,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onEscapeKeyDown,
   contentClassName,
   overlayClassName,
   surface = 'default',
@@ -93,6 +94,7 @@ function CommandDialog({
   shouldFilter?: boolean
   onOpenAutoFocus?: (e: Event) => void
   onCloseAutoFocus?: (e: Event) => void
+  onEscapeKeyDown?: (event: KeyboardEvent) => void
   contentClassName?: string
   overlayClassName?: string
   surface?: 'default' | 'palette'
@@ -117,7 +119,7 @@ function CommandDialog({
                 'rounded-xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-180 motion-reduce:data-[state=open]:animate-none',
               contentClassName
             )}
-            onEscapeKeyDown={(event) => handleImeOverlayEscape(event)}
+            onEscapeKeyDown={(event) => handleImeOverlayEscape(event, onEscapeKeyDown)}
             onOpenAutoFocus={onOpenAutoFocus}
             onCloseAutoFocus={(event) => handleOverlayCloseAutoFocus(event, onCloseAutoFocus)}
           >
