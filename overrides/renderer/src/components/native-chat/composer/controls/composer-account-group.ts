@@ -14,8 +14,6 @@ export type ComposerAccountProvider = 'claude' | 'codex'
 
 const HOST_RUNTIME: RateLimitRuntimeTarget = { runtime: 'host', wslDistro: null }
 
-const SYSTEM_DEFAULT_ROW = 1
-
 export function chatAccountRuntime(owner: AccountOwner): RateLimitRuntimeTarget {
   return owner.wslHostDistro ? { runtime: 'wsl', wslDistro: owner.wslHostDistro } : HOST_RUNTIME
 }
@@ -80,7 +78,7 @@ export function claudeGroupSignedInCount(
       )
       .map((account) => claudeAccountIdentityKey(account) ?? `record:${account.id}`)
   )
-  return identities.size + SYSTEM_DEFAULT_ROW
+  return identities.size
 }
 
 export function codexGroupSignedInCount(
@@ -92,11 +90,10 @@ export function codexGroupSignedInCount(
     return managed.length + (roster.systemDefault?.hasAuth ? 1 : 0)
   }
   const distro = getCodexStatusWslKey(runtime.wslDistro)
-  const managed = roster.accounts.filter(
+  return roster.accounts.filter(
     (account) =>
       account.managedHomeRuntime === 'wsl' && getCodexStatusWslKey(account.wslDistro) === distro
-  )
-  return managed.length + SYSTEM_DEFAULT_ROW
+  ).length
 }
 
 export function savedAccountsInGroup(
