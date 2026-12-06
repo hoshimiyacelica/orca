@@ -195,6 +195,7 @@ overrides/
             monaco-view/
               diff-editor-word-wrap-options.ts
         agent/
+          AgentLaunchSetupPanel.tsx
           AgentPickerModelRow.tsx
         icons/
           ModelProviderIcon.tsx  # 新規
@@ -225,8 +226,9 @@ overrides/
           session/
             options/
               controls/
-                NativeChatModelCombobox.tsx
+                NativeChatSessionOptionPickerTrigger.tsx
                 NativeChatSessionOptionPickers.tsx
+                native-chat-session-option-pending-pick.ts  # 新規
           subagents/
             NativeChatSubagentSheet.tsx
             NativeChatSubagentSheetLayer.tsx
@@ -1027,10 +1029,11 @@ ui-spec §4.4 は、モデル、アカウント、権限の選択をピルの中
 
 **型・解決関数・コンポーネント契約（`overrides/renderer/src/components/icons/ModelProviderIcon.tsx`）**
 
-`resolveModelVendorGlyph` はモデルファミリ接頭辞を最優先で判定し（例: `claude-*`・`anthropic/*` → `'anthropic'`、`gpt-*`・`o1*`・`o3*`・`o4*`・`codex-*` → `'openai'`、`gemini-*` → `'gemini'`、`grok-*` → `'xai'`、`deepseek-*` → `'deepseek'`、`kimi-*` → `'kimi'`、`minimax-*` → `'minimax'`）、汎用または `provider-default` 選択時は `agent` 識別子へフォールバックする。`'anthropic'` は新規作成した単色タイポグラフィ **`A\`** SVG へ対応付ける。
+`resolveModelVendorGlyph` はモデルファミリ接頭辞を最優先で判定し（例: `claude-*`・`anthropic/*` → `'anthropic'`、`gpt-*`・`o1*`・`o3*`・`o4*`・`codex-*` → `'openai'`、`gemini-*` → `'gemini'`、`grok-*` → `'xai'`、`deepseek-*` → `'deepseek'`、`kimi-*` → `'kimi'`、`minimax-*` → `'minimax'`、`glm-*`・`zai/*` → `'zcode'`）。`/` に加えて `:` と `@` を区切りとして扱い、Bedrock のリージョン接頭辞（`us.` など）は無視する。汎用または `provider-default` 選択時は `agent` 識別子へフォールバックする。`'anthropic'` は新規作成した単色タイポグラフィ **`A\`** SVG へ対応付ける。
 
 ```ts
 import type { TuiAgent } from '@shared/agent-launch/catalog/tui-agent'
+import type { ProviderRateLimits } from '@shared/agent-usage/rate-limits/rate-limit-types'
 
 export type ModelVendorGlyphId =
   | 'anthropic'
@@ -1050,8 +1053,12 @@ export type ModelVendorGlyphId =
   | 'generic'
 
 export function resolveModelVendorGlyph(
-  agent: TuiAgent,
+  agent: TuiAgent | null | undefined,
   modelId?: string | null
+): ModelVendorGlyphId
+
+export function resolveUsageProviderGlyph(
+  provider: ProviderRateLimits['provider']
 ): ModelVendorGlyphId
 
 export type ProviderMonochromeIconProps = Readonly<{
@@ -1065,8 +1072,8 @@ export function ProviderMonochromeIcon(props: ProviderMonochromeIconProps): Reac
 
 **適用箇所**
 
-- ピルの中のモデルのチップ（`size={12}`）。`NativeChatSessionOptionPickerTrigger.tsx` が `agent` と `modelId` を受け取る。`NativeChatSessionOptionPickers.tsx` を差し替え、ハーネスの切り替えで選んだエージェントか、なければ `NativeChatComposerActions` から渡すチャットのエージェントを `agent` に、モデルの記述子の現在値（切り替え待ちでは切り替え先のモデル）を `modelId` に渡す。
-- `NativeChatModelCombobox.tsx` のポップオーバー全行（`size={14}`）。`components/agent/AgentPickerModelRow.tsx` を差し替え、行の `value` をモデル識別子として `resolveModelVendorGlyph` に渡す。エージェントは `NativeChatSessionOptionPickers` が `ModelPickerAgentContext` で供給し、供給がない呼び出し元（`AgentLaunchSetupPanel`）では、識別子からモデルファミリを判別できない行は `generic` になる。
+- ピルの中のモデルのチップ（`size={12}`）。`NativeChatSessionOptionPickerTrigger.tsx` が `agent` と `modelId` を受け取る。`NativeChatSessionOptionPickers.tsx` を差し替え、ハーネスの切り替えで選んだエージェントか、なければ `NativeChatComposerActions` から渡すチャットのエージェントを `agent` に、モデルの記述子の現在値を `modelId` に渡す。切り替え待ちのときは切り替え先のモデルだけを渡し、指定がなければ `modelId` を空にして `agent` で判別する。
+- `NativeChatModelCombobox.tsx` のポップオーバー全行（`size={14}`）。`components/agent/AgentPickerModelRow.tsx` を差し替え、行の `value` をモデル識別子として `resolveModelVendorGlyph` に渡す。エージェントは `ModelPickerAgentContext` で供給する。今動いているエージェントの `NativeChatModelCombobox` には `NativeChatSessionOptionPickers` が `harnessSwitch.activeAgent`（ハーネスの切り替えがなければ `agent`）を供給する。ほかのエージェントのモデル行は、`AgentLaunchSetupPanel` の差し替えが `entry.agent` を供給する。どちらの供給もない呼び出し元では、識別子からモデルファミリを判別できない行は `generic` になる。
 - `UsageMeterChip.tsx`（`size={14}`）および `UsageMeterPanel.tsx` の各プロバイダ行（`size={16}`）。使用量のプロバイダ識別子は `resolveUsageProviderGlyph` で解決し、`copilot` は `generic` とする。
 - 解決の関数は React に依存しない `model-vendor-glyph.ts` に置き、`ModelProviderIcon.tsx` が再エクスポートする。`openai`・`pi`・`opencode` は上流の `currentColor` のアイコンを再利用し、ほかは `24px` の格子の自作の単色 SVG とする。`ProviderMonochromeIcon` は `data-model-vendor-glyph` を持つ `inline-flex` の枠で包み、内側の SVG を `size-full` にする（コマンドの行が SVG を `16px` に固定するため）。
 
