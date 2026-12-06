@@ -34,14 +34,10 @@ import { NativeChatHarnessSwitcherPopover } from '@/components/native-chat/sessi
 import { harnessSwitchOptionsLabel } from '@/components/native-chat/session/options/controls/native-chat-harness-switcher-options'
 import type { NativeChatHarnessSwitchControl } from '@/components/native-chat/session/options/structured/use-native-chat-harness-switch'
 import { isAgentSessionProviderSwitchReleased } from '@shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
-import {
-  NO_PENDING_PICKS,
-  withPendingValue,
-  type PendingPick
-} from '@/components/native-chat/session/options/controls/native-chat-session-option-pending-pick'
+import { withPendingValue } from '@/components/native-chat/session/options/controls/native-chat-session-option-pending-pick'
+import { useNativeChatSessionOptionPicks } from '@/components/native-chat/session/options/controls/use-native-chat-session-option-picks'
 import { ModelPickerAgentContext } from '@/components/icons/model-picker-agent-context'
 import { isTuiAgent } from '@shared/agent-launch/catalog/tui-agent-config'
-import { useNativeChatViewGuard } from '@/components/native-chat/pane/ownership/native-chat-view-memory'
 
 export type NativeChatSessionOptionPickersProps = {
   surface: SessionOptionsSurface | null
@@ -339,7 +335,7 @@ function NativeChatSessionOptionPickersInner({
   agent
 }: NativeChatSessionOptionPickersProps): React.JSX.Element | null {
   useUiLanguageRevision()
-  const [pending, setPending] = useNativeChatViewGuard('session-option-picks', NO_PENDING_PICKS)
+  const { pending, markPending } = useNativeChatSessionOptionPicks()
   useEffect(() => pickerRequest?.consume(), [pickerRequest])
   const reportedModel = snapshot.find((descriptor) => descriptor.category === 'model')
   if (!surface || !reportedModel) {
@@ -349,18 +345,6 @@ function NativeChatSessionOptionPickersInner({
   const options = sortNativeChatSessionOptions(snapshot)
     .filter((descriptor) => descriptor.id !== 'interactionMode')
     .map((descriptor) => withPendingValue(descriptor, pending.get(descriptor.id) ?? null))
-
-  const markPending = (id: string) => (pick: PendingPick | null) => {
-    setPending((current) => {
-      const next = new Map(current)
-      if (pick === null) {
-        next.delete(id)
-      } else {
-        next.set(id, pick)
-      }
-      return next.size === 0 ? NO_PENDING_PICKS : next
-    })
-  }
 
   return (
     <div className="flex min-w-0 items-center text-chat-foreground-faint">
