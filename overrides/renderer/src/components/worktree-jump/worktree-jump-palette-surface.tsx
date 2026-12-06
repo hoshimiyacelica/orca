@@ -52,10 +52,7 @@ export function WorktreeJumpPaletteSurface({
     () => filterPaletteEntriesByScope(rendered, scope),
     [rendered, scope]
   )
-  const selectedKey =
-    scope === 'all'
-      ? controller.commandSelectedItemId
-      : selectedPaletteRenderKey(visibleEntries, controller.commandSelectedItemId)
+  const selectedKey = selectedPaletteRenderKey(visibleEntries, controller.commandSelectedItemId)
   const selectedEntry = visibleEntries.find(({ renderKey }) => renderKey === selectedKey)?.entry
   const selectedTask = selectedEntry?.type === 'task' ? selectedEntry : undefined
   const isMac = navigator.userAgent.includes('Mac')

@@ -114,10 +114,13 @@ export function selectedPaletteRenderKey(
   visible: readonly RenderedPaletteEntry[],
   selected: string
 ): string {
-  const selectable = visible.filter(({ entry }) => isSelectable(entry))
-  return selectable.some(({ renderKey }) => renderKey === selected)
-    ? selected
-    : (selectable[0]?.renderKey ?? '')
+  if (visible.some(({ entry, renderKey }) => renderKey === selected && isSelectable(entry))) {
+    return selected
+  }
+  return (
+    visible.find(({ entry }) => isSelectable(entry) && entry.type !== 'create-worktree')
+      ?.renderKey ?? ''
+  )
 }
 
 export function emptyQueryCommandEntries({
@@ -136,11 +139,13 @@ export function emptyQueryCommandEntries({
     type: 'quick-action',
     result: { ...result, qualityClass: 'exact-intent' }
   }))
-  const settingsItems = settings.map((result): SettingsPaletteItem => ({
-    id: result.id,
-    type: 'settings',
-    result: { ...result, qualityClass: 'exact-intent' }
-  }))
+  const settingsItems = settings
+    .filter((result) => result.targetSectionId === undefined)
+    .map((result): SettingsPaletteItem => ({
+      id: result.id,
+      type: 'settings',
+      result: { ...result, qualityClass: 'exact-intent' }
+    }))
   const section = (
     id: string,
     label: string,
