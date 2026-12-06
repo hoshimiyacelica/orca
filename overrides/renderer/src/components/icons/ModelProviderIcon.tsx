@@ -136,6 +136,7 @@ export function ProviderMonochromeIcon({
   return (
     <span
       data-model-vendor-glyph={glyph}
+      aria-hidden="true"
       className={cn('inline-flex shrink-0 items-center justify-center text-current', className)}
       style={{ width: size, height: size }}
     >
