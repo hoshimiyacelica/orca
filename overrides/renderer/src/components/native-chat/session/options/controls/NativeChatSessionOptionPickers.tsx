@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/class-names'
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -49,6 +50,9 @@ export type NativeChatSessionOptionPickersProps = {
   defaultOpen?: boolean
   agent?: string
 }
+
+const OPTION_POPOVER_SURFACE_CLASS =
+  'flex max-w-(--radix-popover-content-available-width) flex-col rounded-[12px] border-floating-border bg-floating-surface backdrop-blur-[16px]'
 
 function pillAccessibleName(title: string, value: string, t: Translate = translate): string {
   return value === title
@@ -217,11 +221,10 @@ function SessionOptionPopover(props: {
           align="end"
           side="top"
           collisionPadding={8}
-          className={
-            harnessSwitch
-              ? 'flex w-[min(26rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width) flex-col'
-              : 'flex w-96 max-w-(--radix-popover-content-available-width) flex-col'
-          }
+          className={cn(
+            OPTION_POPOVER_SURFACE_CLASS,
+            harnessSwitch ? 'w-[min(26rem,var(--radix-popover-content-available-width))]' : 'w-96'
+          )}
           onOpenAutoFocus={(event) => {
             const content = event.currentTarget
             const optionId = requestedOptionId
@@ -232,7 +235,6 @@ function SessionOptionPopover(props: {
             if (optionId) {
               const row = content.querySelector(`[data-option-id="${CSS.escape(optionId)}"]`)
               const control =
-                row?.querySelector<HTMLElement>('[role="slider"]:not([aria-disabled])') ??
                 row?.querySelector<HTMLElement>('[aria-checked="true"]:not(:disabled)') ??
                 row?.querySelector<HTMLElement>('button:not(:disabled)')
               if (control) {
