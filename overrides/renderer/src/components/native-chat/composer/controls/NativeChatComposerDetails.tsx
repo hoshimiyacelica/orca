@@ -22,9 +22,7 @@ import {
   type ContextUsageLevel
 } from '@/components/native-chat/composer/controls/native-chat-context-usage-level'
 
-const TARGET_TEXT = 'min-w-0 text-xs leading-4'
-
-const ROW_TEXT = `${TARGET_TEXT} overflow-x-clip text-ellipsis whitespace-nowrap`
+const ROW_TEXT = 'min-w-0 text-xs leading-4'
 
 const RING_CLASSES =
   'flex [&_svg]:size-3 [&_circle:first-child]:stroke-context-ring-track [&_circle:first-child]:opacity-100'
@@ -152,7 +150,7 @@ function ComposerTargetChip({
           onClick={() => void copyPath()}
         >
           <Icon className="size-3.5 shrink-0" aria-hidden />
-          <FadingText className={TARGET_TEXT}>{label}</FadingText>
+          <FadingText className={ROW_TEXT}>{label}</FadingText>
         </button>
       </TooltipTrigger>
       {path ? (
